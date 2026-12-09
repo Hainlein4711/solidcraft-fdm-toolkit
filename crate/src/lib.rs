@@ -1,9 +1,9 @@
-//! FDM-Werkzeugkasten für SolidCraft: Konstruktionshilfen für den FDM-3D-Druck.
+//! FDM Toolkit for SolidCraft: design helpers for FDM 3D printing.
 //!
-//! Einträge:
-//! - `heat-set-hole`: Aufnahmebohrung für Gewindeeinsätze aus Messing (Heat-Set), mit
-//!   Vorbelegung aus eigenen, gespeicherten Maßen (Dialog-Hook) und Speichern als Standard.
-//! - `reset-sizes`: löscht gespeicherte eigene Maße wieder.
+//! Entries:
+//! - `heat-set-hole`: holes for brass heat-set threaded inserts, prefilled from the user's
+//!   own saved dimensions (dialog hook), with saving as default.
+//! - `reset-sizes`: deletes the user's saved dimensions again.
 
 mod heat_set;
 
@@ -19,7 +19,7 @@ mod component {
 
     use crate::heat_set::{self, PlanError};
 
-    /// Schlüssel der eigenen Maße im Benutzerspeicher.
+    /// Key of the user's own dimensions in user storage.
     const STORAGE_KEY: &str = "sizes";
 
     struct Plugin;
@@ -47,7 +47,7 @@ mod component {
         }
     }
 
-    /// Die gespeicherten eigenen Maße; ohne Eintrag ein leeres Objekt.
+    /// The saved dimensions; an empty object when nothing is stored.
     fn stored() -> Result<Value, PluginError> {
         Ok(user_storage::get(STORAGE_KEY)?
             .and_then(|text| serde_json::from_str(&text).ok())

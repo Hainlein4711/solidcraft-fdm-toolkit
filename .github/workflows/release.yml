@@ -1,7 +1,7 @@
-# Baut und testet das Plugin bei jedem PR. Auf main legt er für eine neue Version aus
-# fdm-toolkit/plugin.json den Tag v<version> und ein Release mit fdm-toolkit-<version>.zip
-# und SHA256SUMS.txt an. Install from URL verlangt genau ein Zip pro Release.
-name: Build und Release
+# Builds and tests the plugin on every pull request. On main, for a new version in
+# fdm-toolkit/plugin.json, it creates the tag v<version> and a release with
+# fdm-toolkit-<version>.zip and SHA256SUMS.txt. Install from URL needs exactly one zip per release.
+name: Build and release
 
 on:
   pull_request:
@@ -20,28 +20,28 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Version lesen und abgleichen
+      - name: Read and compare versions
         id: version
         run: |
           manifest=$(jq -r .version fdm-toolkit/plugin.json)
           crate=$(grep -m1 '^version' crate/Cargo.toml | cut -d '"' -f2)
           if [ "$manifest" != "$crate" ]; then
-            echo "::error::Version in plugin.json ($manifest) und crate/Cargo.toml ($crate) weichen ab"
+            echo "::error::Version in plugin.json ($manifest) and crate/Cargo.toml ($crate) differ"
             exit 1
           fi
           listing=$(jq -r .version solidcraft-workshop.json)
           package=$(jq -r '.files[] | select(.role == "package") | .asset' solidcraft-workshop.json)
           if [ "$listing" != "$manifest" ] || [ "$package" != "fdm-toolkit-$manifest.zip" ]; then
-            echo "::error::solidcraft-workshop.json passt nicht zu Version $manifest (version: $listing, package: $package)"
+            echo "::error::solidcraft-workshop.json does not match version $manifest (version: $listing, package: $package)"
             exit 1
           fi
           echo "version=$manifest" >> "$GITHUB_OUTPUT"
 
-      - name: Rust-Toolchain installieren
+      - name: Install Rust toolchain
         working-directory: crate
         run: rustup show active-toolchain || rustup toolchain install
 
-      - name: Unit-Tests und Clippy
+      - name: Unit tests and Clippy
         working-directory: crate
         run: |
           rustup component add clippy
@@ -49,10 +49,10 @@ jobs:
           cargo clippy --tests -- -D warnings
           cargo clippy --target wasm32-unknown-unknown -- -D warnings
 
-      - name: wasm-tools installieren
+      - name: Install wasm-tools
         run: cargo install --locked wasm-tools
 
-      - name: Komponente bauen und packen
+      - name: Build and pack component
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
@@ -84,7 +84,7 @@ jobs:
         with:
           name: fdm-toolkit
 
-      - name: Release anlegen, falls die Version neu ist
+      - name: Create release if the version is new
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.build.outputs.version }}
@@ -93,7 +93,7 @@ jobs:
           files=("fdm-toolkit-$VERSION.zip" SHA256SUMS.txt)
           sha256sum -c SHA256SUMS.txt
           if gh release view "$tag" >/dev/null 2>&1; then
-            echo "Release $tag gibt es schon, nichts zu tun."
+            echo "Release $tag already exists, nothing to do."
             exit 0
           fi
           notes="release-notes/$tag.md"
