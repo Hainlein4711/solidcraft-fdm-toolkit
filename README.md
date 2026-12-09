@@ -48,7 +48,7 @@ Known limit: editing the feature in the timeline opens the hole's form, not the 
 
 ### Print orientation (`fdm-toolkit.orient-for-print`)
 
-Finds the flat face each picked body should rest on so that it prints with the least overhang, and marks that face as the body's print face. Send to Slicer and STL or 3MF exports with "lay on print faces" then lay the body on it. The design itself does not move.
+Finds the flat face each picked body should rest on so that it prints with the least overhang, and marks that face as the body's print face. Send to Slicer and STL or 3MF exports with "lay on print faces" then lay the body on it. The design itself only moves when **Rotate body** is on.
 
 For each group of coplanar flat faces that touches the build plate, the tool asks SolidCraft's exact overhang check (`inspect.overhang.report`) how much area overhangs with that face down. It ranks the faces by least overhang; within 1 mm² it prefers the larger contact area, then the lower height. It runs as a job with progress and can be cancelled.
 
@@ -58,6 +58,7 @@ For each group of coplanar flat faces that touches the build plate, the tool ask
 | Overhang angle | surfaces steeper than this from vertical count as overhang | 45° |
 | Faces to check | how many flat faces to try, largest first | 24 |
 | Set as print face | marks the best face as the print face | on |
+| Rotate body | turns the body in the design so the best face lies on the XY plane, facing down (adds a Move step) | off |
 
 The reply lists the best face and up to four alternatives with overhang area, contact area and height, and the Messages panel shows a one-line summary per body. Curved faces are never used as the resting face, and supports, bridging and print time are not considered.
 

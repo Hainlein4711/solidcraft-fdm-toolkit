@@ -14,7 +14,8 @@
       "solid.hole",
       "model.faces",
       "inspect.overhang.report",
-      "body.print_face"
+      "body.print_face",
+      "solid.move"
     ],
     "entries": [
       {
@@ -234,6 +235,12 @@
               "title": "Set as print face",
               "description": "Marks the best face as the body's print face, so slicer and STL or 3MF exports lay the body on it.",
               "default": true
+            },
+            "rotate": {
+              "type": "boolean",
+              "title": "Rotate body",
+              "description": "Turns the body in the design so the best face lies on the XY plane, facing down. Adds a Move step to the timeline.",
+              "default": false
             }
           }
         },

@@ -115,18 +115,30 @@ mod component {
                 }
             }
             orient::rank(&mut evaluations);
-            let applied = match (request.apply, evaluations.first()) {
-                (true, Some(best)) => {
+            let mut rotated = false;
+            let mut applied = false;
+            if let Some(best) = evaluations.first() {
+                let mut face = best.clone();
+                if request.rotate {
+                    if let Some(call) = orient::move_call(body, best) {
+                        commands::run("solid.move", &call.to_string())?;
+                        rotated = true;
+                    }
+                    face.candidate.point = orient::moved_point(best);
+                }
+                if request.apply {
                     commands::run(
                         "body.print_face",
-                        &orient::print_face_call(body, best).to_string(),
+                        &orient::print_face_call(body, &face).to_string(),
                     )?;
-                    true
+                    applied = true;
                 }
-                _ => false,
-            };
-            log::log(Level::Info, &orient::summary(body, &evaluations, applied));
-            replies.push(orient::body_reply(body, &evaluations, applied));
+            }
+            log::log(
+                Level::Info,
+                &orient::summary(body, &evaluations, applied, rotated),
+            );
+            replies.push(orient::body_reply(body, &evaluations, applied, rotated));
         }
         control::progress(1.0, "done");
         Ok(json!({ "bodies": replies }).to_string())

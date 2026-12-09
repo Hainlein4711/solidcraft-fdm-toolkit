@@ -34,6 +34,7 @@ pub struct Request {
     pub angle: f64,
     pub candidates: usize,
     pub apply: bool,
+    pub rotate: bool,
 }
 
 /// A flat resting face: the largest face of its coplanar group, with the group's total area.
@@ -120,11 +121,18 @@ pub fn request(params: &Value) -> Result<Request, PlanError> {
             .as_bool()
             .ok_or_else(|| field("apply", "must be true or false"))?,
     };
+    let rotate = match params.get("rotate") {
+        None | Some(Value::Null) => false,
+        Some(v) => v
+            .as_bool()
+            .ok_or_else(|| field("rotate", "must be true or false"))?,
+    };
     Ok(Request {
         bodies,
         angle,
         candidates,
         apply,
+        rotate,
     })
 }
 
@@ -265,9 +273,39 @@ pub fn print_face_call(body: &str, best: &Evaluation) -> Value {
     json!({ "body": body, "point": best.candidate.point })
 }
 
+/// The `solid.move` call that turns the body so the best face lies on the XY plane (Z = 0),
+/// facing down: a turn about a line through the face's point, then a shift along Z. `None` when
+/// the body already lies that way.
+pub fn move_call(body: &str, best: &Evaluation) -> Option<Value> {
+    let n = best.candidate.normal;
+    let p = best.candidate.point;
+    let down = [0.0, 0.0, -1.0];
+    let cos = dot(n, down).clamp(-1.0, 1.0);
+    let shift = -p[2];
+    let mut call = json!({ "bodies": [body] });
+    let turns = cos < 1.0 - SAME_DIRECTION;
+    if turns {
+        // n × down; for n pointing straight up any horizontal axis works.
+        let axis = unit([-n[1], n[0], 0.0]).unwrap_or([1.0, 0.0, 0.0]);
+        call["axis"] = json!(axis);
+        call["origin"] = json!(p);
+        call["angle"] = json!(format!("{} deg", cos.acos().to_degrees()));
+    }
+    if shift.abs() > 1e-9 {
+        call["translate"] = json!([0.0, 0.0, shift]);
+    }
+    (turns || shift.abs() > 1e-9).then_some(call)
+}
+
+/// Where the best face's point is after `move_call`.
+pub fn moved_point(best: &Evaluation) -> [f64; 3] {
+    let p = best.candidate.point;
+    [p[0], p[1], 0.0]
+}
+
 /// One body's part of the reply: the best orientation, up to four runners-up, and whether it
 /// was applied.
-pub fn body_reply(body: &str, ranked: &[Evaluation], applied: bool) -> Value {
+pub fn body_reply(body: &str, ranked: &[Evaluation], applied: bool, rotated: bool) -> Value {
     match ranked.first() {
         Some(best) => json!({
             "body": body,
@@ -275,26 +313,29 @@ pub fn body_reply(body: &str, ranked: &[Evaluation], applied: bool) -> Value {
             "alternatives": ranked.iter().skip(1).take(4).map(Evaluation::to_json).collect::<Vec<_>>(),
             "checked": ranked.len(),
             "applied": applied,
+            "rotated": rotated,
         }),
         None => json!({
             "body": body,
             "best": null,
             "checked": 0,
             "applied": false,
+            "rotated": false,
             "note": "no flat face to rest on",
         }),
     }
 }
 
 /// A one-line summary for the log.
-pub fn summary(body: &str, ranked: &[Evaluation], applied: bool) -> String {
+pub fn summary(body: &str, ranked: &[Evaluation], applied: bool, rotated: bool) -> String {
     match ranked.first() {
         Some(b) => format!(
-            "{body}: best face {} (overhang {:.0} mm², contact {:.0} mm², height {:.1} mm){}",
+            "{body}: best face {} (overhang {:.0} mm², contact {:.0} mm², height {:.1} mm){}{}",
             b.candidate.face,
             b.overhang_mm2,
             b.candidate.area,
             b.height_mm,
+            if rotated { ", turned onto it" } else { "" },
             if applied { ", set as print face" } else { "" }
         ),
         None => format!("{body}: no flat face to rest on"),
@@ -326,6 +367,12 @@ mod tests {
         )
         .expect("request");
         assert_eq!((r.angle, r.candidates, r.apply), (60.0, 4, false));
+        assert!(!r.rotate);
+        assert!(
+            request(&json!({"bodies": ["A"], "rotate": true}))
+                .expect("request")
+                .rotate
+        );
     }
 
     #[test]
@@ -408,16 +455,43 @@ mod tests {
     #[test]
     fn reply_names_best_and_alternatives() {
         let list = vec![eval(4, 0.0, 800.0, 20.0), eval(3, 1.0, 600.0, 40.0)];
-        let r = body_reply("L", &list, true);
+        let r = body_reply("L", &list, true, false);
         assert_eq!(r["best"]["face"], 4);
         assert_eq!(r["alternatives"].as_array().map(Vec::len), Some(1));
         assert_eq!(r["applied"], true);
-        assert_eq!(body_reply("S", &[], false)["best"], Value::Null);
-        assert!(summary("L", &list, true).contains("set as print face"));
+        assert_eq!(body_reply("S", &[], false, false)["best"], Value::Null);
+        assert!(summary("L", &list, true, false).contains("set as print face"));
         assert_eq!(print_face_call("L", &list[0])["body"], "L");
         assert_eq!(
             report_call("L", [0.0, 0.0, 1.0], 45.0),
             json!({"body": "L", "direction": [0.0, 0.0, 1.0], "angle": 45.0})
+        );
+    }
+
+    fn at(normal: [f64; 3], point: [f64; 3]) -> Evaluation {
+        let mut e = eval(0, 0.0, 1.0, 1.0);
+        e.candidate.normal = normal;
+        e.candidate.point = point;
+        e
+    }
+
+    #[test]
+    fn move_turns_the_best_face_down_onto_z0() {
+        assert!(move_call("B", &at([0.0, 0.0, -1.0], [1.0, 2.0, 0.0])).is_none());
+        let shift = move_call("B", &at([0.0, 0.0, -1.0], [1.0, 2.0, 5.0])).expect("shift");
+        assert_eq!(shift["translate"], json!([0.0, 0.0, -5.0]));
+        assert!(shift.get("angle").is_none());
+        let flip = move_call("B", &at([0.0, 0.0, 1.0], [1.0, 2.0, 40.0])).expect("flip");
+        assert_eq!(flip["axis"], json!([1.0, 0.0, 0.0]));
+        assert_eq!(flip["angle"], "180 deg");
+        assert_eq!(flip["origin"], json!([1.0, 2.0, 40.0]));
+        assert_eq!(flip["translate"], json!([0.0, 0.0, -40.0]));
+        let side = move_call("B", &at([1.0, 0.0, 0.0], [40.0, 3.0, 4.0])).expect("side");
+        assert_eq!(side["axis"], json!([0.0, 1.0, 0.0]));
+        assert_eq!(side["angle"], "90 deg");
+        assert_eq!(
+            moved_point(&at([1.0, 0.0, 0.0], [40.0, 3.0, 4.0])),
+            [40.0, 3.0, 0.0]
         );
     }
 

@@ -1,0 +1,25 @@
+{
+  "entry": "orient-for-print",
+  "design": "tee.sc",
+  "params": {
+    "bodies": [{"type": "body", "name": "Tee"}],
+    "rotate": true
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "bodies": [
+          {"body": "Tee", "applied": true, "rotated": true, "best": {"face": 5, "overhang_mm2": 0.0}}
+        ]
+      }
+    },
+    "model": {
+      "body_count": 1,
+      "total": {"volume_mm3": 14000.0},
+      "bodies": [
+        {"bbox": {"min": [0.0, -4.721359549995794, 0.0], "max": [40.0, 15.278640450004206, 40.0]}}
+      ]
+    },
+    "tolerance": 0.0001
+  }
+}
