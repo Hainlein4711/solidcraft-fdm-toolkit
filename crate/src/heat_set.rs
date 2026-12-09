@@ -247,17 +247,19 @@ pub fn dialog_patches(values: &Value, stored: &Value) -> Value {
         .filter(|s| known_size(s))
         .unwrap_or(DEFAULT_SIZE);
     let d = defaults(size, stored);
-    let origin = if d.stored {
-        format!("Gespeicherter Standard für {size}")
-    } else {
-        "Tabellenwert".to_string()
+    let origin = |fallback: &str| {
+        if d.stored {
+            format!("Gespeicherter Standard für {size}")
+        } else {
+            fallback.to_string()
+        }
     };
     let mut patches = Map::new();
     match d.diameter {
         Some(dia) => {
             patches.insert(
                 "hole_diameter".into(),
-                json!({"default": dia, "hint": format!("{origin}: {}", mm(dia))}),
+                json!({"default": dia, "hint": format!("{}: {}", origin("Tabellenwert"), mm(dia))}),
             );
         }
         None => {
@@ -268,7 +270,7 @@ pub fn dialog_patches(values: &Value, stored: &Value) -> Value {
         }
     }
     let length_hint = if d.stored {
-        format!("{origin}: {}", mm(d.length))
+        format!("{}: {}", origin(""), mm(d.length))
     } else {
         format!(
             "Platzhalter {}: Länge laut Datenblatt eintragen",
@@ -281,11 +283,11 @@ pub fn dialog_patches(values: &Value, stored: &Value) -> Value {
     );
     patches.insert(
         "depth_reserve".into(),
-        json!({"default": d.reserve, "hint": format!("{origin}: {}", mm(d.reserve))}),
+        json!({"default": d.reserve, "hint": format!("{}: {}", origin("Standardwert"), mm(d.reserve))}),
     );
     patches.insert(
         "chamfer".into(),
-        json!({"default": d.chamfer, "hint": format!("{origin}: {}", mm(d.chamfer))}),
+        json!({"default": d.chamfer, "hint": format!("{}: {}", origin("Standardwert"), mm(d.chamfer))}),
     );
     Value::Object(patches)
 }

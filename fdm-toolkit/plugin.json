@@ -1,7 +1,7 @@
 {
   "id": "fdm-toolkit",
   "name": "FDM-Werkzeugkasten",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Konstruktionshilfen für den FDM-3D-Druck. Enthält: Aufnahmebohrung für Gewindeeinsätze (Heat-Set) mit eigenen, gespeicherten Maßen.",
   "capabilities": [
     "commands@0.2",
@@ -115,12 +115,14 @@
               "description": "Merkt sich Durchmesser, Länge, Reserve und Fase für die gewählte Größe. Gilt für dich in allen Konstruktionen.",
               "default": false
             }
-          }
+          },
+          "title": "Gewindeeinsatz-Bohrung"
         },
         "slots": [
           {
             "kind": "ribbon",
-            "name": "Model"
+            "name": "Model",
+            "label": "Gewindeeinsatz-Bohrung"
           }
         ],
         "dialog_hook": true
@@ -172,7 +174,8 @@
                 }
               ]
             }
-          }
+          },
+          "title": "Gespeicherte Maße zurücksetzen"
         }
       }
     ],
