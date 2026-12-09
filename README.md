@@ -92,6 +92,14 @@ Clearance here is the difference in diameter between hole and pin. A fit that sl
 
 ![Tolerance test piece](images/tolerance-test.png)
 
+### Split for printer (`fdm-toolkit.split-for-printer`)
+
+Cuts bodies that are too big for your printer into equal pieces that fit the build volume of the printer profile (see Preflight). Pieces are meant to be printed as modelled, +Z up. The footprint keeps a margin (default 5 mm) on each side of the build plate, and the pieces may be turned 90° on the plate when that needs fewer cuts; the reply says so. "Split the height too" also cuts bodies taller than the build height.
+
+Each cut gets dowel holes so the pieces line up when glued: holes for pieces of filament (filament diameter plus your saved clearance from Save clearance, or 0.3 mm), for printed pins, or none. A hole is drilled across the cut before splitting, so each piece gets one half (default 8 mm deep, shorter for short pieces). Positions come from SolidCraft's exact point check: only where a ring a wall's width around the hole is inside the material, up to two per face between two pieces and as far apart as possible, and away from the other cuts. The reply lists the pieces, their sizes and how many dowels to cut or print.
+
+The pieces are ordinary bodies after a Split Body feature in the timeline; undo takes the whole split back.
+
 ## Build
 
 Requirements: Rust (the version is in `crate/rust-toolchain.toml`, with the `wasm32-unknown-unknown` target), `wasm-tools` (`cargo install wasm-tools`) and `solidcraft-cli`.

@@ -11,10 +11,13 @@
 //! - `printer-profile`: the printer and filament the Preflight panel checks against.
 //! - `tolerance-test`, `tolerance-save`, `apply-clearance`: a printable clearance test piece,
 //!   the measured clearance per printer and material, and applying it to mating faces.
+//! - `split-for-printer`: cuts bodies too big for the printer into pieces with dowel holes (a long
+//!   job with progress).
 
 mod heat_set;
 mod orient;
 mod preflight;
+mod split;
 mod tolerance;
 
 #[cfg(target_arch = "wasm32")]
@@ -33,6 +36,7 @@ mod component {
     use crate::heat_set::{self, PlanError};
     use crate::orient;
     use crate::preflight::{self, Profile};
+    use crate::split;
     use crate::tolerance;
 
     /// Key of the user's own dimensions in user storage.
@@ -67,6 +71,7 @@ mod component {
                 }
                 "printer-profile" => printer_profile(&params),
                 "tolerance-test" => tolerance_test(&params),
+                "split-for-printer" => split_for_printer(&params),
                 "tolerance-save" => {
                     let (save, reply) =
                         tolerance::save(&params, &stored_tolerances()?).map_err(from_plan)?;
@@ -234,6 +239,105 @@ mod component {
             tolerance::PIN,
         );
         Ok(tolerance::coupon_reply(&c, &plate, &pin).to_string())
+    }
+
+    fn split_for_printer(params: &Value) -> Result<String, PluginError> {
+        let request = split::request(params).map_err(from_plan)?;
+        let p = profile()?;
+        let clearance =
+            tolerance::active_clearance(&stored_tolerances()?).unwrap_or(split::DEFAULT_CLEARANCE);
+        let total = request.bodies.len() as f32;
+        let mut replies = Vec::with_capacity(request.bodies.len());
+        for (i, body) in request.bodies.iter().enumerate() {
+            let boxes = split::bboxes(&parse(&commands::run("inspect.measure", "{}")?)?);
+            let bbox = boxes
+                .iter()
+                .find(|(n, _)| n == body)
+                .map(|(_, b)| *b)
+                .ok_or_else(|| invalid("bodies", format!("no body named `{body}`")))?;
+            let plan = split::plan(&bbox, &p, &request).map_err(from_plan)?;
+            let planes = plan.all();
+            let hole = split::hole(&request, &p, clearance, &plan, &bbox);
+            let steps = (2 * planes.len()).max(1) as f32;
+            let mut step = 0.0;
+            let mut tick = |what: &str| -> Result<(), PluginError> {
+                if control::cancelled() {
+                    return Err(PluginError::Cancelled);
+                }
+                control::progress(
+                    (i as f32 + step / steps) / total,
+                    &format!("{body}: {what}"),
+                );
+                step += 1.0;
+                Ok(())
+            };
+            let mut dowels = 0;
+            let mut faces_without = 0;
+            if let Some((diameter, depth)) = hole {
+                for &(axis, at) in &planes {
+                    tick("dowel holes")?;
+                    for cell in split::cells(&bbox, &plan, axis, depth) {
+                        let mut chosen = Vec::new();
+                        for grid in split::GRIDS {
+                            let candidates =
+                                split::candidates(axis, at, cell, diameter, depth, grid);
+                            let mut ok = Vec::new();
+                            for call in split::classify_calls(body, &candidates) {
+                                ok.extend(split::inside(&parse(&commands::run(
+                                    "inspect.classify_points",
+                                    &call.to_string(),
+                                )?)?));
+                            }
+                            let found = split::choose(&candidates, &ok);
+                            if found.len() > chosen.len() {
+                                chosen = found;
+                            }
+                            if chosen.len() >= 2 {
+                                break;
+                            }
+                        }
+                        if chosen.is_empty() {
+                            faces_without += 1;
+                        }
+                        for center in chosen {
+                            let call = split::drill_call(body, axis, center, diameter, depth);
+                            commands::run("solid.cylinder", &call.to_string())?;
+                            dowels += 1;
+                        }
+                    }
+                }
+            }
+            let mut pieces = vec![body.clone()];
+            for &(axis, at) in &planes {
+                tick("splitting")?;
+                let boxes = split::bboxes(&parse(&commands::run("inspect.measure", "{}")?)?);
+                for piece in split::crossed(&pieces, &boxes, axis, at) {
+                    let reply = parse(&commands::run(
+                        "solid.split_body",
+                        &split::split_call(&piece, axis, at).to_string(),
+                    )?)?;
+                    pieces.extend(split::created(&reply));
+                }
+            }
+            let boxes = split::bboxes(&parse(&commands::run("inspect.measure", "{}")?)?);
+            let reply = split::body_reply(
+                body,
+                &plan,
+                &pieces,
+                &boxes,
+                dowels,
+                faces_without,
+                hole,
+                &request,
+            );
+            log::log(
+                Level::Info,
+                &format!("{body}: {} piece(s), {dowels} dowel hole(s)", pieces.len()),
+            );
+            replies.push(reply);
+        }
+        control::progress(1.0, "done");
+        Ok(json!({ "bodies": replies }).to_string())
     }
 
     fn stored_profile() -> Result<Value, PluginError> {

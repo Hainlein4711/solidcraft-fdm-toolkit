@@ -1,0 +1,16 @@
+{
+  "entry": "split-for-printer",
+  "design": "big-plate.sc",
+  "params": {"bodies": [{"type": "body", "name": "Plate"}]},
+  "expect": {
+    "reply": {
+      "result": {
+        "bodies": [
+          {"body": "Plate", "pieces": 4, "dowels": 8, "planes": {"x": [150.0], "y": [150.0], "z": []}}
+        ]
+      }
+    },
+    "model": {"body_count": 4, "total": {"volume_mm3": 899577.5186199453}},
+    "tolerance": 0.0001
+  }
+}
