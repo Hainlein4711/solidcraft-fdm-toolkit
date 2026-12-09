@@ -84,4 +84,4 @@ solidcraft-workshop.json  Eintrag für Workshop und Plugin-Verzeichnisse
 
 ## Lizenz
 
-MIT OR Apache-2.0, nach Wahl. Siehe `LICENSE-MIT` und `LICENSE-APACHE`. Dieses Plugin ist kein Teil von SolidCraft und nicht mit dessen Maintainern verbunden.
+MIT OR Apache-2.0, nach Wahl. Siehe `LICENSE-MIT` und `LICENSE-APACHE`. Der Workshop erlaubt in `solidcraft-workshop.json` nur eine Lizenz und prüft sie gegen die Lizenzdatei, die GitHub erkennt; dort steht deshalb `Apache-2.0`. Dieses Plugin ist kein Teil von SolidCraft und nicht mit dessen Maintainern verbunden.
