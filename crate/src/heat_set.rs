@@ -94,13 +94,11 @@ fn number(params: &Value, key: &'static str, range: (f64, f64)) -> Result<Option
     match params.get(key) {
         None | Some(Value::Null) => Ok(None),
         Some(v) => {
-            let n = v
-                .as_f64()
-                .ok_or_else(|| field(key, "muss eine Zahl sein"))?;
+            let n = v.as_f64().ok_or_else(|| field(key, "must be a number"))?;
             if !in_range(n, range) {
                 return Err(field(
                     key,
-                    format!("muss zwischen {} und {} liegen", range.0, range.1),
+                    format!("must be between {} and {}", range.0, range.1),
                 ));
             }
             Ok(Some(n))
@@ -111,12 +109,10 @@ fn number(params: &Value, key: &'static str, range: (f64, f64)) -> Result<Option
 fn size_param(params: &Value) -> Result<&str, PlanError> {
     let size = match params.get("size") {
         None | Some(Value::Null) => DEFAULT_SIZE,
-        Some(v) => v
-            .as_str()
-            .ok_or_else(|| field("size", "muss ein Text sein"))?,
+        Some(v) => v.as_str().ok_or_else(|| field("size", "must be text"))?,
     };
     if !known_size(size) {
-        return Err(field("size", format!("unbekannte Größe `{size}`")));
+        return Err(field("size", format!("unknown size `{size}`")));
     }
     Ok(size)
 }
@@ -134,7 +130,7 @@ pub struct Plan {
 /// Plans the holes from the entry parameters and the saved dimensions.
 pub fn plan(params: &Value, stored: &Value) -> Result<Plan, PlanError> {
     if !params.is_object() {
-        return Err(field("params", "muss ein Objekt sein"));
+        return Err(field("params", "must be an object"));
     }
     let size = size_param(params)?;
     let base = defaults(size, stored);
@@ -147,7 +143,7 @@ pub fn plan(params: &Value, stored: &Value) -> Result<Plan, PlanError> {
     .ok_or_else(|| {
         field(
             "hole_diameter",
-            "bei eigener Größe einen Bohrungsdurchmesser über 0 angeben",
+            "a custom size needs a hole diameter above 0",
         )
     })?;
     let length = number(params, "insert_length", LENGTH)?.unwrap_or(base.length);
@@ -157,33 +153,30 @@ pub fn plan(params: &Value, stored: &Value) -> Result<Plan, PlanError> {
         None | Some(Value::Null) => false,
         Some(v) => v
             .as_bool()
-            .ok_or_else(|| field("save_as_default", "muss ja oder nein sein"))?,
+            .ok_or_else(|| field("save_as_default", "must be true or false"))?,
     };
     let depth = length + reserve;
 
     let faces = params
         .get("faces")
         .and_then(Value::as_array)
-        .ok_or_else(|| field("faces", "mindestens einen Punkt auf einer Fläche wählen"))?;
+        .ok_or_else(|| field("faces", "pick at least one point on a face"))?;
     if faces.is_empty() {
-        return Err(field(
-            "faces",
-            "mindestens einen Punkt auf einer Fläche wählen",
-        ));
+        return Err(field("faces", "pick at least one point on a face"));
     }
     if faces.len() > 64 {
-        return Err(field("faces", "höchstens 64 Bohrungen auf einmal"));
+        return Err(field("faces", "at most 64 holes at once"));
     }
     let mut calls = Vec::with_capacity(faces.len());
     for pick in faces {
         if pick.get("type").and_then(Value::as_str) != Some("face") {
-            return Err(field("faces", "nur Flächen wählen"));
+            return Err(field("faces", "pick faces only"));
         }
         let point = pick
             .get("point")
             .and_then(Value::as_array)
             .filter(|p| p.len() == 3 && p.iter().all(|c| c.as_f64().is_some_and(f64::is_finite)))
-            .ok_or_else(|| field("faces", "die Auswahl enthält keinen gültigen Punkt"))?;
+            .ok_or_else(|| field("faces", "the selection has no valid point"))?;
         let mut call = json!({ "position": point, "diameter": diameter, "depth": depth });
         if let Some(body) = pick.get("body").and_then(Value::as_str) {
             call["targets"] = json!([body]);
@@ -214,9 +207,7 @@ pub fn plan(params: &Value, stored: &Value) -> Result<Plan, PlanError> {
 pub fn reset(params: &Value, stored: &Value) -> Result<(Value, Value), PlanError> {
     let size = match params.get("size") {
         None | Some(Value::Null) => "all",
-        Some(v) => v
-            .as_str()
-            .ok_or_else(|| field("size", "muss ein Text sein"))?,
+        Some(v) => v.as_str().ok_or_else(|| field("size", "must be text"))?,
     };
     let mut all = stored.as_object().cloned().unwrap_or_default();
     let removed: Vec<String> = if size == "all" {
@@ -228,7 +219,7 @@ pub fn reset(params: &Value, stored: &Value) -> Result<(Value, Value), PlanError
             .map(|_| vec![size.to_string()])
             .unwrap_or_default()
     } else {
-        return Err(field("size", format!("unbekannte Größe `{size}`")));
+        return Err(field("size", format!("unknown size `{size}`")));
     };
     Ok((Value::Object(all), json!({ "reset": removed })))
 }
@@ -236,7 +227,7 @@ pub fn reset(params: &Value, stored: &Value) -> Result<(Value, Value), PlanError
 fn mm(n: f64) -> String {
     let text = format!("{n:.2}");
     let text = text.trim_end_matches('0').trim_end_matches('.');
-    format!("{} mm", text.replace('.', ","))
+    format!("{text} mm")
 }
 
 /// Field patches for the dialog: the chosen size's default dimensions as prefill, with their origin.
@@ -249,7 +240,7 @@ pub fn dialog_patches(values: &Value, stored: &Value) -> Value {
     let d = defaults(size, stored);
     let origin = |fallback: &str| {
         if d.stored {
-            format!("Gespeicherter Standard für {size}")
+            format!("Saved default for {size}")
         } else {
             fallback.to_string()
         }
@@ -259,13 +250,13 @@ pub fn dialog_patches(values: &Value, stored: &Value) -> Value {
         Some(dia) => {
             patches.insert(
                 "hole_diameter".into(),
-                json!({"default": dia, "hint": format!("{}: {}", origin("Tabellenwert"), mm(dia))}),
+                json!({"default": dia, "hint": format!("{}: {}", origin("Table value"), mm(dia))}),
             );
         }
         None => {
             patches.insert(
                 "hole_diameter".into(),
-                json!({"hint": "Eigene Größe: Durchmesser angeben"}),
+                json!({"hint": "Custom size: enter the diameter"}),
             );
         }
     }
@@ -273,7 +264,7 @@ pub fn dialog_patches(values: &Value, stored: &Value) -> Value {
         format!("{}: {}", origin(""), mm(d.length))
     } else {
         format!(
-            "Platzhalter {}: Länge laut Datenblatt eintragen",
+            "Placeholder {}: enter the length from the data sheet",
             mm(d.length)
         )
     };
@@ -283,11 +274,11 @@ pub fn dialog_patches(values: &Value, stored: &Value) -> Value {
     );
     patches.insert(
         "depth_reserve".into(),
-        json!({"default": d.reserve, "hint": format!("{}: {}", origin("Standardwert"), mm(d.reserve))}),
+        json!({"default": d.reserve, "hint": format!("{}: {}", origin("Default"), mm(d.reserve))}),
     );
     patches.insert(
         "chamfer".into(),
-        json!({"default": d.chamfer, "hint": format!("{}: {}", origin("Standardwert"), mm(d.chamfer))}),
+        json!({"default": d.chamfer, "hint": format!("{}: {}", origin("Default"), mm(d.chamfer))}),
     );
     Value::Object(patches)
 }
@@ -400,19 +391,16 @@ mod tests {
     fn dialog_prefills_and_names_the_origin() {
         let p = dialog_patches(&json!({"size": "M4"}), &none());
         assert_eq!(p["hole_diameter"]["default"], 5.6);
-        assert_eq!(p["hole_diameter"]["hint"], "Tabellenwert: 5,6 mm");
+        assert_eq!(p["hole_diameter"]["hint"], "Table value: 5.6 mm");
         assert!(
             p["insert_length"]["hint"]
                 .as_str()
-                .is_some_and(|h| h.starts_with("Platzhalter"))
+                .is_some_and(|h| h.starts_with("Placeholder"))
         );
         let stored = json!({"M4": {"hole_diameter": 5.75, "insert_length": 8.1}});
         let p = dialog_patches(&json!({"size": "M4"}), &stored);
         assert_eq!(p["hole_diameter"]["default"], 5.75);
-        assert_eq!(
-            p["insert_length"]["hint"],
-            "Gespeicherter Standard für M4: 8,1 mm"
-        );
+        assert_eq!(p["insert_length"]["hint"], "Saved default for M4: 8.1 mm");
         let p = dialog_patches(&json!({"size": "custom"}), &none());
         assert!(p["hole_diameter"].get("default").is_none());
         let p = dialog_patches(&json!(null), &none());

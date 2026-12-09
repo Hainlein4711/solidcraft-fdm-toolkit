@@ -12,29 +12,27 @@ Hainlein4711/solidcraft-fdm-toolkit
 
 SolidCraft downloads the zip from the latest release, shows the permissions the plugin asks for and installs it once you confirm. SolidCraft offers new versions by itself after that. The plugin asks for no folders, no command groups and no network access.
 
-The plugin's own interface (form labels and hints) is currently in German. The labels are given below with their meaning.
-
 ## Tools
 
-### Heat-set insert hole (`fdm-toolkit.heat-set-hole`, label „Gewindeeinsatz-Bohrung“)
+### Heat-set insert hole (`fdm-toolkit.heat-set-hole`)
 
 Drills one hole for a brass heat-set insert at each picked point on a face. The hole goes straight into the face and is made with the built-in `solid.hole` command, so it shows up as an ordinary hole in the timeline.
 
-| Field (label) | Meaning | Default |
+| Field | Meaning | Default |
 |---|---|---|
-| Positions („Positionen“) | points on faces, one hole each | – |
-| Thread („Gewinde“) | M2, M3, M3.5, M4, M5, M6 or a custom size | M3 |
-| Hole diameter („Bohrungsdurchmesser“) | 0 = the size's value, otherwise your own value | saved default, else the table |
-| Insert length („Länge des Einsatzes“) | from the insert's data sheet | saved default, else 6 mm (placeholder) |
-| Depth reserve („Tiefenreserve“) | extra depth for displaced material | saved default, else 1 mm |
-| Lead-in chamfer („Einführfase“) | chamfer width at the rim, 90°, 0 = none | saved default, else 0.5 mm |
-| Save as default for this size („Als Standard für diese Größe speichern“) | remembers the four dimensions for the chosen size | off |
+| Positions | points on faces, one hole each | – |
+| Thread | M2, M3, M3.5, M4, M5, M6 or a custom size | M3 |
+| Hole diameter | 0 = the size's value, otherwise your own value | saved default, else the table |
+| Insert length | from the insert's data sheet | saved default, else 6 mm (placeholder) |
+| Depth reserve | extra depth for displaced material | saved default, else 1 mm |
+| Lead-in chamfer | chamfer width at the rim, 90°, 0 = none | saved default, else 0.5 mm |
+| Save as default for this size | remembers the four dimensions for the chosen size | off |
 
 ### Your own dimensions
 
 If you use other inserts, enter their dimensions once and tick **Save as default for this size**. From then on the form prefills your values for that size, and each field says whether its value is saved or comes from the table. The values apply per user across all designs and are kept in SolidCraft's user storage (`plugin-user-data/fdm-toolkit.json` in the settings folder).
 
-**Reset saved dimensions** (`fdm-toolkit.reset-sizes`, label „Maße zurücksetzen“) deletes your values for one size or for all sizes; the table values apply again afterwards. When you remove the plugin, SolidCraft asks whether to delete the saved values as well.
+**Reset saved dimensions** (`fdm-toolkit.reset-sizes`, ribbon label **Reset dimensions**) deletes your values for one size or for all sizes; the table values apply again afterwards. When you remove the plugin, SolidCraft asks whether to delete the saved values as well.
 
 Calls from scripts or MCP use the same saved values for fields they leave out.
 

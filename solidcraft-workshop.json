@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "id": "fdm-toolkit",
-  "name": "FDM-Werkzeugkasten",
+  "name": "FDM Toolkit",
   "kind": "plugin",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "licence": "Apache-2.0",
   "min_app_version": "0.57.0",
   "summary": "Design helpers for FDM 3D printing: heat-set insert holes with sizes you can adjust and save.",
@@ -12,7 +12,7 @@
   "tags": ["3d-printing", "fdm", "heat-set-insert", "threaded-insert", "hole"],
   "permissions": [],
   "files": [
-    { "asset": "fdm-toolkit-0.2.2.zip", "role": "package" },
+    { "asset": "fdm-toolkit-0.2.3.zip", "role": "package" },
     { "path": "images/heat-set-holes.png", "role": "image" }
   ]
 }
