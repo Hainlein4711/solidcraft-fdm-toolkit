@@ -1,0 +1,49 @@
+{
+  "entry": "heat-set-hole",
+  "design": "block.sc",
+  "params": {
+    "size": "M5",
+    "hole_diameter": 6.5,
+    "insert_length": 5,
+    "depth_reserve": 0,
+    "chamfer": 0,
+    "faces": [
+      {
+        "type": "face",
+        "body": "Block",
+        "index": 0,
+        "point": [
+          5,
+          5,
+          10
+        ]
+      },
+      {
+        "type": "face",
+        "body": "Block",
+        "index": 0,
+        "point": [
+          15,
+          15,
+          10
+        ]
+      }
+    ]
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "holes": 2,
+        "diameter": 6.5,
+        "depth": 5.0
+      }
+    },
+    "model": {
+      "body_count": 1,
+      "total": {
+        "volume_mm3": 3668.169275964578
+      }
+    },
+    "tolerance": 0.0001
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "entry": "heat-set-hole",
+  "design": "block.sc",
+  "params": {
+    "faces": [
+      {
+        "type": "edge",
+        "body": "Block",
+        "index": 0,
+        "point": [
+          0,
+          0,
+          10
+        ]
+      }
+    ]
+  },
+  "expect": {
+    "error": "invalid_input"
+  }
+}
