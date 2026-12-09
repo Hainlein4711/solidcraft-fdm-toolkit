@@ -1,0 +1,198 @@
+{
+  "id": "fdm-toolkit",
+  "name": "FDM-Werkzeugkasten",
+  "version": "0.2.2",
+  "description": "Konstruktionshilfen für den FDM-3D-Druck. Enthält: Aufnahmebohrung für Gewindeeinsätze (Heat-Set) mit eigenen, gespeicherten Maßen.",
+  "capabilities": [
+    "commands@0.2",
+    "user-storage@0.1",
+    "dialog@0.1"
+  ],
+  "runtime": {
+    "module": "fdm-toolkit.wasm",
+    "commands": [
+      "solid.hole"
+    ],
+    "entries": [
+      {
+        "name": "heat-set-hole",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "x-solidcraft-field-order": "declared",
+          "required": [
+            "faces"
+          ],
+          "properties": {
+            "faces": {
+              "type": "array",
+              "title": "Positionen",
+              "description": "Punkte auf Flächen, an denen je eine Bohrung entsteht. Die Bohrung geht senkrecht in die Fläche.",
+              "minItems": 1,
+              "maxItems": 64,
+              "x-solidcraft-selection": {
+                "version": 1,
+                "accept": [
+                  "face"
+                ]
+              }
+            },
+            "size": {
+              "type": "string",
+              "title": "Gewinde",
+              "default": "M3",
+              "description": "Startwerte für die Bohrung. Mit dem Datenblatt des eigenen Einsatzes abgleichen.",
+              "oneOf": [
+                {
+                  "const": "M2",
+                  "title": "M2 (Ø 3,2 mm)"
+                },
+                {
+                  "const": "M3",
+                  "title": "M3 (Ø 4,0 mm)"
+                },
+                {
+                  "const": "M3.5",
+                  "title": "M3,5 (Ø 4,8 mm)"
+                },
+                {
+                  "const": "M4",
+                  "title": "M4 (Ø 5,6 mm)"
+                },
+                {
+                  "const": "M5",
+                  "title": "M5 (Ø 6,4 mm)"
+                },
+                {
+                  "const": "M6",
+                  "title": "M6 (Ø 8,0 mm)"
+                },
+                {
+                  "const": "custom",
+                  "title": "Eigene Größe"
+                }
+              ]
+            },
+            "hole_diameter": {
+              "type": "number",
+              "title": "Bohrungsdurchmesser",
+              "description": "Vorbelegt mit dem gespeicherten Standard oder dem Tabellenwert der Größe. 0 übernimmt diesen Wert.",
+              "default": 0,
+              "minimum": 0,
+              "maximum": 50,
+              "unit": "mm"
+            },
+            "insert_length": {
+              "type": "number",
+              "title": "Länge des Einsatzes",
+              "description": "Laut Datenblatt des Einsatzes. Vorbelegt mit dem gespeicherten Standard der Größe.",
+              "default": 6,
+              "minimum": 1,
+              "maximum": 60,
+              "unit": "mm"
+            },
+            "depth_reserve": {
+              "type": "number",
+              "title": "Tiefenreserve",
+              "description": "Zusätzliche Tiefe unter dem Einsatz für verdrängtes Material. Vorbelegt mit dem gespeicherten Standard der Größe.",
+              "default": 1,
+              "minimum": 0,
+              "maximum": 20,
+              "unit": "mm"
+            },
+            "chamfer": {
+              "type": "number",
+              "title": "Einführfase",
+              "description": "Fasenbreite am Bohrungsrand, 90°. 0 = keine Fase. Vorbelegt mit dem gespeicherten Standard der Größe.",
+              "default": 0.5,
+              "minimum": 0,
+              "maximum": 5,
+              "unit": "mm"
+            },
+            "save_as_default": {
+              "type": "boolean",
+              "title": "Als Standard für diese Größe speichern",
+              "description": "Merkt sich Durchmesser, Länge, Reserve und Fase für die gewählte Größe. Gilt für dich in allen Konstruktionen.",
+              "default": false
+            }
+          },
+          "title": "Gewindeeinsatz-Bohrung"
+        },
+        "slots": [
+          {
+            "kind": "ribbon",
+            "name": "Model",
+            "label": "Gewindeeinsatz-Bohrung"
+          }
+        ],
+        "dialog_hook": true
+      },
+      {
+        "name": "reset-sizes",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "x-solidcraft-preview": false,
+          "properties": {
+            "size": {
+              "type": "string",
+              "title": "Größe",
+              "default": "all",
+              "description": "Welche gespeicherten Maße gelöscht werden. Danach gelten wieder die Tabellenwerte.",
+              "oneOf": [
+                {
+                  "const": "all",
+                  "title": "Alle Größen"
+                },
+                {
+                  "const": "M2",
+                  "title": "M2"
+                },
+                {
+                  "const": "M3",
+                  "title": "M3"
+                },
+                {
+                  "const": "M3.5",
+                  "title": "M3,5"
+                },
+                {
+                  "const": "M4",
+                  "title": "M4"
+                },
+                {
+                  "const": "M5",
+                  "title": "M5"
+                },
+                {
+                  "const": "M6",
+                  "title": "M6"
+                },
+                {
+                  "const": "custom",
+                  "title": "Eigene Größe"
+                }
+              ]
+            }
+          },
+          "title": "Gespeicherte Maße zurücksetzen"
+        },
+        "slots": [
+          {
+            "kind": "ribbon",
+            "name": "Model",
+            "label": "Maße zurücksetzen"
+          }
+        ]
+      }
+    ],
+    "limits": {
+      "fuel": 1000000000,
+      "memory_mib": 32,
+      "deadline_ms": 5000
+    }
+  },
+  "updates": {
+    "github": "Hainlein4711/solidcraft-fdm-toolkit"
+  }
+}

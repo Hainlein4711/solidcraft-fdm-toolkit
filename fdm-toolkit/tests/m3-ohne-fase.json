@@ -1,0 +1,36 @@
+{
+  "entry": "heat-set-hole",
+  "design": "block.sc",
+  "params": {
+    "size": "M3",
+    "chamfer": 0,
+    "faces": [
+      {
+        "type": "face",
+        "body": "Block",
+        "index": 0,
+        "point": [
+          10,
+          10,
+          10
+        ]
+      }
+    ]
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "holes": 1,
+        "diameter": 4.0,
+        "depth": 7.0
+      }
+    },
+    "model": {
+      "body_count": 1,
+      "total": {
+        "volume_mm3": 3912.0354056994856
+      }
+    },
+    "tolerance": 0.0001
+  }
+}
