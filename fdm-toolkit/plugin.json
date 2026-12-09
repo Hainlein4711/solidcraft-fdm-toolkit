@@ -1,7 +1,7 @@
 {
   "id": "fdm-toolkit",
-  "name": "FDM-Werkzeugkasten",
-  "version": "0.2.2",
+  "name": "FDM Toolkit",
+  "version": "0.2.3",
   "description": "Design helpers for FDM 3D printing. Includes: holes for heat-set threaded inserts with your own saved dimensions.",
   "capabilities": [
     "commands@0.2",
@@ -26,8 +26,8 @@
           "properties": {
             "faces": {
               "type": "array",
-              "title": "Positionen",
-              "description": "Punkte auf Flächen, an denen je eine Bohrung entsteht. Die Bohrung geht senkrecht in die Fläche.",
+              "title": "Positions",
+              "description": "Points on faces, one hole each. The hole goes straight into the face.",
               "minItems": 1,
               "maxItems": 64,
               "x-solidcraft-selection": {
@@ -39,44 +39,44 @@
             },
             "size": {
               "type": "string",
-              "title": "Gewinde",
+              "title": "Thread",
               "default": "M3",
-              "description": "Startwerte für die Bohrung. Mit dem Datenblatt des eigenen Einsatzes abgleichen.",
+              "description": "Starting values for the hole. Check them against your insert's data sheet.",
               "oneOf": [
                 {
                   "const": "M2",
-                  "title": "M2 (Ø 3,2 mm)"
+                  "title": "M2 (Ø 3.2 mm)"
                 },
                 {
                   "const": "M3",
-                  "title": "M3 (Ø 4,0 mm)"
+                  "title": "M3 (Ø 4.0 mm)"
                 },
                 {
                   "const": "M3.5",
-                  "title": "M3,5 (Ø 4,8 mm)"
+                  "title": "M3.5 (Ø 4.8 mm)"
                 },
                 {
                   "const": "M4",
-                  "title": "M4 (Ø 5,6 mm)"
+                  "title": "M4 (Ø 5.6 mm)"
                 },
                 {
                   "const": "M5",
-                  "title": "M5 (Ø 6,4 mm)"
+                  "title": "M5 (Ø 6.4 mm)"
                 },
                 {
                   "const": "M6",
-                  "title": "M6 (Ø 8,0 mm)"
+                  "title": "M6 (Ø 8.0 mm)"
                 },
                 {
                   "const": "custom",
-                  "title": "Eigene Größe"
+                  "title": "Custom size"
                 }
               ]
             },
             "hole_diameter": {
               "type": "number",
-              "title": "Bohrungsdurchmesser",
-              "description": "Vorbelegt mit dem gespeicherten Standard oder dem Tabellenwert der Größe. 0 übernimmt diesen Wert.",
+              "title": "Hole diameter",
+              "description": "Prefilled with the saved default or the table value for the size. 0 uses that value.",
               "default": 0,
               "minimum": 0,
               "maximum": 50,
@@ -84,8 +84,8 @@
             },
             "insert_length": {
               "type": "number",
-              "title": "Länge des Einsatzes",
-              "description": "Laut Datenblatt des Einsatzes. Vorbelegt mit dem gespeicherten Standard der Größe.",
+              "title": "Insert length",
+              "description": "From the insert's data sheet. Prefilled with the saved default for the size.",
               "default": 6,
               "minimum": 1,
               "maximum": 60,
@@ -93,8 +93,8 @@
             },
             "depth_reserve": {
               "type": "number",
-              "title": "Tiefenreserve",
-              "description": "Zusätzliche Tiefe unter dem Einsatz für verdrängtes Material. Vorbelegt mit dem gespeicherten Standard der Größe.",
+              "title": "Depth reserve",
+              "description": "Extra depth below the insert for displaced material. Prefilled with the saved default for the size.",
               "default": 1,
               "minimum": 0,
               "maximum": 20,
@@ -102,8 +102,8 @@
             },
             "chamfer": {
               "type": "number",
-              "title": "Einführfase",
-              "description": "Fasenbreite am Bohrungsrand, 90°. 0 = keine Fase. Vorbelegt mit dem gespeicherten Standard der Größe.",
+              "title": "Lead-in chamfer",
+              "description": "Chamfer width at the rim of the hole, 90°. 0 = no chamfer. Prefilled with the saved default for the size.",
               "default": 0.5,
               "minimum": 0,
               "maximum": 5,
@@ -111,18 +111,18 @@
             },
             "save_as_default": {
               "type": "boolean",
-              "title": "Als Standard für diese Größe speichern",
-              "description": "Merkt sich Durchmesser, Länge, Reserve und Fase für die gewählte Größe. Gilt für dich in allen Konstruktionen.",
+              "title": "Save as default for this size",
+              "description": "Remembers diameter, length, reserve and chamfer for the chosen size. Applies to you in all designs.",
               "default": false
             }
           },
-          "title": "Gewindeeinsatz-Bohrung"
+          "title": "Heat-set insert hole"
         },
         "slots": [
           {
             "kind": "ribbon",
             "name": "Model",
-            "label": "Gewindeeinsatz-Bohrung"
+            "label": "Heat-set insert hole"
           }
         ],
         "dialog_hook": true
@@ -136,13 +136,13 @@
           "properties": {
             "size": {
               "type": "string",
-              "title": "Größe",
+              "title": "Size",
               "default": "all",
-              "description": "Welche gespeicherten Maße gelöscht werden. Danach gelten wieder die Tabellenwerte.",
+              "description": "Which saved dimensions to delete. The table values apply again afterwards.",
               "oneOf": [
                 {
                   "const": "all",
-                  "title": "Alle Größen"
+                  "title": "All sizes"
                 },
                 {
                   "const": "M2",
@@ -154,7 +154,7 @@
                 },
                 {
                   "const": "M3.5",
-                  "title": "M3,5"
+                  "title": "M3.5"
                 },
                 {
                   "const": "M4",
@@ -170,18 +170,18 @@
                 },
                 {
                   "const": "custom",
-                  "title": "Eigene Größe"
+                  "title": "Custom size"
                 }
               ]
             }
           },
-          "title": "Gespeicherte Maße zurücksetzen"
+          "title": "Reset saved dimensions"
         },
         "slots": [
           {
             "kind": "ribbon",
             "name": "Model",
-            "label": "Maße zurücksetzen"
+            "label": "Reset dimensions"
           }
         ]
       }

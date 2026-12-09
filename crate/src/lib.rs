@@ -31,7 +31,7 @@ mod component {
             match entry.as_str() {
                 "heat-set-hole" => heat_set_hole(&params),
                 "reset-sizes" => reset_sizes(&params),
-                _ => Err(invalid("entry", format!("unbekannter Eintrag `{entry}`"))),
+                _ => Err(invalid("entry", format!("unknown entry `{entry}`"))),
             }
         }
     }
