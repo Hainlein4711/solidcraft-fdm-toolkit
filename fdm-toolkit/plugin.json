@@ -1,10 +1,12 @@
 {
   "id": "fdm-toolkit",
   "name": "FDM-Werkzeugkasten",
-  "version": "0.1.0",
-  "description": "Konstruktionshilfen für den FDM-3D-Druck. Enthält: Aufnahmebohrung für Gewindeeinsätze (Heat-Set).",
+  "version": "0.2.0",
+  "description": "Konstruktionshilfen für den FDM-3D-Druck. Enthält: Aufnahmebohrung für Gewindeeinsätze (Heat-Set) mit eigenen, gespeicherten Maßen.",
   "capabilities": [
-    "commands@0.2"
+    "commands@0.2",
+    "user-storage@0.1",
+    "dialog@0.1"
   ],
   "runtime": {
     "module": "fdm-toolkit.wasm",
@@ -74,7 +76,7 @@
             "hole_diameter": {
               "type": "number",
               "title": "Bohrungsdurchmesser",
-              "description": "0 übernimmt den Wert der Gewindegröße. Ein Wert über 0 ersetzt ihn.",
+              "description": "Vorbelegt mit dem gespeicherten Standard oder dem Tabellenwert der Größe. 0 übernimmt diesen Wert.",
               "default": 0,
               "minimum": 0,
               "maximum": 50,
@@ -83,7 +85,7 @@
             "insert_length": {
               "type": "number",
               "title": "Länge des Einsatzes",
-              "description": "Laut Datenblatt des Einsatzes.",
+              "description": "Laut Datenblatt des Einsatzes. Vorbelegt mit dem gespeicherten Standard der Größe.",
               "default": 6,
               "minimum": 1,
               "maximum": 60,
@@ -92,7 +94,7 @@
             "depth_reserve": {
               "type": "number",
               "title": "Tiefenreserve",
-              "description": "Zusätzliche Tiefe unter dem Einsatz für verdrängtes Material.",
+              "description": "Zusätzliche Tiefe unter dem Einsatz für verdrängtes Material. Vorbelegt mit dem gespeicherten Standard der Größe.",
               "default": 1,
               "minimum": 0,
               "maximum": 20,
@@ -101,11 +103,17 @@
             "chamfer": {
               "type": "number",
               "title": "Einführfase",
-              "description": "Fasenbreite am Bohrungsrand, 90°. 0 = keine Fase.",
+              "description": "Fasenbreite am Bohrungsrand, 90°. 0 = keine Fase. Vorbelegt mit dem gespeicherten Standard der Größe.",
               "default": 0.5,
               "minimum": 0,
               "maximum": 5,
               "unit": "mm"
+            },
+            "save_as_default": {
+              "type": "boolean",
+              "title": "Als Standard für diese Größe speichern",
+              "description": "Merkt sich Durchmesser, Länge, Reserve und Fase für die gewählte Größe. Gilt für dich in allen Konstruktionen.",
+              "default": false
             }
           }
         },
@@ -114,7 +122,58 @@
             "kind": "ribbon",
             "name": "Model"
           }
-        ]
+        ],
+        "dialog_hook": true
+      },
+      {
+        "name": "reset-sizes",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "x-solidcraft-preview": false,
+          "properties": {
+            "size": {
+              "type": "string",
+              "title": "Größe",
+              "default": "all",
+              "description": "Welche gespeicherten Maße gelöscht werden. Danach gelten wieder die Tabellenwerte.",
+              "oneOf": [
+                {
+                  "const": "all",
+                  "title": "Alle Größen"
+                },
+                {
+                  "const": "M2",
+                  "title": "M2"
+                },
+                {
+                  "const": "M3",
+                  "title": "M3"
+                },
+                {
+                  "const": "M3.5",
+                  "title": "M3,5"
+                },
+                {
+                  "const": "M4",
+                  "title": "M4"
+                },
+                {
+                  "const": "M5",
+                  "title": "M5"
+                },
+                {
+                  "const": "M6",
+                  "title": "M6"
+                },
+                {
+                  "const": "custom",
+                  "title": "Eigene Größe"
+                }
+              ]
+            }
+          }
+        }
       }
     ],
     "limits": {

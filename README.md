@@ -18,14 +18,23 @@ SolidCraft lädt das Zip aus dem neuesten Release, zeigt die angeforderten Recht
 
 Bohrt an gewählten Punkten auf Flächen je eine Aufnahme für einen Gewindeeinsatz aus Messing, der mit dem Lötkolben eingeschmolzen wird. Die Bohrung geht senkrecht in die Fläche und entsteht über den eingebauten Befehl `solid.hole`; sie erscheint also als normale Bohrung in der Zeitleiste.
 
-| Feld | Bedeutung | Standard |
+| Feld | Bedeutung | Vorbelegung |
 |---|---|---|
 | Positionen | Punkte auf Flächen, je ein Loch | – |
 | Gewinde | M2, M3, M3,5, M4, M5, M6 oder eigene Größe | M3 |
-| Bohrungsdurchmesser | 0 = Wert aus der Tabelle, sonst eigener Wert | 0 |
-| Länge des Einsatzes | laut Datenblatt | 6 mm |
-| Tiefenreserve | zusätzliche Tiefe für verdrängtes Material | 1 mm |
-| Einführfase | Fasenbreite am Rand, 90°, 0 = keine | 0,5 mm |
+| Bohrungsdurchmesser | 0 = Wert der Größe, sonst eigener Wert | gespeicherter Standard, sonst Tabelle |
+| Länge des Einsatzes | laut Datenblatt | gespeicherter Standard, sonst 6 mm (Platzhalter) |
+| Tiefenreserve | zusätzliche Tiefe für verdrängtes Material | gespeicherter Standard, sonst 1 mm |
+| Einführfase | Fasenbreite am Rand, 90°, 0 = keine | gespeicherter Standard, sonst 0,5 mm |
+| Als Standard für diese Größe speichern | merkt sich die vier Maße für die gewählte Größe | aus |
+
+### Eigene Maße
+
+Wer andere Einsätze nutzt, trägt die Maße einmal ein und setzt den Haken **Als Standard für diese Größe speichern**. Ab dann füllt das Formular bei dieser Größe die eigenen Werte vor, und unter jedem Feld steht, ob der Wert gespeichert ist oder aus der Tabelle kommt. Die Werte gelten pro Benutzer in allen Konstruktionen und liegen im Benutzerspeicher von SolidCraft (`plugin-user-data/fdm-toolkit.json` im Einstellungsordner).
+
+**Gespeicherte Maße zurücksetzen** (`fdm-toolkit.reset-sizes`) löscht die eigenen Werte einer Größe oder aller Größen; danach gelten wieder die Tabellenwerte. Beim Entfernen des Plugins fragt SolidCraft, ob die gespeicherten Werte mit gelöscht werden sollen.
+
+Aufrufe über Skripte oder MCP nutzen dieselben gespeicherten Werte für weggelassene Felder.
 
 Bohrungsdurchmesser (Startwerte):
 
@@ -33,7 +42,7 @@ Bohrungsdurchmesser (Startwerte):
 |---|---|---|---|---|---|---|
 | Ø mm | 3,2 | 4,0 | 4,8 | 5,6 | 6,4 | 8,0 |
 
-Quelle: [Accu, Threaded insert hole size charts for 3D printing](https://accu-components.com/p/488-threaded-insert-hole-size-charts-for-3d-printing-pla-petg-resin), Heat-Set-Tabelle (M3 bis M6, Toleranz −0/+0,1 mm); für M2 nennt dieselbe Seite 3,0 bis 3,2 mm. Einsätze anderer Hersteller weichen ab. Werte mit dem Datenblatt des eigenen Einsatzes abgleichen und einen Probedruck machen. Die Standardlänge von 6 mm ist ein Platzhalter.
+Quelle: [Accu, Threaded insert hole size charts for 3D printing](https://accu-components.com/p/488-threaded-insert-hole-size-charts-for-3d-printing-pla-petg-resin), Heat-Set-Tabelle (M3 bis M6, Toleranz −0/+0,1 mm); für M2 nennt dieselbe Seite 3,0 bis 3,2 mm. Einsätze anderer Hersteller weichen ab. Werte mit dem Datenblatt des eigenen Einsatzes abgleichen und einen Probedruck machen. Die Standardlänge von 6 mm ist ein Platzhalter, bis eine eigene Länge gespeichert ist.
 
 Bekannte Grenze: Beim Bearbeiten in der Zeitleiste öffnet sich das Formular der Bohrung, nicht das des Plugins.
 

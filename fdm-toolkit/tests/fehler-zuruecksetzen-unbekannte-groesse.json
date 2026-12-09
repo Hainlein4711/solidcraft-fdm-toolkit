@@ -1,0 +1,10 @@
+{
+  "entry": "reset-sizes",
+  "design": "block.sc",
+  "params": {
+    "size": "M99"
+  },
+  "expect": {
+    "error": "invalid_input"
+  }
+}

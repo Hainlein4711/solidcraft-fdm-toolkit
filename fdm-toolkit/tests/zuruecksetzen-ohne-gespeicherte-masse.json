@@ -1,0 +1,21 @@
+{
+  "entry": "reset-sizes",
+  "design": "block.sc",
+  "params": {
+    "size": "all"
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "reset": []
+      }
+    },
+    "model": {
+      "body_count": 1,
+      "total": {
+        "volume_mm3": 4000
+      }
+    },
+    "tolerance": 1e-06
+  }
+}
