@@ -1,0 +1,25 @@
+{
+  "entry": "tolerance-test",
+  "design": "block.sc",
+  "params": {},
+  "expect": {
+    "reply": {
+      "result": {
+        "plate": "Tolerance plate",
+        "pin": "Tolerance pin",
+        "holes": [
+          {"marks": 1, "hole_diameter": 8.1, "clearance": 0.1},
+          {"marks": 2, "hole_diameter": 8.2, "clearance": 0.2},
+          {"marks": 3, "hole_diameter": 8.3, "clearance": 0.3},
+          {"marks": 4, "hole_diameter": 8.4, "clearance": 0.4},
+          {"marks": 5, "hole_diameter": 8.5, "clearance": 0.5}
+        ]
+      }
+    },
+    "model": {
+      "body_count": 3,
+      "total": {"volume_mm3": 10208.18137838378}
+    },
+    "tolerance": 0.001
+  }
+}

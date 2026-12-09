@@ -1,0 +1,14 @@
+{
+  "entry": "tolerance-save",
+  "design": "block.sc",
+  "params": {"profile": " Mk4 PLA ", "clearance": 0.25},
+  "expect": {
+    "reply": {
+      "result": {
+        "saved": {"profile": "Mk4 PLA", "clearance": 0.25},
+        "active": "Mk4 PLA"
+      }
+    },
+    "model": {"body_count": 1, "total": {"volume_mm3": 4000.0}}
+  }
+}

@@ -9,10 +9,13 @@
 //! - `preflight`, `preflight-refresh`: the Preflight panel, a per-body check of build volume,
 //!   overhang and filament, refreshed when the design changes.
 //! - `printer-profile`: the printer and filament the Preflight panel checks against.
+//! - `tolerance-test`, `tolerance-save`, `apply-clearance`: a printable clearance test piece,
+//!   the measured clearance per printer and material, and applying it to mating faces.
 
 mod heat_set;
 mod orient;
 mod preflight;
+mod tolerance;
 
 #[cfg(target_arch = "wasm32")]
 mod component {
@@ -30,11 +33,14 @@ mod component {
     use crate::heat_set::{self, PlanError};
     use crate::orient;
     use crate::preflight::{self, Profile};
+    use crate::tolerance;
 
     /// Key of the user's own dimensions in user storage.
     const STORAGE_KEY: &str = "sizes";
     /// Key of the printer profile in user storage.
     const PRINTER_KEY: &str = "printer";
+    /// Key of the saved clearances in user storage.
+    const TOLERANCE_KEY: &str = "tolerances";
     const PANEL: &str = "preflight";
 
     struct Plugin;
@@ -60,6 +66,21 @@ mod component {
                     Ok("{}".into())
                 }
                 "printer-profile" => printer_profile(&params),
+                "tolerance-test" => tolerance_test(&params),
+                "tolerance-save" => {
+                    let (save, reply) =
+                        tolerance::save(&params, &stored_tolerances()?).map_err(from_plan)?;
+                    user_storage::set(TOLERANCE_KEY, &save.to_string())?;
+                    Ok(reply.to_string())
+                }
+                "apply-clearance" => {
+                    let (calls, reply) =
+                        tolerance::apply(&params, &stored_tolerances()?).map_err(from_plan)?;
+                    for call in &calls {
+                        commands::run("solid.offset_face", &call.to_string())?;
+                    }
+                    Ok(reply.to_string())
+                }
                 _ => Err(invalid("entry", format!("unknown entry `{entry}`"))),
             }
         }
@@ -74,6 +95,14 @@ mod component {
                     Ok(heat_set::dialog_patches(&values, &stored()?).to_string())
                 }
                 "printer-profile" => Ok(profile()?.dialog_patches().to_string()),
+                "tolerance-save" => {
+                    let values: Value = serde_json::from_str(&values)
+                        .map_err(|e| invalid("values", e.to_string()))?;
+                    Ok(tolerance::save_patches(&values, &stored_tolerances()?).to_string())
+                }
+                "apply-clearance" => {
+                    Ok(tolerance::apply_patches(&stored_tolerances()?).to_string())
+                }
                 _ => Ok("{}".into()),
             }
         }
@@ -168,6 +197,43 @@ mod component {
         }
         control::progress(1.0, "done");
         Ok(json!({ "bodies": replies }).to_string())
+    }
+
+    fn stored_tolerances() -> Result<Value, PluginError> {
+        Ok(user_storage::get(TOLERANCE_KEY)?
+            .and_then(|text| serde_json::from_str(&text).ok())
+            .unwrap_or(Value::Null))
+    }
+
+    /// The name of the body a feature made, from its reply; `fallback` when it names none.
+    fn created(reply: &str, fallback: &str) -> String {
+        serde_json::from_str::<Value>(reply)
+            .ok()
+            .and_then(|v| {
+                v.get("created_bodies")?
+                    .get(0)?
+                    .as_str()
+                    .map(str::to_string)
+            })
+            .unwrap_or_else(|| fallback.to_string())
+    }
+
+    fn tolerance_test(params: &Value) -> Result<String, PluginError> {
+        let c = tolerance::coupon(params).map_err(from_plan)?;
+        let plate = created(
+            &commands::run("solid.box", &c.plate.to_string())?,
+            tolerance::PLATE,
+        );
+        for cut in &c.cuts {
+            let mut cut = cut.clone();
+            cut["targets"] = json!([plate]);
+            commands::run("solid.cylinder", &cut.to_string())?;
+        }
+        let pin = created(
+            &commands::run("solid.cylinder", &c.pin.to_string())?,
+            tolerance::PIN,
+        );
+        Ok(tolerance::coupon_reply(&c, &plate, &pin).to_string())
     }
 
     fn stored_profile() -> Result<Value, PluginError> {
