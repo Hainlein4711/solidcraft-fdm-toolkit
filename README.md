@@ -58,13 +58,17 @@ Das Skript führt die Unit-Tests aus, baut die Komponente, prüft das Paket mit 
 
 ## Release
 
-Releases entstehen automatisch: Der Workflow `.github/workflows/release.yml` baut und testet jeden PR. Nach einem Merge auf `main` legt er für eine neue Version den Tag `v<version>` und ein Release mit `fdm-toolkit.zip` an.
+Releases entstehen automatisch: Der Workflow `.github/workflows/release.yml` baut und testet jeden PR. Nach einem Merge auf `main` legt er für eine neue Version den Tag `v<version>` und ein Release mit `fdm-toolkit-<version>.zip` und `SHA256SUMS.txt` an.
 
-1. `version` in `fdm-toolkit/plugin.json` und `crate/Cargo.toml` gleich erhöhen (der Workflow prüft das).
+1. `version` in `fdm-toolkit/plugin.json`, `crate/Cargo.toml` und `solidcraft-workshop.json` gleich erhöhen, dort auch das Paket-Asset `fdm-toolkit-<version>.zip` (der Workflow prüft das).
 2. Optional Release-Notes als `release-notes/v<version>.md` ablegen, sonst erzeugt GitHub sie.
 3. Lokal `./build.sh` laufen lassen (prüft zusätzlich mit `solidcraft-cli plugin check` und `plugin test`, was der Workflow nicht tut), PR öffnen, mergen.
 
 Pro Release genau ein Zip, sonst lehnt „Install from URL“ ab.
+
+## Auffindbarkeit
+
+`solidcraft-workshop.json` beschreibt das Plugin für den SolidCraft Workshop und Plugin-Verzeichnisse: Name, Kurzbeschreibung, Lizenz, Kategorie, Schlagwörter, Paket-Asset und Vorschaubild. Das Bild `images/heat-set-holes.png` entsteht aus `images/heat-set-holes.json` mit `solidcraft-cli snapshot images/heat-set-holes.json --out images/heat-set-holes.png --width 1280 --height 800 --no-axes`. Zusätzlich braucht das Repo das Topic `solidcraft-plugin`.
 
 ## Aufbau
 
@@ -72,6 +76,8 @@ Pro Release genau ein Zip, sonst lehnt „Install from URL“ ab.
 fdm-toolkit/          das Paket (Inhalt des Zips): plugin.json, fdm-toolkit.wasm, tests/
 crate/                Rust-Quelltext der Komponente, wit/plugin.wit aus SolidCraft
 build.sh              Bauen, Prüfen, Testen, Packen
+images/               Vorschaubild und das Skript, das es erzeugt
+solidcraft-workshop.json  Eintrag für Workshop und Plugin-Verzeichnisse
 ```
 
 `crate/wit/plugin.wit` stammt aus SolidCraft (`crates/craft-plugin/wit/plugin.wit`, WIT `craft:plugin@0.2.0`) und muss zur Zielversion passen.
