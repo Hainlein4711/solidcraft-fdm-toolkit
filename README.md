@@ -58,9 +58,13 @@ Das Skript führt die Unit-Tests aus, baut die Komponente, prüft das Paket mit 
 
 ## Release
 
-1. `version` in `fdm-toolkit/plugin.json` und `crate/Cargo.toml` erhöhen.
-2. `./build.sh` ausführen.
-3. Ein stabiles GitHub-Release mit dem Tag `v<version>` anlegen und `fdm-toolkit.zip` anhängen. Pro Release genau ein Zip, sonst lehnt „Install from URL“ ab.
+Releases entstehen automatisch: Der Workflow `.github/workflows/release.yml` baut und testet jeden PR. Nach einem Merge auf `main` legt er für eine neue Version den Tag `v<version>` und ein Release mit `fdm-toolkit.zip` an.
+
+1. `version` in `fdm-toolkit/plugin.json` und `crate/Cargo.toml` gleich erhöhen (der Workflow prüft das).
+2. Optional Release-Notes als `release-notes/v<version>.md` ablegen, sonst erzeugt GitHub sie.
+3. Lokal `./build.sh` laufen lassen (prüft zusätzlich mit `solidcraft-cli plugin check` und `plugin test`, was der Workflow nicht tut), PR öffnen, mergen.
+
+Pro Release genau ein Zip, sonst lehnt „Install from URL“ ab.
 
 ## Aufbau
 

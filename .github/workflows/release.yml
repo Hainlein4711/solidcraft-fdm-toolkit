@@ -1,0 +1,88 @@
+# Baut und testet das Plugin bei jedem PR. Auf main legt er für eine neue Version aus
+# fdm-toolkit/plugin.json den Tag v<version> und ein Release mit fdm-toolkit.zip an.
+name: Build und Release
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version lesen und abgleichen
+        id: version
+        run: |
+          manifest=$(jq -r .version fdm-toolkit/plugin.json)
+          crate=$(grep -m1 '^version' crate/Cargo.toml | cut -d '"' -f2)
+          if [ "$manifest" != "$crate" ]; then
+            echo "::error::Version in plugin.json ($manifest) und crate/Cargo.toml ($crate) weichen ab"
+            exit 1
+          fi
+          echo "version=$manifest" >> "$GITHUB_OUTPUT"
+
+      - name: Rust-Toolchain installieren
+        working-directory: crate
+        run: rustup show active-toolchain || rustup toolchain install
+
+      - name: Unit-Tests und Clippy
+        working-directory: crate
+        run: |
+          rustup component add clippy
+          cargo test --locked
+          cargo clippy --tests -- -D warnings
+          cargo clippy --target wasm32-unknown-unknown -- -D warnings
+
+      - name: wasm-tools installieren
+        run: cargo install --locked wasm-tools
+
+      - name: Komponente bauen und packen
+        run: |
+          (cd crate && cargo build --release --target wasm32-unknown-unknown)
+          wasm-tools component new crate/target/wasm32-unknown-unknown/release/fdm_toolkit.wasm -o fdm-toolkit/fdm-toolkit.wasm
+          (cd fdm-toolkit && zip -q ../fdm-toolkit.zip plugin.json fdm-toolkit.wasm)
+          unzip -l fdm-toolkit.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fdm-toolkit
+          path: fdm-toolkit.zip
+
+  release:
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: fdm-toolkit
+
+      - name: Release anlegen, falls die Version neu ist
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          tag="v$VERSION"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag gibt es schon, nichts zu tun."
+            exit 0
+          fi
+          notes="release-notes/$tag.md"
+          if [ -f "$notes" ]; then
+            gh release create "$tag" fdm-toolkit.zip --target "$GITHUB_SHA" --title "FDM-Werkzeugkasten $VERSION" --notes-file "$notes"
+          else
+            gh release create "$tag" fdm-toolkit.zip --target "$GITHUB_SHA" --title "FDM-Werkzeugkasten $VERSION" --generate-notes
+          fi
