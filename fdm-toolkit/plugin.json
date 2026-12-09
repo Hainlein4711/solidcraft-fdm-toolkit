@@ -390,8 +390,8 @@
           "id": "preflight",
           "title": "Preflight",
           "zones": [
-            "right",
-            "bottom"
+            "bottom",
+            "right"
           ],
           "initially_visible": false,
           "layout": {
@@ -475,7 +475,7 @@
                       }
                     ],
                     "select": "none",
-                    "on_select": null,
+                    "on_select": "preflight-changed",
                     "on_edit": null
                   }
                 }

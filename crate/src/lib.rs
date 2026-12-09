@@ -293,7 +293,7 @@ mod component {
             panels: vec![PanelSpec {
                 id: PANEL.into(),
                 title: "Preflight".into(),
-                zones: vec![DockZone::Right, DockZone::Bottom],
+                zones: vec![DockZone::Bottom, DockZone::Right],
                 layout: Layout {
                     root: 0,
                     nodes: vec![
@@ -324,7 +324,9 @@ mod component {
                                     column("cost", "Cost"),
                                 ],
                                 select: SelectionMode::None,
-                                on_select: None,
+                                // Names the listener's entry so it stays out of the Plugins menu;
+                                // with no selection it never fires from here.
+                                on_select: Some("preflight-changed".into()),
                                 on_edit: None,
                             }),
                         },
