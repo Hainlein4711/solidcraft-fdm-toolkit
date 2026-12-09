@@ -1,0 +1,6 @@
+{
+  "entry": "orient-for-print",
+  "design": "tee.sc",
+  "params": {"bodies": []},
+  "expect": {"error": "invalid_input"}
+}

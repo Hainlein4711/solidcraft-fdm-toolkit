@@ -1,0 +1,64 @@
+{
+  "entry": "orient-for-print",
+  "design": "tee.sc",
+  "params": {
+    "bodies": [
+      {
+        "type": "body",
+        "name": "Tee"
+      }
+    ]
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "bodies": [
+          {
+            "body": "Tee",
+            "applied": true,
+            "checked": 6,
+            "best": {
+              "face": 5,
+              "overhang_mm2": 0.0,
+              "contact_mm2": 800.0,
+              "height_mm": 40.0
+            },
+            "alternatives": [
+              {
+                "face": 4,
+                "overhang_mm2": 0.0,
+                "contact_mm2": 700.0,
+                "height_mm": 20.0
+              },
+              {
+                "face": 9,
+                "overhang_mm2": 0.0,
+                "contact_mm2": 700.0,
+                "height_mm": 20.0
+              },
+              {
+                "face": 2,
+                "overhang_mm2": 600.0,
+                "contact_mm2": 200.0,
+                "height_mm": 40.0
+              },
+              {
+                "face": 7,
+                "overhang_mm2": 600.0,
+                "contact_mm2": 200.0,
+                "height_mm": 40.0
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "model": {
+      "body_count": 1,
+      "total": {
+        "volume_mm3": 14000.0
+      }
+    },
+    "tolerance": 0.0001
+  }
+}

@@ -39,7 +39,7 @@ pub enum PlanError {
     Field { field: &'static str, reason: String },
 }
 
-fn field(field: &'static str, reason: impl Into<String>) -> PlanError {
+pub(crate) fn field(field: &'static str, reason: impl Into<String>) -> PlanError {
     PlanError::Field {
         field,
         reason: reason.into(),

@@ -1,8 +1,8 @@
 {
   "id": "fdm-toolkit",
   "name": "FDM Toolkit",
-  "version": "0.2.3",
-  "description": "Design helpers for FDM 3D printing. Includes: holes for heat-set threaded inserts with your own saved dimensions.",
+  "version": "0.3.0",
+  "description": "Design helpers for FDM 3D printing. Includes: holes for heat-set threaded inserts with your own saved dimensions, and print orientation with the least overhang.",
   "capabilities": [
     "commands@0.2",
     "user-storage@0.1",
@@ -11,7 +11,10 @@
   "runtime": {
     "module": "fdm-toolkit.wasm",
     "commands": [
-      "solid.hole"
+      "solid.hole",
+      "model.faces",
+      "inspect.overhang.report",
+      "body.print_face"
     ],
     "entries": [
       {
@@ -182,6 +185,63 @@
             "kind": "ribbon",
             "name": "Model",
             "label": "Reset dimensions"
+          }
+        ]
+      },
+      {
+        "name": "orient-for-print",
+        "effect": "edit",
+        "job": true,
+        "input_schema": {
+          "type": "object",
+          "title": "Print orientation",
+          "x-solidcraft-field-order": "declared",
+          "required": [
+            "bodies"
+          ],
+          "properties": {
+            "bodies": {
+              "type": "array",
+              "title": "Bodies",
+              "description": "The bodies to orient. Each is checked on its own.",
+              "minItems": 1,
+              "maxItems": 16,
+              "x-solidcraft-selection": {
+                "version": 1,
+                "accept": [
+                  "body"
+                ]
+              }
+            },
+            "overhang_angle": {
+              "type": "number",
+              "title": "Overhang angle",
+              "description": "Surfaces steeper than this from vertical count as overhang, in degrees. 45° suits most printers.",
+              "default": 45,
+              "minimum": 20,
+              "maximum": 80
+            },
+            "max_candidates": {
+              "type": "integer",
+              "title": "Faces to check",
+              "description": "How many flat faces to try, largest first. More takes longer.",
+              "default": 24,
+              "minimum": 1,
+              "maximum": 64
+            },
+            "apply": {
+              "type": "boolean",
+              "title": "Set as print face",
+              "description": "Marks the best face as the body's print face, so slicer and STL or 3MF exports lay the body on it.",
+              "default": true
+            }
+          }
+        },
+        "slots": [
+          {
+            "kind": "ribbon",
+            "name": "Model",
+            "label": "Print orientation"
           }
         ]
       }

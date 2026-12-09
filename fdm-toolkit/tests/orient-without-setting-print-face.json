@@ -1,0 +1,23 @@
+{
+  "entry": "orient-for-print",
+  "design": "tee.sc",
+  "params": {
+    "bodies": [{"type": "body", "name": "Tee"}],
+    "overhang_angle": 60,
+    "max_candidates": 3,
+    "apply": false
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "bodies": [
+          {
+            "body": "Tee",
+            "applied": false,
+            "best": {"face": 5, "contact_mm2": 800.0}
+          }
+        ]
+      }
+    }
+  }
+}
