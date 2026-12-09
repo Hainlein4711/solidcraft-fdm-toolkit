@@ -1,16 +1,16 @@
-//! Aufnahmebohrung für Gewindeeinsätze: reine Planung ohne Host-Aufrufe, damit sie nativ testbar ist.
+//! Heat-set insert holes: pure planning without host calls, so it can be tested natively.
 //!
-//! Eigene Maße je Größe liegen im Benutzerspeicher des Plugins unter dem Schlüssel `sizes` als
+//! The user's own dimensions per size live in the plugin's user storage under the key `sizes` as
 //! `{"M3": {"hole_diameter": 4.1, "insert_length": 5.7, "depth_reserve": 1, "chamfer": 0.5}, …}`.
-//! Ungültige gespeicherte Werte werden ignoriert, es gilt dann der Tabellenwert.
+//! Invalid stored values are ignored; the table value applies instead.
 
 use serde_json::{Map, Value, json};
 
-/// Bohrungsdurchmesser je Gewindegröße in mm (Startwerte).
+/// Hole diameter per thread size in mm (starting values).
 ///
-/// Quelle M3 bis M6: Accu, „Threaded insert hole size charts for 3D printing“, Heat-Set-Tabelle
-/// (Pilotbohrung, Toleranz -0/+0,1 mm). M2: dieselbe Seite nennt 3,0 bis 3,2 mm; gewählt 3,2 mm.
-/// Andere Hersteller weichen ab: vor dem Druck mit dem Datenblatt des eigenen Einsatzes abgleichen.
+/// Source M3 to M6: Accu, "Threaded insert hole size charts for 3D printing", heat-set table
+/// (pilot hole, tolerance -0/+0.1 mm). M2: the same page gives 3.0 to 3.2 mm; 3.2 mm chosen.
+/// Other makers differ: check against your insert's data sheet before printing.
 pub const SIZES: &[(&str, f64)] = &[
     ("M2", 3.2),
     ("M3", 4.0),
@@ -20,15 +20,15 @@ pub const SIZES: &[(&str, f64)] = &[
     ("M6", 8.0),
 ];
 
-/// Die Größe ohne Tabellenwert: ihr Durchmesser kommt vom Nutzer.
+/// The size without a table value: its diameter comes from the user.
 pub const CUSTOM: &str = "custom";
 pub const DEFAULT_SIZE: &str = "M3";
-/// Platzhalter, solange der Nutzer keine eigene Länge gespeichert hat.
+/// Placeholder until the user has saved their own length.
 pub const DEFAULT_INSERT_LENGTH: f64 = 6.0;
 pub const DEFAULT_DEPTH_RESERVE: f64 = 1.0;
 pub const DEFAULT_CHAMFER: f64 = 0.5;
 
-/// Erlaubte Bereiche, wie im Manifest.
+/// Allowed ranges, as in the manifest.
 const DIAMETER: (f64, f64) = (1.0, 50.0);
 const LENGTH: (f64, f64) = (1.0, 60.0);
 const RESERVE: (f64, f64) = (0.0, 20.0);
@@ -46,15 +46,15 @@ fn field(field: &'static str, reason: impl Into<String>) -> PlanError {
     }
 }
 
-/// Die Maße einer Größe und woher sie kommen.
+/// The dimensions of a size and where they come from.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Dims {
-    /// `None` bei eigener Größe ohne gespeicherten Durchmesser.
+    /// `None` for a custom size without a saved diameter.
     pub diameter: Option<f64>,
     pub length: f64,
     pub reserve: f64,
     pub chamfer: f64,
-    /// Ob eigene, gespeicherte Werte beteiligt sind.
+    /// Whether the user's own saved values are involved.
     pub stored: bool,
 }
 
@@ -62,17 +62,17 @@ fn in_range(n: f64, (min, max): (f64, f64)) -> bool {
     n.is_finite() && n >= min && n <= max
 }
 
-/// Ein gespeicherter Wert, wenn er gültig ist.
+/// A stored value, if it is valid.
 fn stored_number(entry: Option<&Value>, key: &str, range: (f64, f64)) -> Option<f64> {
     entry?.get(key)?.as_f64().filter(|n| in_range(*n, range))
 }
 
-/// Ob `size` eine bekannte Größe ist.
+/// Whether `size` is a known size.
 pub fn known_size(size: &str) -> bool {
     size == CUSTOM || SIZES.iter().any(|(s, _)| *s == size)
 }
 
-/// Die Standardmaße einer Größe: gespeicherte Werte vor Tabellenwerten.
+/// The default dimensions of a size: saved values before table values.
 pub fn defaults(size: &str, stored: &Value) -> Dims {
     let entry = stored.get(size).filter(|e| e.is_object());
     let table = SIZES.iter().find(|(s, _)| *s == size).map(|(_, d)| *d);
@@ -123,22 +123,22 @@ fn size_param(params: &Value) -> Result<&str, PlanError> {
 
 #[derive(Debug)]
 pub struct Plan {
-    /// Parameter je `solid.hole`-Aufruf, einer pro gewähltem Punkt.
+    /// Parameters per `solid.hole` call, one per picked point.
     pub calls: Vec<Value>,
-    /// Antwort des Eintrags.
+    /// The entry's reply.
     pub reply: Value,
-    /// Die neuen eigenen Maße, wenn sie als Standard gespeichert werden sollen.
+    /// The new saved dimensions, if they are to be saved as default.
     pub save: Option<Value>,
 }
 
-/// Plant die Bohrungen aus den Eintragsparametern und den gespeicherten Maßen.
+/// Plans the holes from the entry parameters and the saved dimensions.
 pub fn plan(params: &Value, stored: &Value) -> Result<Plan, PlanError> {
     if !params.is_object() {
         return Err(field("params", "muss ein Objekt sein"));
     }
     let size = size_param(params)?;
     let base = defaults(size, stored);
-    // 0 beim Durchmesser heißt: Wert der Größe.
+    // 0 for the diameter means: the size's value.
     let diameter = match params.get("hole_diameter") {
         Some(v) if v.as_f64() == Some(0.0) => None,
         _ => number(params, "hole_diameter", DIAMETER)?,
@@ -210,7 +210,7 @@ pub fn plan(params: &Value, stored: &Value) -> Result<Plan, PlanError> {
     Ok(Plan { calls, reply, save })
 }
 
-/// Die gespeicherten Maße nach dem Zurücksetzen einer Größe oder aller (`"all"`), und die Antwort.
+/// The saved dimensions after resetting one size or all (`"all"`), and the reply.
 pub fn reset(params: &Value, stored: &Value) -> Result<(Value, Value), PlanError> {
     let size = match params.get("size") {
         None | Some(Value::Null) => "all",
@@ -239,7 +239,7 @@ fn mm(n: f64) -> String {
     format!("{} mm", text.replace('.', ","))
 }
 
-/// Feldpatches für den Dialog: die Standardmaße der gewählten Größe als Vorbelegung, mit Herkunft.
+/// Field patches for the dialog: the chosen size's default dimensions as prefill, with their origin.
 pub fn dialog_patches(values: &Value, stored: &Value) -> Value {
     let size = values
         .get("size")

@@ -2,7 +2,7 @@
   "id": "fdm-toolkit",
   "name": "FDM-Werkzeugkasten",
   "version": "0.2.2",
-  "description": "Konstruktionshilfen für den FDM-3D-Druck. Enthält: Aufnahmebohrung für Gewindeeinsätze (Heat-Set) mit eigenen, gespeicherten Maßen.",
+  "description": "Design helpers for FDM 3D printing. Includes: holes for heat-set threaded inserts with your own saved dimensions.",
   "capabilities": [
     "commands@0.2",
     "user-storage@0.1",

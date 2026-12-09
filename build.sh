@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Baut die Komponente, prüft und testet das Paket und packt fdm-toolkit.zip (ohne Tests).
-# Braucht: Rust mit wasm32-unknown-unknown, wasm-tools, solidcraft-cli (im PATH oder $SOLIDCRAFT_CLI).
+# Builds the component, checks and tests the package and packs fdm-toolkit.zip (without tests).
+# Needs: Rust with wasm32-unknown-unknown, wasm-tools, solidcraft-cli (on PATH or in $SOLIDCRAFT_CLI).
 set -euo pipefail
 cd "$(dirname "$0")"
 CLI="${SOLIDCRAFT_CLI:-solidcraft-cli}"
@@ -10,4 +10,4 @@ wasm-tools component new crate/target/wasm32-unknown-unknown/release/fdm_toolkit
 "$CLI" plugin test fdm-toolkit --require-cases
 rm -f fdm-toolkit.zip
 (cd fdm-toolkit && zip -q ../fdm-toolkit.zip plugin.json fdm-toolkit.wasm)
-echo "fertig: fdm-toolkit.zip"
+echo "done: fdm-toolkit.zip"

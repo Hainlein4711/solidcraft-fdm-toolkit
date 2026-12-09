@@ -1,87 +1,89 @@
-# FDM-Werkzeugkasten für SolidCraft
+# FDM Toolkit for SolidCraft
 
-Ein Plugin für [SolidCraft](https://solidcraft.io/) mit Konstruktionshilfen für den FDM-3D-Druck. Alle Werkzeuge stecken in einem Plugin und werden über eine URL installiert.
+A plugin for [SolidCraft](https://solidcraft.io/) with design helpers for FDM 3D printing. All tools ship in one plugin and install from one URL.
 
-## Installieren
+## Install
 
-In SolidCraft **Preferences › Plugins › Install from URL…** wählen und eingeben:
+In SolidCraft choose **Preferences › Plugins › Install from URL…** and enter:
 
 ```text
 Hainlein4711/solidcraft-fdm-toolkit
 ```
 
-SolidCraft lädt das Zip aus dem neuesten Release, zeigt die angeforderten Rechte und installiert nach Bestätigung. Neue Versionen bietet SolidCraft danach selbst an. Das Plugin verlangt keine Ordner, keine Befehlsgruppen und kein Netzwerk.
+SolidCraft downloads the zip from the latest release, shows the permissions the plugin asks for and installs it once you confirm. SolidCraft offers new versions by itself after that. The plugin asks for no folders, no command groups and no network access.
 
-## Werkzeuge
+The plugin's own interface (form labels and hints) is currently in German. The labels are given below with their meaning.
 
-### Gewindeeinsatz-Bohrung (`fdm-toolkit.heat-set-hole`)
+## Tools
 
-Bohrt an gewählten Punkten auf Flächen je eine Aufnahme für einen Gewindeeinsatz aus Messing, der mit dem Lötkolben eingeschmolzen wird. Die Bohrung geht senkrecht in die Fläche und entsteht über den eingebauten Befehl `solid.hole`; sie erscheint also als normale Bohrung in der Zeitleiste.
+### Heat-set insert hole (`fdm-toolkit.heat-set-hole`, label „Gewindeeinsatz-Bohrung“)
 
-| Feld | Bedeutung | Vorbelegung |
+Drills one hole for a brass heat-set insert at each picked point on a face. The hole goes straight into the face and is made with the built-in `solid.hole` command, so it shows up as an ordinary hole in the timeline.
+
+| Field (label) | Meaning | Default |
 |---|---|---|
-| Positionen | Punkte auf Flächen, je ein Loch | – |
-| Gewinde | M2, M3, M3,5, M4, M5, M6 oder eigene Größe | M3 |
-| Bohrungsdurchmesser | 0 = Wert der Größe, sonst eigener Wert | gespeicherter Standard, sonst Tabelle |
-| Länge des Einsatzes | laut Datenblatt | gespeicherter Standard, sonst 6 mm (Platzhalter) |
-| Tiefenreserve | zusätzliche Tiefe für verdrängtes Material | gespeicherter Standard, sonst 1 mm |
-| Einführfase | Fasenbreite am Rand, 90°, 0 = keine | gespeicherter Standard, sonst 0,5 mm |
-| Als Standard für diese Größe speichern | merkt sich die vier Maße für die gewählte Größe | aus |
+| Positions („Positionen“) | points on faces, one hole each | – |
+| Thread („Gewinde“) | M2, M3, M3.5, M4, M5, M6 or a custom size | M3 |
+| Hole diameter („Bohrungsdurchmesser“) | 0 = the size's value, otherwise your own value | saved default, else the table |
+| Insert length („Länge des Einsatzes“) | from the insert's data sheet | saved default, else 6 mm (placeholder) |
+| Depth reserve („Tiefenreserve“) | extra depth for displaced material | saved default, else 1 mm |
+| Lead-in chamfer („Einführfase“) | chamfer width at the rim, 90°, 0 = none | saved default, else 0.5 mm |
+| Save as default for this size („Als Standard für diese Größe speichern“) | remembers the four dimensions for the chosen size | off |
 
-### Eigene Maße
+### Your own dimensions
 
-Wer andere Einsätze nutzt, trägt die Maße einmal ein und setzt den Haken **Als Standard für diese Größe speichern**. Ab dann füllt das Formular bei dieser Größe die eigenen Werte vor, und unter jedem Feld steht, ob der Wert gespeichert ist oder aus der Tabelle kommt. Die Werte gelten pro Benutzer in allen Konstruktionen und liegen im Benutzerspeicher von SolidCraft (`plugin-user-data/fdm-toolkit.json` im Einstellungsordner).
+If you use other inserts, enter their dimensions once and tick **Save as default for this size**. From then on the form prefills your values for that size, and each field says whether its value is saved or comes from the table. The values apply per user across all designs and are kept in SolidCraft's user storage (`plugin-user-data/fdm-toolkit.json` in the settings folder).
 
-**Gespeicherte Maße zurücksetzen** (`fdm-toolkit.reset-sizes`) löscht die eigenen Werte einer Größe oder aller Größen; danach gelten wieder die Tabellenwerte. Beim Entfernen des Plugins fragt SolidCraft, ob die gespeicherten Werte mit gelöscht werden sollen.
+**Reset saved dimensions** (`fdm-toolkit.reset-sizes`, label „Maße zurücksetzen“) deletes your values for one size or for all sizes; the table values apply again afterwards. When you remove the plugin, SolidCraft asks whether to delete the saved values as well.
 
-Aufrufe über Skripte oder MCP nutzen dieselben gespeicherten Werte für weggelassene Felder.
+Calls from scripts or MCP use the same saved values for fields they leave out.
 
-Bohrungsdurchmesser (Startwerte):
+Hole diameters (starting values):
 
-| Gewinde | M2 | M3 | M3,5 | M4 | M5 | M6 |
+| Thread | M2 | M3 | M3.5 | M4 | M5 | M6 |
 |---|---|---|---|---|---|---|
-| Ø mm | 3,2 | 4,0 | 4,8 | 5,6 | 6,4 | 8,0 |
+| Ø mm | 3.2 | 4.0 | 4.8 | 5.6 | 6.4 | 8.0 |
 
-Quelle: [Accu, Threaded insert hole size charts for 3D printing](https://accu-components.com/p/488-threaded-insert-hole-size-charts-for-3d-printing-pla-petg-resin), Heat-Set-Tabelle (M3 bis M6, Toleranz −0/+0,1 mm); für M2 nennt dieselbe Seite 3,0 bis 3,2 mm. Einsätze anderer Hersteller weichen ab. Werte mit dem Datenblatt des eigenen Einsatzes abgleichen und einen Probedruck machen. Die Standardlänge von 6 mm ist ein Platzhalter, bis eine eigene Länge gespeichert ist.
+Source: [Accu, Threaded insert hole size charts for 3D printing](https://accu-components.com/p/488-threaded-insert-hole-size-charts-for-3d-printing-pla-petg-resin), heat-set table (M3 to M6, tolerance −0/+0.1 mm); for M2 the same page gives 3.0 to 3.2 mm. Inserts from other makers differ. Check the values against your insert's data sheet and do a test print. The default length of 6 mm is a placeholder until you save your own length.
 
-Bekannte Grenze: Beim Bearbeiten in der Zeitleiste öffnet sich das Formular der Bohrung, nicht das des Plugins.
+Known limit: editing the feature in the timeline opens the hole's form, not the plugin's.
 
-## Bauen
+## Build
 
-Voraussetzungen: Rust (die Version steht in `crate/rust-toolchain.toml`, mit Ziel `wasm32-unknown-unknown`), `wasm-tools` (`cargo install wasm-tools`) und `solidcraft-cli`.
+Requirements: Rust (the version is in `crate/rust-toolchain.toml`, with the `wasm32-unknown-unknown` target), `wasm-tools` (`cargo install wasm-tools`) and `solidcraft-cli`.
 
 ```sh
 ./build.sh
 ```
 
-Das Skript führt die Unit-Tests aus, baut die Komponente, prüft das Paket mit `solidcraft-cli plugin check`, führt die Testfälle aus `fdm-toolkit/tests/` mit `solidcraft-cli plugin test --require-cases` aus und packt `fdm-toolkit.zip` ohne Tests.
+The script runs the unit tests, builds the component, checks the package with `solidcraft-cli plugin check`, runs the cases in `fdm-toolkit/tests/` with `solidcraft-cli plugin test --require-cases` and packs `fdm-toolkit.zip` without the tests.
 
 ## Release
 
-Releases entstehen automatisch: Der Workflow `.github/workflows/release.yml` baut und testet jeden PR. Nach einem Merge auf `main` legt er für eine neue Version den Tag `v<version>` und ein Release mit `fdm-toolkit-<version>.zip` und `SHA256SUMS.txt` an.
+Releases are automatic: the workflow `.github/workflows/release.yml` builds and tests every pull request. After a merge to `main` it creates the tag `v<version>` and a release with `fdm-toolkit-<version>.zip` and `SHA256SUMS.txt` for each new version.
 
-1. `version` in `fdm-toolkit/plugin.json`, `crate/Cargo.toml` und `solidcraft-workshop.json` gleich erhöhen, dort auch das Paket-Asset `fdm-toolkit-<version>.zip` (der Workflow prüft das).
-2. Optional Release-Notes als `release-notes/v<version>.md` ablegen, sonst erzeugt GitHub sie.
-3. Lokal `./build.sh` laufen lassen (prüft zusätzlich mit `solidcraft-cli plugin check` und `plugin test`, was der Workflow nicht tut), PR öffnen, mergen.
+1. Raise `version` to the same value in `fdm-toolkit/plugin.json`, `crate/Cargo.toml` and `solidcraft-workshop.json`, and set the package asset there to `fdm-toolkit-<version>.zip` (the workflow checks this).
+2. Optionally add release notes as `release-notes/v<version>.md`; otherwise GitHub generates them.
+3. Run `./build.sh` locally (it also runs `solidcraft-cli plugin check` and `plugin test`, which the workflow does not), open a pull request, merge.
 
-Pro Release genau ein Zip, sonst lehnt „Install from URL“ ab.
+Exactly one zip per release, otherwise “Install from URL” refuses it.
 
-## Auffindbarkeit
+## Discovery
 
-`solidcraft-workshop.json` beschreibt das Plugin für den SolidCraft Workshop und Plugin-Verzeichnisse: Name, Kurzbeschreibung, Lizenz, Kategorie, Schlagwörter, Paket-Asset und Vorschaubild. Das Bild `images/heat-set-holes.png` entsteht aus `images/heat-set-holes.json` mit `solidcraft-cli snapshot images/heat-set-holes.json --out images/heat-set-holes.png --width 1280 --height 800 --no-axes`. Zusätzlich braucht das Repo das Topic `solidcraft-plugin`.
+`solidcraft-workshop.json` describes the plugin for the SolidCraft Workshop and plugin directories: name, summary, licence, category, tags, package asset and preview image. The image `images/heat-set-holes.png` is made from `images/heat-set-holes.json` with `solidcraft-cli snapshot images/heat-set-holes.json --out images/heat-set-holes.png --width 1280 --height 800 --no-axes`. The repository also needs the topic `solidcraft-plugin`.
 
-## Aufbau
+## Layout
 
 ```text
-fdm-toolkit/          das Paket (Inhalt des Zips): plugin.json, fdm-toolkit.wasm, tests/
-crate/                Rust-Quelltext der Komponente, wit/plugin.wit aus SolidCraft
-build.sh              Bauen, Prüfen, Testen, Packen
-images/               Vorschaubild und das Skript, das es erzeugt
-solidcraft-workshop.json  Eintrag für Workshop und Plugin-Verzeichnisse
+fdm-toolkit/              the package (contents of the zip): plugin.json, fdm-toolkit.wasm, tests/
+crate/                    Rust source of the component, wit/plugin.wit from SolidCraft
+build.sh                  build, check, test, pack
+images/                   preview image and the script that makes it
+solidcraft-workshop.json  listing for the Workshop and plugin directories
 ```
 
-`crate/wit/plugin.wit` stammt aus SolidCraft (`crates/craft-plugin/wit/plugin.wit`, WIT `craft:plugin@0.2.0`) und muss zur Zielversion passen.
+`crate/wit/plugin.wit` comes from SolidCraft (`crates/craft-plugin/wit/plugin.wit`, WIT `craft:plugin@0.2.0`) and must match the target version.
 
-## Lizenz
+## Licence
 
-MIT OR Apache-2.0, nach Wahl. Siehe `LICENSE-MIT` und `LICENSE-APACHE`. Der Workshop erlaubt in `solidcraft-workshop.json` nur eine Lizenz und prüft sie gegen die Lizenzdatei, die GitHub erkennt; dort steht deshalb `Apache-2.0`. Dieses Plugin ist kein Teil von SolidCraft und nicht mit dessen Maintainern verbunden.
+MIT OR Apache-2.0, at your option. See `LICENSE-MIT` and `LICENSE-APACHE`. The Workshop allows only one licence in `solidcraft-workshop.json` and checks it against the licence file GitHub detects, so it says `Apache-2.0` there. This plugin is not part of SolidCraft and not affiliated with its maintainers.
