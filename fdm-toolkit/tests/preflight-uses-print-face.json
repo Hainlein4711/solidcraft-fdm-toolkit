@@ -1,0 +1,14 @@
+{
+  "entry": "preflight-refresh",
+  "design": "tee-print-face.sc",
+  "params": {},
+  "expect": {
+    "reply": {
+      "result": {
+        "bodies": [
+          {"body": "Tee", "status": "OK", "orientation": "print face F2:+z", "fit": "height fits", "overhang_mm2": 0.0, "volume_cm3": 14.0}
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "entry": "printer-profile",
+  "design": "tee.sc",
+  "params": {"bed_x": 180, "bed_y": 180, "bed_z": 30, "fill_percent": 50},
+  "expect": {
+    "reply": {"result": {"printer": {"bed_x": 180.0, "bed_y": 180.0, "bed_z": 30.0, "filament_diameter": 1.75, "density": 1.24, "price_per_kg": 20.0, "fill_percent": 50.0}}}
+  }
+}

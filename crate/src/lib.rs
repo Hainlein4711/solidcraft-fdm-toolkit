@@ -6,26 +6,36 @@
 //! - `reset-sizes`: deletes the user's saved dimensions again.
 //! - `orient-for-print`: finds the flat face to print a body on with the least overhang and sets
 //!   it as the body's print face (a long job with progress).
+//! - `preflight`, `preflight-refresh`: the Preflight panel, a per-body check of build volume,
+//!   overhang and filament, refreshed when the design changes.
+//! - `printer-profile`: the printer and filament the Preflight panel checks against.
 
 mod heat_set;
 mod orient;
+mod preflight;
 
 #[cfg(target_arch = "wasm32")]
 mod component {
-    wit_bindgen::generate!({ path: "wit", world: "command-dialog-plugin" });
+    wit_bindgen::generate!({ path: "wit", world: "panel-dialog-plugin" });
 
     use craft::plugin::log::Level;
-    use craft::plugin::types::{FieldFailure, PluginError};
+    use craft::plugin::types::{FieldFailure, PluginError, Value as Cell};
+    use craft::plugin::ui;
     use craft::plugin::{commands, control, log, user_storage};
     use exports::craft::plugin::dialog_provider;
     use exports::craft::plugin::entry::Guest;
+    use exports::craft::plugin::ui_provider;
     use serde_json::{Value, json};
 
     use crate::heat_set::{self, PlanError};
     use crate::orient;
+    use crate::preflight::{self, Profile};
 
     /// Key of the user's own dimensions in user storage.
     const STORAGE_KEY: &str = "sizes";
+    /// Key of the printer profile in user storage.
+    const PRINTER_KEY: &str = "printer";
+    const PANEL: &str = "preflight";
 
     struct Plugin;
 
@@ -37,6 +47,19 @@ mod component {
                 "heat-set-hole" => heat_set_hole(&params),
                 "reset-sizes" => reset_sizes(&params),
                 "orient-for-print" => orient_for_print(&params),
+                "preflight" => {
+                    let reply = refresh()?;
+                    ui::show_panel(PANEL, true)?;
+                    Ok(reply)
+                }
+                "preflight-refresh" => refresh(),
+                "preflight-changed" => {
+                    // Runs on every design change with a small budget: only mark the numbers as
+                    // outdated. Measuring here could run out of the listener's fuel.
+                    ui::set_data(PANEL, &to_data(preflight::stale_data()))?;
+                    Ok("{}".into())
+                }
+                "printer-profile" => printer_profile(&params),
                 _ => Err(invalid("entry", format!("unknown entry `{entry}`"))),
             }
         }
@@ -44,12 +67,15 @@ mod component {
 
     impl dialog_provider::Guest for Plugin {
         fn update_fields(entry: String, values: String) -> Result<String, PluginError> {
-            if entry != "heat-set-hole" {
-                return Ok("{}".into());
+            match entry.as_str() {
+                "heat-set-hole" => {
+                    let values: Value = serde_json::from_str(&values)
+                        .map_err(|e| invalid("values", e.to_string()))?;
+                    Ok(heat_set::dialog_patches(&values, &stored()?).to_string())
+                }
+                "printer-profile" => Ok(profile()?.dialog_patches().to_string()),
+                _ => Ok("{}".into()),
             }
-            let values: Value =
-                serde_json::from_str(&values).map_err(|e| invalid("values", e.to_string()))?;
-            Ok(heat_set::dialog_patches(&values, &stored()?).to_string())
         }
     }
 
@@ -142,6 +168,181 @@ mod component {
         }
         control::progress(1.0, "done");
         Ok(json!({ "bodies": replies }).to_string())
+    }
+
+    fn stored_profile() -> Result<Value, PluginError> {
+        Ok(user_storage::get(PRINTER_KEY)?
+            .and_then(|text| serde_json::from_str(&text).ok())
+            .unwrap_or(Value::Null))
+    }
+
+    fn profile() -> Result<Profile, PluginError> {
+        Ok(Profile::from_stored(&stored_profile()?))
+    }
+
+    fn printer_profile(params: &Value) -> Result<String, PluginError> {
+        let p = Profile::with_params(&stored_profile()?, params).map_err(from_plan)?;
+        user_storage::set(PRINTER_KEY, &p.to_json().to_string())?;
+        // Update an open panel; without one the profile is still saved.
+        let _ = refresh();
+        Ok(json!({ "printer": p.to_json() }).to_string())
+    }
+
+    /// Measures every body and fills the Preflight panel.
+    fn refresh() -> Result<String, PluginError> {
+        let p = profile()?;
+        let measure = parse(&commands::run("inspect.measure", "{}")?)?;
+        let bodies = preflight::bodies(&measure);
+        let print_faces = if bodies.is_empty() {
+            Value::Null
+        } else {
+            parse(&commands::run("body.print_faces", "{}")?)?
+        };
+        let mut rows = Vec::with_capacity(bodies.len());
+        for body in &bodies {
+            if !body.closed {
+                rows.push(preflight::row(body, None, [0.0, 0.0, 1.0], None, &p));
+                continue;
+            }
+            let face = preflight::print_face(&print_faces, &body.name);
+            let up = match &face {
+                Some(f) => {
+                    let faces = parse(&commands::run(
+                        "model.faces",
+                        &json!({ "body": body.name }).to_string(),
+                    )?)?;
+                    preflight::up_from_faces(&faces, f).unwrap_or([0.0, 0.0, 1.0])
+                }
+                None => [0.0, 0.0, 1.0],
+            };
+            let along = commands::run(
+                "inspect.overhang.report",
+                &json!({ "body": body.name, "direction": up }).to_string(),
+            )
+            .ok()
+            .and_then(|t| serde_json::from_str::<Value>(&t).ok());
+            let against = if preflight::is_plus_z(up) {
+                None
+            } else {
+                commands::run(
+                    "inspect.overhang.report",
+                    &json!({ "body": body.name, "direction": [-up[0], -up[1], -up[2]] })
+                        .to_string(),
+                )
+                .ok()
+                .and_then(|t| serde_json::from_str::<Value>(&t).ok())
+            };
+            let overhang = along
+                .as_ref()
+                .and_then(|a| preflight::overhang(a, against.as_ref()));
+            rows.push(preflight::row(body, face.as_deref(), up, overhang, &p));
+        }
+        ui::clear_data(PANEL)?;
+        ui::set_data(PANEL, &to_data(preflight::panel_data(&rows, &p)))?;
+        Ok(preflight::reply(&rows).to_string())
+    }
+
+    fn to_data(cells: Vec<(String, preflight::Cell)>) -> Vec<craft::plugin::types::Datum> {
+        cells
+            .into_iter()
+            .map(|(path, cell)| craft::plugin::types::Datum {
+                path,
+                value: match cell {
+                    preflight::Cell::Text(t) => Cell::Text(t),
+                    preflight::Cell::Number(n) => Cell::Number(n),
+                },
+            })
+            .collect()
+    }
+
+    impl ui_provider::Guest for Plugin {
+        fn describe() -> ui::Declarations {
+            declarations()
+        }
+        fn on_event(_event: ui::UiEvent) -> Result<(), PluginError> {
+            Ok(())
+        }
+        fn on_enter(_workspace: String) -> Result<(), PluginError> {
+            Ok(())
+        }
+        fn on_exit(_workspace: String) -> Result<(), PluginError> {
+            Ok(())
+        }
+    }
+
+    /// The same panel as `runtime.ui` in plugin.json.
+    fn declarations() -> ui::Declarations {
+        use ui::{
+            ButtonSpec, Column, Declarations, DockZone, Field, FieldKind, FormSpec, Layout, Node,
+            PanelSpec, SelectionMode, TableSpec, Widget,
+        };
+        let column = |key: &str, label: &str| Column {
+            key: key.into(),
+            label: label.into(),
+            unit: None,
+        };
+        let text_field = |key: &str, label: &str| Field {
+            key: key.into(),
+            label: label.into(),
+            kind: FieldKind::Text,
+            choices: Vec::new(),
+            on_change: None,
+        };
+        Declarations {
+            ui_version: 1,
+            panels: vec![PanelSpec {
+                id: PANEL.into(),
+                title: "Preflight".into(),
+                zones: vec![DockZone::Right, DockZone::Bottom],
+                layout: Layout {
+                    root: 0,
+                    nodes: vec![
+                        Node {
+                            widget: Widget::Group(vec![1, 2, 3]),
+                        },
+                        Node {
+                            widget: Widget::Toolbar(vec![ButtonSpec {
+                                label: "Refresh".into(),
+                                icon: None,
+                                entry: "preflight-refresh".into(),
+                            }]),
+                        },
+                        Node {
+                            widget: Widget::Table(TableSpec {
+                                bind: "/bodies".into(),
+                                row_id: "id".into(),
+                                columns: vec![
+                                    column("body", "Body"),
+                                    column("status", "Status"),
+                                    column("orientation", "Orientation"),
+                                    column("size", "Size mm"),
+                                    column("fit", "Build volume"),
+                                    column("overhang", "Overhang mm²"),
+                                    column("volume", "Volume cm³"),
+                                    column("filament_g", "Filament g"),
+                                    column("filament_m", "Filament m"),
+                                    column("cost", "Cost"),
+                                ],
+                                select: SelectionMode::None,
+                                on_select: None,
+                                on_edit: None,
+                            }),
+                        },
+                        Node {
+                            widget: Widget::Form(FormSpec {
+                                bind: "/profile".into(),
+                                fields: vec![
+                                    text_field("state", "Checked"),
+                                    text_field("printer", "Build volume"),
+                                    text_field("filament", "Filament"),
+                                ],
+                            }),
+                        },
+                    ],
+                },
+            }],
+            workspaces: Vec::new(),
+        }
     }
 
     fn parse(text: &str) -> Result<Value, PluginError> {

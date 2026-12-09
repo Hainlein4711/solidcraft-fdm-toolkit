@@ -3,10 +3,10 @@
   "id": "fdm-toolkit",
   "name": "FDM Toolkit",
   "kind": "plugin",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "licence": "Apache-2.0",
   "min_app_version": "0.57.0",
-  "summary": "Design helpers for FDM 3D printing: heat-set insert holes with sizes you can adjust and save, and print orientation with the least overhang.",
+  "summary": "Design helpers for FDM 3D printing: heat-set insert holes, print orientation with the least overhang, and a Preflight panel for build volume, overhang and filament.",
   "description": "README.md",
   "category": "tools",
   "tags": [
@@ -16,12 +16,14 @@
     "threaded-insert",
     "hole",
     "print-orientation",
-    "overhang"
+    "overhang",
+    "preflight",
+    "filament"
   ],
   "permissions": [],
   "files": [
     {
-      "asset": "fdm-toolkit-0.3.0.zip",
+      "asset": "fdm-toolkit-0.4.0.zip",
       "role": "package"
     },
     {

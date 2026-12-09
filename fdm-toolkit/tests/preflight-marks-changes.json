@@ -1,0 +1,6 @@
+{
+  "entry": "preflight-changed",
+  "design": "tee.sc",
+  "params": {"design": {"document_id": "d", "revision": "r"}},
+  "expect": {"reply": {"result": {}}}
+}
