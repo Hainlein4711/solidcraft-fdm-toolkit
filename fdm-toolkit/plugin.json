@@ -1,12 +1,14 @@
 {
   "id": "fdm-toolkit",
   "name": "FDM Toolkit",
-  "version": "0.3.0",
-  "description": "Design helpers for FDM 3D printing. Includes: holes for heat-set threaded inserts with your own saved dimensions, and print orientation with the least overhang.",
+  "version": "0.4.0",
+  "description": "Design helpers for FDM 3D printing. Includes: holes for heat-set threaded inserts with your own saved dimensions, print orientation with the least overhang, and a Preflight panel that checks build volume, overhang and filament per body.",
   "capabilities": [
     "commands@0.2",
     "user-storage@0.1",
-    "dialog@0.1"
+    "dialog@0.1",
+    "ui@0.1",
+    "design@0.1"
   ],
   "runtime": {
     "module": "fdm-toolkit.wasm",
@@ -15,7 +17,9 @@
       "model.faces",
       "inspect.overhang.report",
       "body.print_face",
-      "solid.move"
+      "solid.move",
+      "inspect.measure",
+      "body.print_faces"
     ],
     "entries": [
       {
@@ -251,12 +255,266 @@
             "label": "Print orientation"
           }
         ]
+      },
+      {
+        "name": "preflight",
+        "effect": "read",
+        "input_schema": {
+          "type": "object",
+          "title": "Preflight",
+          "x-solidcraft-preview": false,
+          "properties": {}
+        },
+        "slots": [
+          {
+            "kind": "ribbon",
+            "name": "Model",
+            "label": "Preflight"
+          }
+        ]
+      },
+      {
+        "name": "preflight-refresh",
+        "effect": "read",
+        "input_schema": {
+          "type": "object",
+          "title": "Refresh Preflight",
+          "properties": {}
+        }
+      },
+      {
+        "name": "preflight-changed",
+        "effect": "read",
+        "input_schema": {
+          "type": "object",
+          "title": "Mark Preflight as outdated",
+          "properties": {
+            "design": {}
+          }
+        }
+      },
+      {
+        "name": "printer-profile",
+        "effect": "edit",
+        "dialog_hook": true,
+        "input_schema": {
+          "type": "object",
+          "title": "Printer profile",
+          "x-solidcraft-preview": false,
+          "x-solidcraft-field-order": "declared",
+          "properties": {
+            "bed_x": {
+              "type": "number",
+              "title": "Build volume X",
+              "default": 220,
+              "minimum": 10,
+              "maximum": 2000,
+              "description": "Width of the build plate in mm."
+            },
+            "bed_y": {
+              "type": "number",
+              "title": "Build volume Y",
+              "default": 220,
+              "minimum": 10,
+              "maximum": 2000,
+              "description": "Depth of the build plate in mm."
+            },
+            "bed_z": {
+              "type": "number",
+              "title": "Build volume Z",
+              "default": 250,
+              "minimum": 10,
+              "maximum": 2000,
+              "description": "Largest print height in mm."
+            },
+            "filament_diameter": {
+              "type": "number",
+              "title": "Filament diameter",
+              "default": 1.75,
+              "minimum": 1,
+              "maximum": 3.5,
+              "description": "In mm."
+            },
+            "density": {
+              "type": "number",
+              "title": "Filament density",
+              "default": 1.24,
+              "minimum": 0.5,
+              "maximum": 3,
+              "description": "In g/cm³. PLA about 1.24, PETG 1.27, ABS 1.04."
+            },
+            "price_per_kg": {
+              "type": "number",
+              "title": "Price per kg",
+              "default": 20,
+              "minimum": 0,
+              "maximum": 1000,
+              "description": "Price of one kilogram of filament, in your currency."
+            },
+            "fill_percent": {
+              "type": "number",
+              "title": "Material share",
+              "default": 100,
+              "minimum": 1,
+              "maximum": 100,
+              "description": "Share of the solid volume that gets printed, in %. 100 = solid; lower it for infill."
+            }
+          }
+        },
+        "slots": [
+          {
+            "kind": "ribbon",
+            "name": "Model",
+            "label": "Printer profile"
+          }
+        ]
       }
     ],
     "limits": {
       "fuel": 1000000000,
       "memory_mib": 32,
       "deadline_ms": 5000
+    },
+    "listeners": [
+      {
+        "entry": "preflight-changed",
+        "on": [
+          "design.changed"
+        ]
+      }
+    ],
+    "ui": {
+      "ui_version": 1,
+      "panels": [
+        {
+          "id": "preflight",
+          "title": "Preflight",
+          "zones": [
+            "bottom",
+            "right"
+          ],
+          "initially_visible": false,
+          "layout": {
+            "root": 0,
+            "nodes": [
+              {
+                "widget": {
+                  "group": [
+                    1,
+                    2,
+                    3
+                  ]
+                }
+              },
+              {
+                "widget": {
+                  "toolbar": [
+                    {
+                      "label": "Refresh",
+                      "icon": null,
+                      "entry": "preflight-refresh"
+                    }
+                  ]
+                }
+              },
+              {
+                "widget": {
+                  "table": {
+                    "bind": "/bodies",
+                    "row_id": "id",
+                    "columns": [
+                      {
+                        "key": "body",
+                        "label": "Body",
+                        "unit": null
+                      },
+                      {
+                        "key": "status",
+                        "label": "Status",
+                        "unit": null
+                      },
+                      {
+                        "key": "orientation",
+                        "label": "Orientation",
+                        "unit": null
+                      },
+                      {
+                        "key": "size",
+                        "label": "Size mm",
+                        "unit": null
+                      },
+                      {
+                        "key": "fit",
+                        "label": "Build volume",
+                        "unit": null
+                      },
+                      {
+                        "key": "overhang",
+                        "label": "Overhang mm²",
+                        "unit": null
+                      },
+                      {
+                        "key": "volume",
+                        "label": "Volume cm³",
+                        "unit": null
+                      },
+                      {
+                        "key": "filament_g",
+                        "label": "Filament g",
+                        "unit": null
+                      },
+                      {
+                        "key": "filament_m",
+                        "label": "Filament m",
+                        "unit": null
+                      },
+                      {
+                        "key": "cost",
+                        "label": "Cost",
+                        "unit": null
+                      }
+                    ],
+                    "select": "none",
+                    "on_select": "preflight-changed",
+                    "on_edit": null
+                  }
+                }
+              },
+              {
+                "widget": {
+                  "form": {
+                    "bind": "/profile",
+                    "fields": [
+                      {
+                        "key": "state",
+                        "label": "Checked",
+                        "kind": "text",
+                        "choices": [],
+                        "on_change": null
+                      },
+                      {
+                        "key": "printer",
+                        "label": "Build volume",
+                        "kind": "text",
+                        "choices": [],
+                        "on_change": null
+                      },
+                      {
+                        "key": "filament",
+                        "label": "Filament",
+                        "kind": "text",
+                        "choices": [],
+                        "on_change": null
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "workspaces": []
     }
   },
   "updates": {

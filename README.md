@@ -62,6 +62,24 @@ For each group of coplanar flat faces that touches the build plate, the tool ask
 
 The reply lists the best face and up to four alternatives with overhang area, contact area and height, and the Messages panel shows a one-line summary per body. Curved faces are never used as the resting face, and supports, bridging and print time are not considered.
 
+### Preflight panel (`fdm-toolkit.preflight`) and printer profile (`fdm-toolkit.printer-profile`)
+
+**Preflight** opens a docked panel with one row per body (and a total row):
+
+| Column | Meaning |
+|---|---|
+| Status | OK, Needs supports, Too big or Not closed |
+| Orientation | the body's print face, or as modelled (+Z) |
+| Size, Build volume | bounding box against the printer's build volume; with a print face other than the bottom only the height is checked |
+| Overhang | overhanging area along the build direction, from SolidCraft's exact overhang check (45°) |
+| Volume, Filament g, Filament m, Cost | from the body's volume, the filament diameter and density, the material share and the price per kg |
+
+When the design changes, the panel's **Checked** line says so; **Refresh** measures again. Measuring on every change is not done because a listener only gets a small budget, which complex designs exceed.
+
+**Printer profile** sets the build volume (X, Y, Z), filament diameter, density, price per kg and the material share (100 % = solid; lower it to approximate infill). It is saved per user. Defaults: 220 × 220 × 250 mm, 1.75 mm, 1.24 g/cm³ (PLA), 20 per kg, 100 %.
+
+The filament figures are estimates from the solid volume, not a slicer result.
+
 ## Build
 
 Requirements: Rust (the version is in `crate/rust-toolchain.toml`, with the `wasm32-unknown-unknown` target), `wasm-tools` (`cargo install wasm-tools`) and `solidcraft-cli`.

@@ -1,0 +1,664 @@
+//! Preflight: per-body print checks for the docked panel, pure and testable without the host.
+//!
+//! For every body the panel shows whether it fits the printer's build volume, how much area
+//! overhangs, and how much filament it takes and costs. The printer profile is per user
+//! (user storage key `printer`).
+//!
+//! Orientation: when a body has a print face (`body.print_faces`), the build direction is the
+//! opposite of that face's normal; otherwise it is +Z as modelled. The overhang comes from the
+//! host's exact `inspect.overhang.report` along that direction. The footprint is checked from the
+//! design's bounding box only when the body is printed as modelled (+Z); with another print face
+//! only the height is checked, because an axis-aligned box says nothing about the turned footprint.
+
+use serde_json::{Map, Value, json};
+
+use crate::heat_set::{PlanError, field};
+
+/// The user's printer and filament.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Profile {
+    pub bed_x: f64,
+    pub bed_y: f64,
+    pub bed_z: f64,
+    pub filament_diameter: f64,
+    pub density: f64,
+    pub price_per_kg: f64,
+    /// Share of the solid volume that is printed, in percent (100 = solid).
+    pub fill_percent: f64,
+}
+
+pub const DEFAULT_PROFILE: Profile = Profile {
+    bed_x: 220.0,
+    bed_y: 220.0,
+    bed_z: 250.0,
+    filament_diameter: 1.75,
+    density: 1.24,
+    price_per_kg: 20.0,
+    fill_percent: 100.0,
+};
+
+/// Field name, allowed range.
+const FIELDS: &[(&str, (f64, f64))] = &[
+    ("bed_x", (10.0, 2000.0)),
+    ("bed_y", (10.0, 2000.0)),
+    ("bed_z", (10.0, 2000.0)),
+    ("filament_diameter", (1.0, 3.5)),
+    ("density", (0.5, 3.0)),
+    ("price_per_kg", (0.0, 1000.0)),
+    ("fill_percent", (1.0, 100.0)),
+];
+
+/// The panel's check line after a refresh, and after the design changed since.
+pub const FRESH: &str = "up to date";
+pub const STALE: &str = "design changed: press Refresh";
+
+/// Overhang below this counts as none, in mm².
+const OVERHANG_NONE_MM2: f64 = 1.0;
+/// Bodies with more overhang reports than this are left out of the overhang check.
+pub const MAX_BODIES: usize = 64;
+
+impl Profile {
+    fn get(&self, key: &str) -> f64 {
+        match key {
+            "bed_x" => self.bed_x,
+            "bed_y" => self.bed_y,
+            "bed_z" => self.bed_z,
+            "filament_diameter" => self.filament_diameter,
+            "density" => self.density,
+            "price_per_kg" => self.price_per_kg,
+            _ => self.fill_percent,
+        }
+    }
+
+    fn set(&mut self, key: &str, v: f64) {
+        match key {
+            "bed_x" => self.bed_x = v,
+            "bed_y" => self.bed_y = v,
+            "bed_z" => self.bed_z = v,
+            "filament_diameter" => self.filament_diameter = v,
+            "density" => self.density = v,
+            "price_per_kg" => self.price_per_kg = v,
+            _ => self.fill_percent = v,
+        }
+    }
+
+    pub fn to_json(self) -> Value {
+        let mut m = Map::new();
+        for (key, _) in FIELDS {
+            m.insert((*key).into(), json!(self.get(key)));
+        }
+        Value::Object(m)
+    }
+
+    /// The stored profile; invalid or missing values fall back to the defaults.
+    pub fn from_stored(stored: &Value) -> Profile {
+        let mut p = DEFAULT_PROFILE;
+        for (key, range) in FIELDS {
+            if let Some(v) = stored
+                .get(key)
+                .and_then(Value::as_f64)
+                .filter(|v| v.is_finite() && *v >= range.0 && *v <= range.1)
+            {
+                p.set(key, v);
+            }
+        }
+        p
+    }
+
+    /// The profile after the `printer-profile` entry's parameters; fields left out keep the
+    /// stored value.
+    pub fn with_params(stored: &Value, params: &Value) -> Result<Profile, PlanError> {
+        if !params.is_object() {
+            return Err(field("params", "must be an object"));
+        }
+        let mut p = Profile::from_stored(stored);
+        for (key, range) in FIELDS {
+            match params.get(key) {
+                None | Some(Value::Null) => {}
+                Some(v) => {
+                    let n = v.as_f64().ok_or_else(|| field(key, "must be a number"))?;
+                    if !(n.is_finite() && n >= range.0 && n <= range.1) {
+                        return Err(field(
+                            key,
+                            format!("must be between {} and {}", range.0, range.1),
+                        ));
+                    }
+                    p.set(key, n);
+                }
+            }
+        }
+        Ok(p)
+    }
+
+    /// Dialog patches: the stored values as defaults.
+    pub fn dialog_patches(&self) -> Value {
+        let mut m = Map::new();
+        for (key, _) in FIELDS {
+            m.insert((*key).into(), json!({ "default": self.get(key) }));
+        }
+        Value::Object(m)
+    }
+}
+
+/// A body from `inspect.measure`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Body {
+    pub name: String,
+    pub closed: bool,
+    pub volume_mm3: f64,
+    pub size: [f64; 3],
+}
+
+/// The bodies in an `inspect.measure` reply, at most `MAX_BODIES`.
+pub fn bodies(measure: &Value) -> Vec<Body> {
+    let list = measure
+        .get("bodies")
+        .and_then(Value::as_array)
+        .map(Vec::as_slice)
+        .unwrap_or_default();
+    let mut out = Vec::new();
+    for b in list.iter().take(MAX_BODIES) {
+        let Some(name) = b.get("name").and_then(Value::as_str) else {
+            continue;
+        };
+        let corner = |k: &str| -> Option<[f64; 3]> {
+            let a = b.get("bbox")?.get(k)?.as_array()?;
+            if a.len() != 3 {
+                return None;
+            }
+            let mut v = [0.0; 3];
+            for (o, c) in v.iter_mut().zip(a) {
+                *o = c.as_f64().filter(|x| x.is_finite())?;
+            }
+            Some(v)
+        };
+        let size = match (corner("min"), corner("max")) {
+            (Some(lo), Some(hi)) => [hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]],
+            _ => [0.0; 3],
+        };
+        out.push(Body {
+            name: name.to_string(),
+            closed: b.get("closed").and_then(Value::as_bool).unwrap_or(false),
+            volume_mm3: b
+                .get("volume_mm3")
+                .and_then(Value::as_f64)
+                .filter(|v| v.is_finite())
+                .unwrap_or(0.0),
+            size,
+        });
+    }
+    out
+}
+
+/// The print face name per body from a `body.print_faces` reply.
+pub fn print_face(print_faces: &Value, body: &str) -> Option<String> {
+    print_faces
+        .get("bodies")?
+        .as_array()?
+        .iter()
+        .find(|b| b.get("body").and_then(Value::as_str) == Some(body))?
+        .get("face")?
+        .as_str()
+        .map(str::to_string)
+}
+
+/// The build direction for a print face, from a `model.faces` reply: the face's normal reversed.
+pub fn up_from_faces(faces: &Value, face: &str) -> Option<[f64; 3]> {
+    let f = faces
+        .get("faces")?
+        .as_array()?
+        .iter()
+        .find(|f| f.get("name").and_then(Value::as_str) == Some(face))?;
+    let n = f.get("plane_normal")?.as_array()?;
+    if n.len() != 3 {
+        return None;
+    }
+    let mut up = [0.0; 3];
+    for (o, c) in up.iter_mut().zip(n) {
+        *o = -c.as_f64().filter(|x| x.is_finite())?;
+    }
+    let len = (up[0] * up[0] + up[1] * up[1] + up[2] * up[2]).sqrt();
+    (len > 1e-9).then(|| [up[0] / len, up[1] / len, up[2] / len])
+}
+
+/// Whether `up` is +Z, so the body prints as modelled.
+pub fn is_plus_z(up: [f64; 3]) -> bool {
+    up[2] > 1.0 - 1e-9
+}
+
+/// What the host measured for one body along its build direction.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Overhang {
+    pub area_mm2: f64,
+    /// Height along the build direction, when known from the reports.
+    pub height_mm: Option<f64>,
+}
+
+/// Reads the overhang report along `up` and, for a turned body, the report against it.
+pub fn overhang(along: &Value, against: Option<&Value>) -> Option<Overhang> {
+    let area = along
+        .get("total_area_mm2")
+        .and_then(Value::as_f64)
+        .filter(|a| a.is_finite())?
+        .max(0.0);
+    let height = against.and_then(|a| {
+        let plate = along.get("plate_level_mm")?.as_f64()?;
+        let top = -a.get("plate_level_mm")?.as_f64()?;
+        (plate.is_finite() && top.is_finite()).then(|| (top - plate).max(0.0))
+    });
+    Some(Overhang {
+        area_mm2: area,
+        height_mm: height,
+    })
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Fit {
+    Fits,
+    /// Fits when turned 90° about Z on the bed.
+    TurnOnBed,
+    TooBig,
+    /// Turned body: the height fits; the footprint is not checked.
+    HeightFits,
+    TooTall,
+}
+
+impl Fit {
+    pub fn label(self) -> &'static str {
+        match self {
+            Fit::Fits => "fits",
+            Fit::TurnOnBed => "fits turned 90° on the bed",
+            Fit::TooBig => "too big",
+            Fit::HeightFits => "height fits",
+            Fit::TooTall => "too tall",
+        }
+    }
+}
+
+/// One table row.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Row {
+    pub body: String,
+    pub status: &'static str,
+    pub orientation: String,
+    pub size: String,
+    pub fit: Fit,
+    /// `None`: not measured.
+    pub overhang_mm2: Option<f64>,
+    pub volume_cm3: f64,
+    pub filament_g: f64,
+    pub filament_m: f64,
+    pub cost: f64,
+}
+
+fn round(v: f64, places: i32) -> f64 {
+    let f = 10f64.powi(places);
+    (v * f).round() / f
+}
+
+/// Builds a body's row. `print_face` names its print face, if any; `up` is the build direction.
+pub fn row(
+    body: &Body,
+    print_face: Option<&str>,
+    up: [f64; 3],
+    overhang: Option<Overhang>,
+    p: &Profile,
+) -> Row {
+    let [x, y, z] = body.size;
+    let fit = if is_plus_z(up) {
+        if x <= p.bed_x && y <= p.bed_y && z <= p.bed_z {
+            Fit::Fits
+        } else if y <= p.bed_x && x <= p.bed_y && z <= p.bed_z {
+            Fit::TurnOnBed
+        } else {
+            Fit::TooBig
+        }
+    } else {
+        match overhang.and_then(|o| o.height_mm) {
+            Some(h) if h <= p.bed_z => Fit::HeightFits,
+            Some(_) => Fit::TooTall,
+            None => Fit::HeightFits,
+        }
+    };
+    let printed_mm3 = body.volume_mm3 * p.fill_percent / 100.0;
+    let filament_g = printed_mm3 / 1000.0 * p.density;
+    let radius = p.filament_diameter / 2.0;
+    let filament_m = printed_mm3 / (std::f64::consts::PI * radius * radius) / 1000.0;
+    let overhang_mm2 = overhang.map(|o| o.area_mm2);
+    let status = if matches!(fit, Fit::TooBig | Fit::TooTall) {
+        "Too big"
+    } else if !body.closed {
+        "Not closed"
+    } else if overhang_mm2.is_some_and(|a| a >= OVERHANG_NONE_MM2) {
+        "Needs supports"
+    } else {
+        "OK"
+    };
+    Row {
+        body: body.name.clone(),
+        status,
+        orientation: match print_face {
+            Some(f) => format!("print face {f}"),
+            None => "as modelled (+Z)".into(),
+        },
+        size: if is_plus_z(up) {
+            format!("{:.1} × {:.1} × {:.1}", x, y, z)
+        } else {
+            match overhang.and_then(|o| o.height_mm) {
+                Some(h) => format!("height {h:.1}"),
+                None => "–".into(),
+            }
+        },
+        fit,
+        overhang_mm2: overhang_mm2.map(|a| round(a, 1)),
+        volume_cm3: round(body.volume_mm3 / 1000.0, 2),
+        filament_g: round(filament_g, 1),
+        filament_m: round(filament_m, 2),
+        cost: round(filament_g / 1000.0 * p.price_per_kg, 2),
+    }
+}
+
+/// A panel cell value, mapped to the host's `value` in the component.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Cell {
+    Text(String),
+    Number(f64),
+}
+
+/// The panel data: one table row per body plus a total row, and the profile summary.
+pub fn panel_data(rows: &[Row], p: &Profile) -> Vec<(String, Cell)> {
+    let mut out = Vec::new();
+    let text = |s: &str| Cell::Text(s.to_string());
+    for (i, r) in rows.iter().enumerate() {
+        let base = format!("/bodies/{i}");
+        out.push((format!("{base}/id"), Cell::Text(format!("b{i}"))));
+        out.push((format!("{base}/body"), text(&r.body)));
+        out.push((format!("{base}/status"), text(r.status)));
+        out.push((format!("{base}/orientation"), text(&r.orientation)));
+        out.push((format!("{base}/size"), text(&r.size)));
+        out.push((format!("{base}/fit"), text(r.fit.label())));
+        out.push((
+            format!("{base}/overhang"),
+            match r.overhang_mm2 {
+                Some(a) => Cell::Number(a),
+                None => text("–"),
+            },
+        ));
+        out.push((format!("{base}/volume"), Cell::Number(r.volume_cm3)));
+        out.push((format!("{base}/filament_g"), Cell::Number(r.filament_g)));
+        out.push((format!("{base}/filament_m"), Cell::Number(r.filament_m)));
+        out.push((format!("{base}/cost"), Cell::Number(r.cost)));
+    }
+    if rows.len() > 1 {
+        let i = rows.len();
+        let base = format!("/bodies/{i}");
+        let sum = |f: fn(&Row) -> f64| rows.iter().map(f).sum::<f64>();
+        let worst = rows
+            .iter()
+            .map(|r| r.status)
+            .find(|s| *s == "Too big")
+            .or_else(|| rows.iter().map(|r| r.status).find(|s| *s != "OK"))
+            .unwrap_or("OK");
+        out.push((format!("{base}/id"), text("total")));
+        out.push((format!("{base}/body"), text("Total")));
+        out.push((format!("{base}/status"), text(worst)));
+        out.push((
+            format!("{base}/volume"),
+            Cell::Number(round(sum(|r| r.volume_cm3), 2)),
+        ));
+        out.push((
+            format!("{base}/filament_g"),
+            Cell::Number(round(sum(|r| r.filament_g), 1)),
+        ));
+        out.push((
+            format!("{base}/filament_m"),
+            Cell::Number(round(sum(|r| r.filament_m), 2)),
+        ));
+        out.push((
+            format!("{base}/cost"),
+            Cell::Number(round(sum(|r| r.cost), 2)),
+        ));
+    }
+    out.push(("/profile/state".into(), Cell::Text(FRESH.into())));
+    out.push((
+        "/profile/printer".into(),
+        Cell::Text(format!(
+            "{:.0} × {:.0} × {:.0} mm",
+            p.bed_x, p.bed_y, p.bed_z
+        )),
+    ));
+    out.push((
+        "/profile/filament".into(),
+        Cell::Text(format!(
+            "{} mm, {} g/cm³, {} % fill, {} per kg",
+            p.filament_diameter, p.density, p.fill_percent, p.price_per_kg
+        )),
+    ));
+    out
+}
+
+/// The panel data after the design changed: only the check line, marked outdated.
+pub fn stale_data() -> Vec<(String, Cell)> {
+    vec![("/profile/state".into(), Cell::Text(STALE.into()))]
+}
+
+/// The reply of a refresh: the rows as JSON, for scripts and tests.
+pub fn reply(rows: &[Row]) -> Value {
+    json!({ "bodies": rows.iter().map(|r| json!({
+        "body": r.body,
+        "status": r.status,
+        "orientation": r.orientation,
+        "fit": r.fit.label(),
+        "overhang_mm2": r.overhang_mm2,
+        "volume_cm3": r.volume_cm3,
+        "filament_g": r.filament_g,
+        "filament_m": r.filament_m,
+        "cost": r.cost,
+    })).collect::<Vec<_>>() })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn body(size: [f64; 3], volume: f64) -> Body {
+        Body {
+            name: "B".into(),
+            closed: true,
+            volume_mm3: volume,
+            size,
+        }
+    }
+
+    #[test]
+    fn profile_defaults_stored_and_params() {
+        assert_eq!(Profile::from_stored(&json!(null)), DEFAULT_PROFILE);
+        let stored = json!({"bed_x": 256, "bed_z": -4, "density": "x"});
+        let p = Profile::from_stored(&stored);
+        assert_eq!((p.bed_x, p.bed_z, p.density), (256.0, 250.0, 1.24));
+        let p =
+            Profile::with_params(&stored, &json!({"bed_y": 300, "fill_percent": 40})).expect("ok");
+        assert_eq!((p.bed_x, p.bed_y, p.fill_percent), (256.0, 300.0, 40.0));
+        assert!(Profile::with_params(&stored, &json!({"bed_y": 5})).is_err());
+        assert!(Profile::with_params(&stored, &json!({"density": "heavy"})).is_err());
+        assert!(Profile::with_params(&stored, &json!([])).is_err());
+        assert_eq!(p.dialog_patches()["bed_x"]["default"], 256.0);
+        assert_eq!(Profile::from_stored(&p.to_json()), p);
+    }
+
+    #[test]
+    fn bodies_and_print_faces_are_read() {
+        let m = json!({"bodies": [
+            {"name": "Tee", "closed": true, "volume_mm3": 14000.0, "bbox": {"min": [0, 0, 0], "max": [40, 20, 40]}},
+            {"closed": true},
+            {"name": "Open", "bbox": {"min": [0, 0], "max": [1, 1, 1]}}
+        ]});
+        let b = bodies(&m);
+        assert_eq!(b.len(), 2);
+        assert_eq!(b[0].size, [40.0, 20.0, 40.0]);
+        assert!(!b[1].closed);
+        assert_eq!(b[1].size, [0.0; 3]);
+        let pf = json!({"bodies": [{"body": "Tee", "face": "F2:+z", "status": "set"}, {"body": "X", "status": "none"}]});
+        assert_eq!(print_face(&pf, "Tee").as_deref(), Some("F2:+z"));
+        assert_eq!(print_face(&pf, "X"), None);
+        let faces = json!({"faces": [{"name": "F2:+z", "plane_normal": [0.0, 0.0, 1.0]}]});
+        assert_eq!(up_from_faces(&faces, "F2:+z"), Some([-0.0, -0.0, -1.0]));
+        assert_eq!(up_from_faces(&faces, "F9"), None);
+    }
+
+    #[test]
+    fn fit_and_filament_follow_the_profile() {
+        let p = DEFAULT_PROFILE;
+        let up = [0.0, 0.0, 1.0];
+        let r = row(
+            &body([40.0, 20.0, 40.0], 14000.0),
+            None,
+            up,
+            Some(Overhang {
+                area_mm2: 600.0,
+                height_mm: None,
+            }),
+            &p,
+        );
+        assert_eq!(r.fit, Fit::Fits);
+        assert_eq!(r.status, "Needs supports");
+        assert_eq!(r.volume_cm3, 14.0);
+        // 14 cm³ × 1.24 g/cm³ = 17.36 g; 14000 mm³ / (π · 0.875²) = 5820.4 mm = 5.82 m.
+        assert_eq!(r.filament_g, 17.4);
+        assert_eq!(r.filament_m, 5.82);
+        assert_eq!(r.cost, 0.35);
+        let wide = row(
+            &body([230.0, 200.0, 10.0], 1.0),
+            None,
+            up,
+            None,
+            &Profile { bed_x: 240.0, ..p },
+        );
+        assert_eq!(wide.fit, Fit::Fits);
+        let big = row(&body([230.0, 200.0, 10.0], 1.0), None, up, None, &p);
+        assert_eq!((big.fit, big.status), (Fit::TooBig, "Too big"));
+        let narrow = Profile {
+            bed_x: 160.0,
+            bed_y: 240.0,
+            ..p
+        };
+        assert_eq!(
+            row(&body([230.0, 150.0, 10.0], 1.0), None, up, None, &narrow).fit,
+            Fit::TurnOnBed
+        );
+        let flipped = row(
+            &body([40.0, 20.0, 40.0], 14000.0),
+            Some("F2:+z"),
+            [0.0, 0.0, -1.0],
+            Some(Overhang {
+                area_mm2: 0.0,
+                height_mm: Some(40.0),
+            }),
+            &p,
+        );
+        assert_eq!((flipped.fit, flipped.status), (Fit::HeightFits, "OK"));
+        assert_eq!(flipped.size, "height 40.0");
+        let tall = row(
+            &body([1.0, 1.0, 1.0], 1.0),
+            Some("F1"),
+            [1.0, 0.0, 0.0],
+            Some(Overhang {
+                area_mm2: 0.0,
+                height_mm: Some(300.0),
+            }),
+            &p,
+        );
+        assert_eq!((tall.fit, tall.status), (Fit::TooTall, "Too big"));
+        let mut open = body([1.0, 1.0, 1.0], 1.0);
+        open.closed = false;
+        assert_eq!(row(&open, None, up, None, &p).status, "Not closed");
+        let half = row(
+            &body([1.0, 1.0, 1.0], 14000.0),
+            None,
+            up,
+            None,
+            &Profile {
+                fill_percent: 50.0,
+                ..p
+            },
+        );
+        assert_eq!(half.filament_g, 8.7);
+    }
+
+    #[test]
+    fn overhang_reads_area_and_height() {
+        let along = json!({"total_area_mm2": -0.0, "plate_level_mm": -40.0});
+        let against = json!({"plate_level_mm": 0.0});
+        assert_eq!(
+            overhang(&along, Some(&against)),
+            Some(Overhang {
+                area_mm2: 0.0,
+                height_mm: Some(40.0)
+            })
+        );
+        assert_eq!(overhang(&along, None).and_then(|o| o.height_mm), None);
+        assert_eq!(overhang(&json!({}), None), None);
+    }
+
+    #[test]
+    fn panel_data_has_rows_total_and_profile() {
+        let p = DEFAULT_PROFILE;
+        let up = [0.0, 0.0, 1.0];
+        let a = row(
+            &body([1.0, 1.0, 1.0], 1000.0),
+            None,
+            up,
+            Some(Overhang {
+                area_mm2: 0.0,
+                height_mm: None,
+            }),
+            &p,
+        );
+        let mut b = row(&body([1.0, 1.0, 1.0], 2000.0), None, up, None, &p);
+        b.body = "C".into();
+        let data = panel_data(&[a.clone(), b], &p);
+        let get = |path: &str| data.iter().find(|(k, _)| k == path).map(|(_, v)| v.clone());
+        assert_eq!(get("/bodies/0/status"), Some(Cell::Text("OK".into())));
+        assert_eq!(get("/bodies/1/overhang"), Some(Cell::Text("–".into())));
+        assert_eq!(get("/bodies/2/body"), Some(Cell::Text("Total".into())));
+        assert_eq!(get("/bodies/2/volume"), Some(Cell::Number(3.0)));
+        assert_eq!(
+            get("/profile/printer"),
+            Some(Cell::Text("220 × 220 × 250 mm".into()))
+        );
+        assert!(
+            panel_data(std::slice::from_ref(&a), &p)
+                .iter()
+                .all(|(k, _)| !k.starts_with("/bodies/1/"))
+        );
+        assert_eq!(reply(&[a])["bodies"][0]["fit"], "fits");
+    }
+
+    #[test]
+    fn check_line_says_fresh_or_stale() {
+        let data = panel_data(&[], &DEFAULT_PROFILE);
+        assert!(data.contains(&("/profile/state".into(), Cell::Text(FRESH.into()))));
+        assert_eq!(
+            stale_data(),
+            vec![("/profile/state".into(), Cell::Text(STALE.into()))]
+        );
+    }
+
+    #[test]
+    fn hostile_input_never_panics() {
+        for v in [
+            json!(null),
+            json!([]),
+            json!({"bodies": "x"}),
+            json!({"bodies": [1, null, {"name": 3}]}),
+            json!({"faces": [{"name": "F", "plane_normal": [0, 0, 0]}]}),
+        ] {
+            let _ = bodies(&v);
+            let _ = print_face(&v, "F");
+            let _ = up_from_faces(&v, "F");
+            let _ = overhang(&v, Some(&v));
+            let _ = Profile::from_stored(&v);
+            let _ = Profile::with_params(&v, &v);
+        }
+    }
+}

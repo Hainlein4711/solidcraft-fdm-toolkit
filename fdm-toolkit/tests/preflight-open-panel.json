@@ -1,0 +1,6 @@
+{
+  "entry": "preflight",
+  "design": "tee.sc",
+  "params": {},
+  "expect": {"reply": {"result": {"bodies": [{"body": "Tee", "status": "Needs supports"}]}}}
+}

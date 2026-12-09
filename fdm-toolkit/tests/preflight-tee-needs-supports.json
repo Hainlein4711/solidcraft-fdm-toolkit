@@ -1,0 +1,24 @@
+{
+  "entry": "preflight-refresh",
+  "design": "tee.sc",
+  "params": {},
+  "expect": {
+    "reply": {
+      "result": {
+        "bodies": [
+          {
+            "body": "Tee",
+            "status": "Needs supports",
+            "orientation": "as modelled (+Z)",
+            "fit": "fits",
+            "overhang_mm2": 600.0,
+            "volume_cm3": 14.0,
+            "filament_g": 17.4,
+            "filament_m": 5.82,
+            "cost": 0.35
+          }
+        ]
+      }
+    }
+  }
+}
