@@ -103,6 +103,12 @@ Each cut gets dowel holes so the pieces line up when glued: holes for pieces of 
 
 The pieces are ordinary bodies after a Split Body feature in the timeline; undo takes the whole split back.
 
+### Print-in-place hinge (`fdm-toolkit.pip-hinge`)
+
+Builds a hinge that prints in one piece and moves straight off the plate: two leaves (bodies `Hinge leaf A` and `Hinge leaf B`) with interleaved knuckles around a pin, placed 10 mm beside the existing bodies. The knuckles alternate A, B, A, … (an odd count, so leaf A holds the pin at both ends); the pin belongs to leaf A, and leaf B's knuckles are bored larger by the clearance. Every gap between the two leaves equals the clearance: the one you type, else the one saved with the tolerance test, else 0.3 mm. After building, the tool measures the gap with SolidCraft's clearance check and reports it.
+
+Print it as built, knuckles resting on the plate, without supports, then bend it once to break it loose. Defaults: 30 mm long, 5 knuckles, 8 mm knuckle diameter, 3.5 mm pin, 15 mm leaves, 3 mm thick.
+
 ### Elephant foot chamfer (`fdm-toolkit.elephant-foot`)
 
 The first layer is pressed onto the plate and comes out wider than drawn: outlines grow and holes shrink at the bottom, so parts that fit elsewhere bind there. This tool puts a small 45° chamfer (default 0.4 mm) on every edge of the face a body is printed on, holes included. That face is the body's print face, or else every face pointing straight down at the body's lowest point. Edges are found by name from SolidCraft's exact model, and the chamfer is SolidCraft's own Chamfer feature, so it can be edited or removed in the timeline. A body with no flat face at its lowest point is left alone. If one edge cannot take the chamfer, for example because it is too short for the size, nothing is changed and SolidCraft's reason is shown: try a smaller size.

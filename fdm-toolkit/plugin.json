@@ -1,7 +1,7 @@
 {
   "id": "fdm-toolkit",
   "name": "FDM Toolkit",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "description": "Design helpers for FDM 3D printing: heat-set insert holes, print orientation, a Preflight panel for build volume, overhang and filament, tolerance calibration and splitting parts too big for the printer.",
   "capabilities": [
     "commands@0.2",
@@ -657,6 +657,87 @@
             "kind": "ribbon",
             "name": "Model",
             "label": "Split for printer"
+          }
+        ]
+      },
+      {
+        "name": "pip-hinge",
+        "effect": "edit",
+        "dialog_hook": true,
+        "input_schema": {
+          "type": "object",
+          "title": "Print-in-place hinge",
+          "x-solidcraft-field-order": "declared",
+          "properties": {
+            "length": {
+              "type": "number",
+              "title": "Length",
+              "default": 30,
+              "minimum": 6,
+              "maximum": 300,
+              "unit": "mm",
+              "description": "Along the hinge axis."
+            },
+            "knuckles": {
+              "type": "integer",
+              "title": "Knuckles",
+              "default": 5,
+              "minimum": 3,
+              "maximum": 15,
+              "description": "An odd number: the outer two hold the pin."
+            },
+            "diameter": {
+              "type": "number",
+              "title": "Knuckle diameter",
+              "default": 8,
+              "minimum": 3,
+              "maximum": 40,
+              "unit": "mm",
+              "description": "The hinge's thickness at the axis."
+            },
+            "pin_diameter": {
+              "type": "number",
+              "title": "Pin diameter",
+              "default": 3.5,
+              "minimum": 1,
+              "maximum": 30,
+              "unit": "mm",
+              "description": "Leave at least 0.8 mm of knuckle wall around the bore."
+            },
+            "leaf_width": {
+              "type": "number",
+              "title": "Leaf width",
+              "default": 15,
+              "minimum": 3,
+              "maximum": 200,
+              "unit": "mm",
+              "description": "From the axis to each leaf's edge."
+            },
+            "thickness": {
+              "type": "number",
+              "title": "Leaf thickness",
+              "default": 3,
+              "minimum": 0.8,
+              "maximum": 20,
+              "unit": "mm",
+              "description": "At most half the knuckle diameter."
+            },
+            "clearance": {
+              "type": "number",
+              "title": "Clearance",
+              "default": 0,
+              "minimum": 0,
+              "maximum": 1,
+              "unit": "mm",
+              "description": "Gap between the moving parts. 0 uses the clearance saved with the tolerance test, or 0.3 mm."
+            }
+          }
+        },
+        "slots": [
+          {
+            "kind": "ribbon",
+            "name": "Model",
+            "label": "Print-in-place hinge"
           }
         ]
       },

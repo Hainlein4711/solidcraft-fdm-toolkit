@@ -1,0 +1,24 @@
+{
+  "entry": "pip-hinge",
+  "design": "gaps.sc",
+  "params": {},
+  "expect": {
+    "reply": {
+      "result": {
+        "leaves": [
+          "Hinge leaf A",
+          "Hinge leaf B"
+        ],
+        "clearance": 0.3,
+        "clearance_from": "default",
+        "knuckles": 5,
+        "knuckle_length": 5.76,
+        "measured_gap": 0.3,
+        "note": null
+      }
+    },
+    "model": {
+      "body_count": 6
+    }
+  }
+}
