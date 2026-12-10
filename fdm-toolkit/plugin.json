@@ -1,7 +1,7 @@
 {
   "id": "fdm-toolkit",
   "name": "FDM Toolkit",
-  "version": "0.13.0",
+  "version": "0.14.0",
   "description": "Design helpers for FDM 3D printing: heat-set insert holes, print orientation, a Preflight panel for build volume, overhang and filament, tolerance calibration and splitting parts too big for the printer.",
   "capabilities": [
     "commands@0.2",
@@ -32,7 +32,8 @@
       "sketch.create",
       "sketch.text",
       "sketch.finish",
-      "solid.emboss"
+      "solid.emboss",
+      "solid.pattern.circular"
     ],
     "entries": [
       {
@@ -885,6 +886,58 @@
             "kind": "ribbon",
             "name": "Model",
             "label": "Living hinge"
+          }
+        ]
+      },
+      {
+        "name": "knurl",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "title": "Knurl",
+          "x-solidcraft-field-order": "declared",
+          "required": [
+            "face"
+          ],
+          "properties": {
+            "face": {
+              "type": "array",
+              "title": "Round face",
+              "description": "A point on a round outer face, such as a knob's side. Grooves run along it, over its whole length.",
+              "minItems": 1,
+              "maxItems": 1,
+              "x-solidcraft-selection": {
+                "version": 1,
+                "accept": [
+                  "face"
+                ]
+              }
+            },
+            "pitch": {
+              "type": "number",
+              "title": "Pitch",
+              "default": 1.5,
+              "minimum": 1,
+              "maximum": 5,
+              "unit": "mm",
+              "description": "Distance between grooves around the face; rounded so they go round evenly."
+            },
+            "depth": {
+              "type": "number",
+              "title": "Depth",
+              "default": 0.6,
+              "minimum": 0.2,
+              "maximum": 2,
+              "unit": "mm",
+              "description": "How deep each groove is. At most 0.45 times the pitch."
+            }
+          }
+        },
+        "slots": [
+          {
+            "kind": "ribbon",
+            "name": "Model",
+            "label": "Knurl"
           }
         ]
       },

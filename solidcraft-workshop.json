@@ -3,7 +3,7 @@
   "id": "fdm-toolkit",
   "name": "FDM Toolkit",
   "kind": "plugin",
-  "version": "0.13.0",
+  "version": "0.14.0",
   "licence": "Apache-2.0",
   "min_app_version": "0.57.0",
   "summary": "Design helpers for FDM 3D printing: heat-set insert holes, print orientation with the least overhang, a Preflight panel for build volume, overhang and filament, tolerance calibration with saved clearances, and splitting parts too big for the printer.",
@@ -27,7 +27,7 @@
   "permissions": [],
   "files": [
     {
-      "asset": "fdm-toolkit-0.13.0.zip",
+      "asset": "fdm-toolkit-0.14.0.zip",
       "role": "package"
     },
     {

@@ -22,6 +22,7 @@ mod flex;
 mod heat_set;
 mod hinge;
 mod i18n;
+mod knurl;
 mod label;
 mod orient;
 mod preflight;
@@ -47,6 +48,7 @@ mod component {
     use crate::heat_set::{self, PlanError};
     use crate::hinge;
     use crate::i18n::{self, Lang, t, tf};
+    use crate::knurl;
     use crate::label;
     use crate::orient;
     use crate::preflight::{self, Profile};
@@ -97,6 +99,7 @@ mod component {
                 "pip-hinge" => pip_hinge(&params),
                 "part-label" => part_label(&params),
                 "living-hinge" => living_hinge(&params),
+                "knurl" => knurl_face(&params),
                 "tolerance-test" => tolerance_test(&params),
                 "split-for-printer" => split_for_printer(&params),
                 "tolerance-save" => {
@@ -350,6 +353,39 @@ mod component {
             ));
         }
         Ok(json!({ "bodies": replies }).to_string())
+    }
+
+    fn knurl_face(params: &Value) -> Result<String, PluginError> {
+        let r = knurl::request(params).map_err(from_plan)?;
+        let body = json!({ "body": r.body }).to_string();
+        let faces = parse(&commands::run("model.faces", &body)?)?;
+        let round = knurl::round_face(&faces, r.index)
+            .ok_or_else(|| invalid("face", t("pick one point on a round outer face")))?;
+        // A bore would get splines, not grip: the point just off the face must be outside.
+        let probe = knurl::probe(&round, r.point)
+            .ok_or_else(|| invalid("face", t("pick one point on a round outer face")))?;
+        let classified = parse(&commands::run(
+            "inspect.classify_points",
+            &json!({ "body": r.body, "points": [probe] }).to_string(),
+        )?)?;
+        if split::inside(&classified).first() != Some(&false) {
+            return Err(invalid("face", t("pick an outer face, not a hole")));
+        }
+        let edges = parse(&commands::run("model.edges", &body)?)?;
+        let range = knurl::extent(&edges, &round)
+            .ok_or_else(|| invalid("face", t("pick one point on a round outer face")))?;
+        let k = knurl::plan(&r, &round, range).map_err(from_plan)?;
+        let groove = commands::run("solid.cylinder", &k.groove.to_string())?;
+        let name = parse(&groove)?
+            .get("name")
+            .and_then(Value::as_str)
+            .unwrap_or("Knurl groove")
+            .to_string();
+        commands::run(
+            "solid.pattern.circular",
+            &knurl::pattern_call(&k, &name).to_string(),
+        )?;
+        Ok(knurl::reply(&r, &k).to_string())
     }
 
     fn living_hinge(params: &Value) -> Result<String, PluginError> {
