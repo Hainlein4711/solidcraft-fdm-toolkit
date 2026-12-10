@@ -315,6 +315,51 @@ const DE: &[(&str, &str)] = &[
         "{0}: {1} downward round(s) turned into 45° chamfers",
         "{0}: {1} nach unten zeigende Rundung(en) in 45°-Fasen umgewandelt",
     ),
+    // print-in-place hinge
+    (
+        "must be an odd whole number",
+        "muss eine ungerade ganze Zahl sein",
+    ),
+    (
+        "at most {0} mm for this knuckle diameter and clearance",
+        "höchstens {0} mm bei diesem Gelenkdurchmesser und Spiel",
+    ),
+    (
+        "at most half the knuckle diameter ({0} mm)",
+        "höchstens der halbe Gelenkdurchmesser ({0} mm)",
+    ),
+    (
+        "at least {0} mm for this knuckle diameter",
+        "mindestens {0} mm bei diesem Gelenkdurchmesser",
+    ),
+    (
+        "too many for this length: each knuckle would be {0} mm",
+        "zu viele für diese Länge: Jedes Gelenkstück wäre {0} mm lang",
+    ),
+    (
+        "0: the saved clearance, {0} mm.",
+        "0: das gespeicherte Spiel, {0} mm.",
+    ),
+    (
+        "0: {0} mm. Save your own with the tolerance test.",
+        "0: {0} mm. Eigenes Spiel mit dem Toleranztest speichern.",
+    ),
+    (
+        "the leaves are only {0} mm apart: check the hinge before printing",
+        "die Flügel sind nur {0} mm voneinander entfernt: Scharnier vor dem Druck prüfen",
+    ),
+    (
+        "the gap between the leaves could not be measured",
+        "der Spalt zwischen den Flügeln ließ sich nicht messen",
+    ),
+    (
+        "Print it lying as built, knuckles on the plate, without supports. Break it loose by bending the leaves once.",
+        "So liegend drucken, wie gebaut, Gelenk auf der Platte, ohne Stützen. Danach einmal durchbiegen, damit es sich löst.",
+    ),
+    (
+        "Print-in-place hinge with {0} mm clearance",
+        "Print-in-place-Scharnier mit {0} mm Spiel",
+    ),
     // language
     ("Plugin language: English", "Plugin-Sprache: Deutsch"),
     ("must be `en` or `de`", "muss `en` oder `de` sein"),

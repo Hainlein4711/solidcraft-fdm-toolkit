@@ -1,0 +1,10 @@
+{
+  "entry": "pip-hinge",
+  "design": "block.sc",
+  "params": {
+    "pin_diameter": 6
+  },
+  "expect": {
+    "error": "invalid_input"
+  }
+}

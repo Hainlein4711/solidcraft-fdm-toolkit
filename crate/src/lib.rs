@@ -19,6 +19,7 @@
 
 mod bottom;
 mod heat_set;
+mod hinge;
 mod i18n;
 mod orient;
 mod preflight;
@@ -41,6 +42,7 @@ mod component {
 
     use crate::bottom;
     use crate::heat_set::{self, PlanError};
+    use crate::hinge;
     use crate::i18n::{self, Lang, t, tf};
     use crate::orient;
     use crate::preflight::{self, Profile};
@@ -88,6 +90,7 @@ mod component {
                 "language" => language(&params),
                 "elephant-foot" => elephant_foot(&params),
                 "printable-edges" => printable_edges(&params),
+                "pip-hinge" => pip_hinge(&params),
                 "tolerance-test" => tolerance_test(&params),
                 "split-for-printer" => split_for_printer(&params),
                 "tolerance-save" => {
@@ -130,6 +133,10 @@ mod component {
                 "apply-clearance" => {
                     Ok(tolerance::apply_patches(&stored_tolerances()?).to_string())
                 }
+                "pip-hinge" => Ok(hinge::patches(tolerance::active_clearance(
+                    &stored_tolerances()?
+                ))
+                .to_string()),
                 _ => Ok("{}".into()),
             }
         }
@@ -337,6 +344,40 @@ mod component {
             ));
         }
         Ok(json!({ "bodies": replies }).to_string())
+    }
+
+    fn pip_hinge(params: &Value) -> Result<String, PluginError> {
+        let saved = tolerance::active_clearance(&stored_tolerances()?);
+        let boxes = split::bboxes(&parse(&commands::run("inspect.measure", "{}")?)?);
+        let max_x = boxes.iter().map(|(_, b)| b.max[0]).reduce(f64::max);
+        let h = hinge::plan(params, tolerance::origin(max_x), saved).map_err(from_plan)?;
+        let (mut a, mut b) = (hinge::LEAF_A.to_string(), hinge::LEAF_B.to_string());
+        for step in &h.steps {
+            let mut call = step.params.clone();
+            if let Some(leaf) = step.target {
+                let name = if leaf == hinge::Leaf::A { &a } else { &b };
+                call["targets"] = json!([name]);
+            }
+            let reply = commands::run(step.command, &call.to_string())?;
+            match step.creates {
+                Some(hinge::Leaf::A) => a = created(&reply, hinge::LEAF_A),
+                Some(hinge::Leaf::B) => b = created(&reply, hinge::LEAF_B),
+                None => {}
+            }
+        }
+        let check = json!({ "bodies": [a], "against": [b], "nearest": 1 });
+        let measured = commands::run("inspect.clearance", &check.to_string())
+            .ok()
+            .and_then(|t| serde_json::from_str::<Value>(&t).ok())
+            .and_then(|r| hinge::measured_gap(&r, &a, &b));
+        log::log(
+            Level::Info,
+            &tf(
+                "Print-in-place hinge with {0} mm clearance",
+                &[&i18n::decimal(h.clearance, 2)],
+            ),
+        );
+        Ok(hinge::reply(&h, &a, &b, measured).to_string())
     }
 
     fn printable_edges(params: &Value) -> Result<String, PluginError> {

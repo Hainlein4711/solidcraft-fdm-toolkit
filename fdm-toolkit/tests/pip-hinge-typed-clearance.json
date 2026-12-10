@@ -1,0 +1,25 @@
+{
+  "entry": "pip-hinge",
+  "design": "block.sc",
+  "params": {
+    "length": 40,
+    "knuckles": 7,
+    "diameter": 10,
+    "pin_diameter": 4,
+    "clearance": 0.45
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "clearance": 0.45,
+        "clearance_from": "typed",
+        "knuckles": 7,
+        "measured_gap": 0.45,
+        "note": null
+      }
+    },
+    "model": {
+      "body_count": 3
+    }
+  }
+}
