@@ -49,7 +49,7 @@ pub fn request(params: &Value) -> Result<Request, PlanError> {
     Ok(Request { bodies, size })
 }
 
-fn vec3(v: Option<&Value>) -> Option<[f64; 3]> {
+pub fn vec3(v: Option<&Value>) -> Option<[f64; 3]> {
     let a = v?.as_array()?;
     if a.len() != 3 {
         return None;
@@ -109,6 +109,27 @@ pub fn bottom_faces(
         .collect()
 }
 
+/// The two faces of an edge name from `model.edges` (`<face A>|<face B>`). Face names hold `|`
+/// themselves (`F2:blend(F1:+x|F1:-z)`, `…#[F1:-y,F1:-z]`), so only a `|` outside brackets
+/// separates them.
+pub fn edge_faces(name: &str) -> Vec<&str> {
+    let mut out = Vec::new();
+    let (mut depth, mut start) = (0i32, 0);
+    for (i, ch) in name.char_indices() {
+        match ch {
+            '(' | '[' => depth += 1,
+            ')' | ']' => depth -= 1,
+            '|' if depth == 0 => {
+                out.push(&name[start..i]);
+                start = i + 1;
+            }
+            _ => {}
+        }
+    }
+    out.push(&name[start..]);
+    out
+}
+
 /// A point on each edge that bounds a bottom face, from a `model.edges` reply.
 pub fn bottom_edges(edges: &Value, bottom: &[String]) -> Vec<[f64; 3]> {
     edges
@@ -120,7 +141,7 @@ pub fn bottom_edges(edges: &Value, bottom: &[String]) -> Vec<[f64; 3]> {
         .filter(|e| {
             e.get("name")
                 .and_then(Value::as_str)
-                .is_some_and(|n| n.split('|').any(|f| bottom.iter().any(|b| b == f)))
+                .is_some_and(|n| edge_faces(n).iter().any(|f| bottom.iter().any(|b| b == f)))
         })
         .filter_map(|e| vec3(e.get("mid")))
         .collect()
@@ -205,6 +226,24 @@ mod tests {
             bottom_edges(&edges, &["F1:-z".to_string()]),
             vec![[0.0, 10.0, 0.0], [12.55, 8.27, 0.0]]
         );
+    }
+
+    #[test]
+    fn edge_names_with_rounds() {
+        assert_eq!(edge_faces("F1:+x|F1:-z"), vec!["F1:+x", "F1:-z"]);
+        assert_eq!(
+            edge_faces("F1:+x|F2:blend(F1:+x|F1:-z)"),
+            vec!["F1:+x", "F2:blend(F1:+x|F1:-z)"]
+        );
+        assert_eq!(
+            edge_faces("F2:blend(F1:-y|F1:-z)#[F1:-y,F1:-z]|F1:-y"),
+            vec!["F2:blend(F1:-y|F1:-z)#[F1:-y,F1:-z]", "F1:-y"]
+        );
+        // a round's name holding the bottom face does not make its edges bottom edges
+        let edges = json!({"edges": [
+            {"name": "F1:+x|F2:blend(F1:+x|F1:-z)", "mid": [20, 10, 2]}
+        ]});
+        assert!(bottom_edges(&edges, &["F1:-z".to_string()]).is_empty());
     }
 
     #[test]

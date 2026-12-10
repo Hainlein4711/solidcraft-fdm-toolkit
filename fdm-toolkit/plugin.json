@@ -1,7 +1,7 @@
 {
   "id": "fdm-toolkit",
   "name": "FDM Toolkit",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "description": "Design helpers for FDM 3D printing: heat-set insert holes, print orientation, a Preflight panel for build volume, overhang and filament, tolerance calibration and splitting parts too big for the printer.",
   "capabilities": [
     "commands@0.2",
@@ -26,7 +26,8 @@
       "inspect.classify_points",
       "solid.split_body",
       "solid.chamfer",
-      "model.edges"
+      "model.edges",
+      "face.delete"
     ],
     "entries": [
       {
@@ -724,6 +725,40 @@
             "kind": "ribbon",
             "name": "Model",
             "label": "Elephant foot chamfer"
+          }
+        ]
+      },
+      {
+        "name": "printable-edges",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "title": "Printable edges",
+          "x-solidcraft-field-order": "declared",
+          "required": [
+            "bodies"
+          ],
+          "properties": {
+            "bodies": {
+              "type": "array",
+              "title": "Bodies",
+              "description": "Rounded edges that face down sag when printed. Each one becomes a 45° chamfer of the same size, which prints without support.",
+              "minItems": 1,
+              "maxItems": 16,
+              "x-solidcraft-selection": {
+                "version": 1,
+                "accept": [
+                  "body"
+                ]
+              }
+            }
+          }
+        },
+        "slots": [
+          {
+            "kind": "ribbon",
+            "name": "Model",
+            "label": "Printable edges"
           }
         ]
       }

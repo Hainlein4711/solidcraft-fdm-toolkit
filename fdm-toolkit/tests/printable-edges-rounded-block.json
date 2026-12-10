@@ -1,0 +1,33 @@
+{
+  "entry": "printable-edges",
+  "design": "rounded-block.sc",
+  "params": {
+    "bodies": [
+      {
+        "type": "body",
+        "name": "Rounded"
+      }
+    ]
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "bodies": [
+          {
+            "body": "Rounded",
+            "chamfered": 4,
+            "left": 0,
+            "notes": []
+          }
+        ]
+      }
+    },
+    "model": {
+      "body_count": 1,
+      "total": {
+        "volume_mm3": 3816.3303728102583
+      }
+    },
+    "tolerance": 0.0001
+  }
+}

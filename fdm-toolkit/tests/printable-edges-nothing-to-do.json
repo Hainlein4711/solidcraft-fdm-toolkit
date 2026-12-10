@@ -1,0 +1,28 @@
+{
+  "entry": "printable-edges",
+  "design": "block.sc",
+  "params": {
+    "bodies": [
+      {
+        "type": "body",
+        "name": "Block"
+      }
+    ]
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "bodies": [
+          {
+            "body": "Block",
+            "chamfered": 0,
+            "left": 0,
+            "notes": [
+              "no rounded edge overhangs"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

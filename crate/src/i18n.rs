@@ -280,6 +280,28 @@ const DE: &[(&str, &str)] = &[
         "{0}: {1} bottom edge(s) chamfered by {2} mm",
         "{0}: {1} untere Kante(n) um {2} mm angefast",
     ),
+    // printable edges
+    ("no rounded edge overhangs", "keine Rundung hängt über"),
+    (
+        "{0} round(s) were left: they form a chain with other rounds. Change the fillet in the timeline.",
+        "{0} Rundung(en) bleiben: Sie hängen mit anderen Rundungen zusammen. Verrundung in der Zeitleiste ändern.",
+    ),
+    (
+        "{0} other rounded face(s) overhang and were left as they are",
+        "{0} andere gerundete Fläche(n) hängen über und bleiben, wie sie sind",
+    ),
+    (
+        "{0} inside round(s) overhang and were left as they are",
+        "{0} Innenrundung(en) hängen über und bleiben, wie sie sind",
+    ),
+    (
+        "{0} round(s) would still overhang as a 45° chamfer and were left",
+        "{0} Rundung(en) hingen auch als 45°-Fase noch über und bleiben",
+    ),
+    (
+        "{0}: {1} downward round(s) turned into 45° chamfers",
+        "{0}: {1} nach unten zeigende Rundung(en) in 45°-Fasen umgewandelt",
+    ),
     // language
     ("Plugin language: English", "Plugin-Sprache: Deutsch"),
     ("must be `en` or `de`", "muss `en` oder `de` sein"),

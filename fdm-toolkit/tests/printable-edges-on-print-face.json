@@ -1,0 +1,27 @@
+{
+  "entry": "printable-edges",
+  "design": "rounded-side.sc",
+  "params": {
+    "bodies": [
+      {
+        "type": "body",
+        "name": "Rounded"
+      }
+    ]
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "bodies": [
+          {
+            "body": "Rounded",
+            "chamfered": 1
+          }
+        ]
+      }
+    },
+    "model": {
+      "body_count": 1
+    }
+  }
+}

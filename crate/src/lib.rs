@@ -22,6 +22,7 @@ mod heat_set;
 mod i18n;
 mod orient;
 mod preflight;
+mod rounds;
 mod split;
 mod tolerance;
 
@@ -43,6 +44,7 @@ mod component {
     use crate::i18n::{self, Lang, t, tf};
     use crate::orient;
     use crate::preflight::{self, Profile};
+    use crate::rounds;
     use crate::split;
     use crate::tolerance;
 
@@ -82,6 +84,7 @@ mod component {
                 "printer-profile" => printer_profile(&params),
                 "language" => language(&params),
                 "elephant-foot" => elephant_foot(&params),
+                "printable-edges" => printable_edges(&params),
                 "tolerance-test" => tolerance_test(&params),
                 "split-for-printer" => split_for_printer(&params),
                 "tolerance-save" => {
@@ -319,13 +322,65 @@ mod component {
                 let all = bottom::chamfer_call(body, &edges, request.size);
                 commands::run("solid.chamfer", &all.to_string())?;
             }
-            log::log(Level::Info, &bottom::summary(body, request.size, edges.len()));
+            log::log(
+                Level::Info,
+                &bottom::summary(body, request.size, edges.len()),
+            );
             replies.push(bottom::body_reply(
                 body,
                 request.size,
                 edges.len(),
                 bottom.len(),
             ));
+        }
+        Ok(json!({ "bodies": replies }).to_string())
+    }
+
+    fn printable_edges(params: &Value) -> Result<String, PluginError> {
+        let bodies = split::bodies(params).map_err(from_plan)?;
+        let boxes = split::bboxes(&parse(&commands::run("inspect.measure", "{}")?)?);
+        let print_faces = parse(&commands::run("body.print_faces", "{}")?)?;
+        let mut replies = Vec::with_capacity(bodies.len());
+        for body in &bodies {
+            if !boxes.iter().any(|(n, _)| n == body) {
+                return Err(invalid("bodies", tf("no body named `{0}`", &[body])));
+            }
+            let faces = parse(&commands::run(
+                "model.faces",
+                &json!({ "body": body }).to_string(),
+            )?)?;
+            let up = preflight::print_face(&print_faces, body)
+                .and_then(|f| preflight::up_from_faces(&faces, &f))
+                .unwrap_or([0.0, 0.0, 1.0]);
+            let report = parse(&commands::run(
+                "inspect.overhang.report",
+                &json!({ "body": body, "direction": up, "angle": rounds::LIMIT_DEG }).to_string(),
+            )?)?;
+            let plan = if rounds::overhanging(&report).is_empty() {
+                rounds::Plan::default()
+            } else {
+                let edges = parse(&commands::run(
+                    "model.edges",
+                    &json!({ "body": body }).to_string(),
+                )?)?;
+                rounds::plan(&faces, &edges, &report, up)
+            };
+            // A refused command discards the whole run, so each step is one call: the plan has
+            // already left out the rounds the host would not delete.
+            if !plan.convert.is_empty() {
+                let points: Vec<[f64; 3]> = plan.convert.iter().map(|c| c.face_point).collect();
+                commands::run(
+                    "face.delete",
+                    &rounds::delete_call(body, &points).to_string(),
+                )?;
+                let all: Vec<&rounds::Conversion> = plan.convert.iter().collect();
+                for (width, points) in rounds::by_width(&all) {
+                    let call = rounds::chamfer_call(body, &points, width);
+                    commands::run("solid.chamfer", &call.to_string())?;
+                }
+            }
+            log::log(Level::Info, &rounds::summary(body, plan.convert.len()));
+            replies.push(rounds::body_reply(body, &plan));
         }
         Ok(json!({ "bodies": replies }).to_string())
     }

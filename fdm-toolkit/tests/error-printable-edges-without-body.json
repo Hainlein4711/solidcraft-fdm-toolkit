@@ -1,0 +1,8 @@
+{
+  "entry": "printable-edges",
+  "design": "block.sc",
+  "params": {},
+  "expect": {
+    "error": "invalid_input"
+  }
+}
