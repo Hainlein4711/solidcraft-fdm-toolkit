@@ -1,0 +1,49 @@
+{
+  "entry": "preflight-gaps",
+  "design": "gaps.sc",
+  "params": {},
+  "expect": {
+    "reply": {
+      "result": {
+        "bodies": [
+          {
+            "body": "A",
+            "status": "OK",
+            "gap": {
+              "body": "B",
+              "distance_mm": 0.2,
+              "overlap": false
+            }
+          },
+          {
+            "body": "B",
+            "status": "OK",
+            "gap": {
+              "body": "A",
+              "distance_mm": 0.2,
+              "overlap": false
+            }
+          },
+          {
+            "body": "C",
+            "status": "Overlaps another body",
+            "gap": {
+              "body": "D",
+              "distance_mm": 0.0,
+              "overlap": true
+            }
+          },
+          {
+            "body": "D",
+            "status": "Overlaps another body",
+            "gap": {
+              "body": "C",
+              "distance_mm": 0.0,
+              "overlap": true
+            }
+          }
+        ]
+      }
+    }
+  }
+}

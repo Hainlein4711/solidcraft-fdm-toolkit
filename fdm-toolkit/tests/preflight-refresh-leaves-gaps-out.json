@@ -1,0 +1,30 @@
+{
+  "entry": "preflight-refresh",
+  "design": "gaps.sc",
+  "params": {},
+  "expect": {
+    "reply": {
+      "result": {
+        "bodies": [
+          {
+            "body": "A",
+            "status": "OK",
+            "gap": null
+          },
+          {
+            "body": "B",
+            "gap": null
+          },
+          {
+            "body": "C",
+            "gap": null
+          },
+          {
+            "body": "D",
+            "gap": null
+          }
+        ]
+      }
+    }
+  }
+}

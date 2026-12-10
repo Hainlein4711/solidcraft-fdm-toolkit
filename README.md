@@ -68,11 +68,14 @@ The reply lists the best face and up to four alternatives with overhang area, co
 
 | Column | Meaning |
 |---|---|
-| Status | OK, Needs supports, Too big or Not closed |
+| Status | OK, Needs supports, Too big, Not closed, or after **Check gaps**: Overlaps another body, Touches another body, Gap below clearance |
 | Orientation | the body's print face, or as modelled (+Z) |
 | Size, Build volume | bounding box against the printer's build volume; with a print face other than the bottom only the height is checked |
 | Overhang | overhanging area along the build direction, from SolidCraft's exact overhang check (45°) |
+| Nearest body | after **Check gaps**: the nearest other body and the gap to it, or the body it overlaps |
 | Volume, Filament g, Filament m, Cost | from the body's volume, the filament diameter and density, the material share and the price per kg |
+
+**Check gaps** measures the exact gap from each body to its nearest other body (SolidCraft's clearance check). Bodies that overlap or touch print as one piece. A gap smaller than the clearance saved with the tolerance calibration may fuse, which matters for print-in-place parts and for parts placed side by side; without a saved clearance only overlapping and touching bodies are flagged. The panel's **Clearance** line shows which value is used. Check gaps is a separate button because SolidCraft lets only editing entries call its clearance check; it changes nothing in the design.
 
 When the design changes, the panel's **Checked** line says so; **Refresh** measures again. Measuring on every change is not done because a listener only gets a small budget, which complex designs exceed.
 
