@@ -21,6 +21,7 @@ mod bottom;
 mod heat_set;
 mod hinge;
 mod i18n;
+mod label;
 mod orient;
 mod preflight;
 mod rounds;
@@ -44,6 +45,7 @@ mod component {
     use crate::heat_set::{self, PlanError};
     use crate::hinge;
     use crate::i18n::{self, Lang, t, tf};
+    use crate::label;
     use crate::orient;
     use crate::preflight::{self, Profile};
     use crate::rounds;
@@ -91,6 +93,7 @@ mod component {
                 "elephant-foot" => elephant_foot(&params),
                 "printable-edges" => printable_edges(&params),
                 "pip-hinge" => pip_hinge(&params),
+                "part-label" => part_label(&params),
                 "tolerance-test" => tolerance_test(&params),
                 "split-for-printer" => split_for_printer(&params),
                 "tolerance-save" => {
@@ -344,6 +347,35 @@ mod component {
             ));
         }
         Ok(json!({ "bodies": replies }).to_string())
+    }
+
+    fn part_label(params: &Value) -> Result<String, PluginError> {
+        let l = label::request(params).map_err(from_plan)?;
+        let faces = parse(&commands::run(
+            "model.faces",
+            &json!({ "body": l.body }).to_string(),
+        )?)?;
+        let (x, y) = label::face_normal(&faces, l.index)
+            .and_then(label::frame)
+            .ok_or_else(|| invalid("face", t("pick a flat face")))?;
+        let text = if l.text.is_empty() {
+            l.body.clone()
+        } else {
+            l.text.clone()
+        };
+        let sketch = parse(&commands::run(
+            "sketch.create",
+            &label::sketch_call(&l, x, y).to_string(),
+        )?)?;
+        let id = sketch.get("sketch").cloned().unwrap_or(Value::Null);
+        commands::run(
+            "sketch.text",
+            &label::text_call(&text, l.height).to_string(),
+        )?;
+        let finished = parse(&commands::run("sketch.finish", "{}")?)?;
+        commands::run("solid.emboss", &label::emboss_call(&l, &id).to_string())?;
+        let profiles = finished.get("profiles").and_then(Value::as_u64);
+        Ok(label::reply(&l, &text, profiles).to_string())
     }
 
     fn pip_hinge(params: &Value) -> Result<String, PluginError> {

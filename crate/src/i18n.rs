@@ -360,6 +360,17 @@ const DE: &[(&str, &str)] = &[
         "Print-in-place hinge with {0} mm clearance",
         "Print-in-place-Scharnier mit {0} mm Spiel",
     ),
+    // part label
+    (
+        "pick one point on a flat face",
+        "einen Punkt auf einer ebenen Fläche wählen",
+    ),
+    ("pick a flat face", "eine ebene Fläche wählen"),
+    ("one line only", "nur eine Zeile"),
+    (
+        "must be `sunk` or `raised`",
+        "muss `sunk` oder `raised` sein",
+    ),
     // language
     ("Plugin language: English", "Plugin-Sprache: Deutsch"),
     ("must be `en` or `de`", "muss `en` oder `de` sein"),

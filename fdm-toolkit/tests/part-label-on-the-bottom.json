@@ -1,0 +1,32 @@
+{
+  "entry": "part-label",
+  "design": "block.sc",
+  "params": {
+    "face": [
+      {
+        "type": "face",
+        "body": "Block",
+        "index": 5,
+        "point": [
+          10,
+          10,
+          0
+        ]
+      }
+    ],
+    "text": "A1"
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "body": "Block",
+        "text": "A1",
+        "relief": "sunk",
+        "profiles": 3
+      }
+    },
+    "model": {
+      "body_count": 1
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "entry": "part-label",
+  "design": "block.sc",
+  "params": {
+    "face": [
+      {
+        "type": "face",
+        "body": "Block",
+        "index": 0,
+        "point": [
+          10,
+          10,
+          10
+        ]
+      }
+    ],
+    "text": "A\nB"
+  },
+  "expect": {
+    "error": "invalid_input"
+  }
+}
