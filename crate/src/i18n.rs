@@ -473,6 +473,23 @@ const DE: &[(&str, &str)] = &[
         "The arm stands upright when printed and bends across its layers, where it breaks easily. Print the part so the arm lies flat.",
         "Der Arm steht beim Druck aufrecht und biegt sich quer zu den Schichten, dort bricht er leicht. Das Teil so drucken, dass der Arm flach liegt.",
     ),
+    // flexures
+    (
+        "must be `serpentine` or `parallel`",
+        "muss `serpentine` oder `parallel` sein",
+    ),
+    (
+        "must be more than twice the blade thickness",
+        "muss mehr als die doppelte Blattdicke sein",
+    ),
+    (
+        "Print flat as laid out, so the blades bend within their layers. Stiffness and travel are estimates for the modulus given; check them on a print.",
+        "Flach drucken wie angelegt, damit sich die Blätter innerhalb ihrer Schichten biegen. Steifigkeit und Federweg sind Schätzwerte für den angegebenen Modul; am Druck prüfen.",
+    ),
+    (
+        "Blades thinner than two lines may print with gaps; set the blade to a whole number of your slicer's lines.",
+        "Blätter dünner als zwei Linien können mit Lücken drucken; die Blattdicke auf ganze Linien des Slicers setzen.",
+    ),
     // language
     ("Plugin language: English", "Plugin-Sprache: Deutsch"),
     ("must be `en` or `de`", "muss `en` oder `de` sein"),

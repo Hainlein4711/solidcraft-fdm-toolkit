@@ -1,0 +1,28 @@
+{
+  "entry": "flexure",
+  "design": "block.sc",
+  "params": {
+    "kind": "parallel"
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "body": "Flexure guide",
+        "kind": "parallel",
+        "stiffness_n_per_mm": 2.096,
+        "travel_mm": 2.96,
+        "force_n": 6.21,
+        "notes": [
+          "Print flat as laid out, so the blades bend within their layers. Stiffness and travel are estimates for the modulus given; check them on a print."
+        ]
+      }
+    },
+    "model": {
+      "body_count": 2,
+      "total": {
+        "volume_mm3": 5380.0
+      }
+    },
+    "tolerance": 0.0001
+  }
+}

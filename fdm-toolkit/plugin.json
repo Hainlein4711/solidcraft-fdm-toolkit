@@ -1,7 +1,7 @@
 {
   "id": "fdm-toolkit",
   "name": "FDM Toolkit",
-  "version": "0.17.0",
+  "version": "0.18.0",
   "description": "Design helpers for FDM 3D printing: heat-set insert holes, print orientation, a Preflight panel for build volume, overhang and filament, tolerance calibration and splitting parts too big for the printer.",
   "capabilities": [
     "commands@0.2",
@@ -1197,6 +1197,120 @@
             "kind": "ribbon",
             "name": "Model",
             "label": "Snap-fit pair"
+          }
+        ]
+      },
+      {
+        "name": "flexure",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "title": "Flexure",
+          "x-solidcraft-field-order": "declared",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "title": "Kind",
+              "default": "serpentine",
+              "oneOf": [
+                {
+                  "const": "serpentine",
+                  "title": "Meander spring"
+                },
+                {
+                  "const": "parallel",
+                  "title": "Parallel-blade guide"
+                }
+              ],
+              "description": "Meander spring: pull the two pads apart along X. Guide: the moving pad slides along X and stays parallel, without play."
+            },
+            "blade_length": {
+              "type": "number",
+              "title": "Blade length",
+              "default": 20,
+              "minimum": 5,
+              "maximum": 200,
+              "unit": "mm",
+              "description": "Longer blades are softer and travel further."
+            },
+            "blade": {
+              "type": "number",
+              "title": "Blade thickness",
+              "default": 0.9,
+              "minimum": 0.3,
+              "maximum": 5,
+              "unit": "mm",
+              "description": "Best a whole number of your slicer's lines (2 × 0.45 mm)."
+            },
+            "gap": {
+              "type": "number",
+              "title": "Gap",
+              "default": 2,
+              "minimum": 0.5,
+              "maximum": 20,
+              "unit": "mm",
+              "description": "Meander spring: space between blades."
+            },
+            "folds": {
+              "type": "integer",
+              "title": "Blades",
+              "default": 6,
+              "minimum": 1,
+              "maximum": 30,
+              "description": "Meander spring: number of blades. More blades: softer, more travel."
+            },
+            "pad": {
+              "type": "number",
+              "title": "Pad size",
+              "default": 6,
+              "minimum": 2,
+              "maximum": 50,
+              "unit": "mm",
+              "description": "The pads at the ends, for screws or glue."
+            },
+            "height": {
+              "type": "number",
+              "title": "Height",
+              "default": 5,
+              "minimum": 1,
+              "maximum": 50,
+              "unit": "mm",
+              "description": "Printed height (Z). Stiffness grows with it."
+            },
+            "width": {
+              "type": "number",
+              "title": "Guide width",
+              "default": 20,
+              "minimum": 5,
+              "maximum": 200,
+              "unit": "mm",
+              "description": "Parallel guide: distance across the two blades."
+            },
+            "modulus": {
+              "type": "number",
+              "title": "Modulus",
+              "default": 2300,
+              "minimum": 100,
+              "maximum": 100000,
+              "unit": "MPa",
+              "description": "Young's modulus of the printed material, for the estimate. About 2300 MPa is a rough value for PLA; check your filament's data sheet."
+            },
+            "max_strain": {
+              "type": "number",
+              "title": "Allowed strain",
+              "default": 2,
+              "minimum": 0.5,
+              "maximum": 10,
+              "unit": "%",
+              "description": "For the travel estimate. 2 % is a cautious value for PLA."
+            }
+          }
+        },
+        "slots": [
+          {
+            "kind": "ribbon",
+            "name": "Model",
+            "label": "Flexure"
           }
         ]
       },
