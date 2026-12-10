@@ -444,6 +444,35 @@ const DE: &[(&str, &str)] = &[
         "Webs one line wide are fragile; two lines are stronger.",
         "Stege aus einer Linie sind empfindlich; zwei Linien halten mehr.",
     ),
+    // snap-fit pair
+    (
+        "pick a face of the other part: arm and window belong to two bodies",
+        "eine Fläche des anderen Teils wählen: Arm und Fenster gehören zu zwei Körpern",
+    ),
+    (
+        "must be shorter than the arm",
+        "muss kürzer als der Arm sein",
+    ),
+    (
+        "pick a face along the X, Y or Z axis: the window is cut as a box",
+        "eine Fläche entlang der X-, Y- oder Z-Achse wählen: Das Fenster wird als Quader geschnitten",
+    ),
+    (
+        "pick a wall at right angles to the arm's face, facing the arm",
+        "eine Wand im rechten Winkel zur Fläche des Arms wählen, die zum Arm zeigt",
+    ),
+    (
+        "the catch would not reach into this wall: pick the wall's face that the arm runs along",
+        "der Haken würde diese Wand nicht erreichen: die Wandfläche wählen, an der der Arm entlangläuft",
+    ),
+    (
+        "Strain {0} % is above the {1} % allowed: the arm may break. Make it at least {2} mm long, or thinner, or the catch shallower.",
+        "Dehnung {0} % liegt über den erlaubten {1} %: Der Arm kann brechen. Mindestens {2} mm lang machen, dünner oder den Haken flacher.",
+    ),
+    (
+        "The arm stands upright when printed and bends across its layers, where it breaks easily. Print the part so the arm lies flat.",
+        "Der Arm steht beim Druck aufrecht und biegt sich quer zu den Schichten, dort bricht er leicht. Das Teil so drucken, dass der Arm flach liegt.",
+    ),
     // language
     ("Plugin language: English", "Plugin-Sprache: Deutsch"),
     ("must be `en` or `de`", "muss `en` oder `de` sein"),

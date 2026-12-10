@@ -1,0 +1,33 @@
+{
+  "entry": "snap-fit",
+  "design": "snap-box.sc",
+  "params": {
+    "arm_face": [
+      {
+        "type": "face",
+        "body": "Lid",
+        "index": 5,
+        "point": [
+          30,
+          15,
+          20
+        ]
+      }
+    ],
+    "wall_face": [
+      {
+        "type": "face",
+        "body": "Tray",
+        "index": 10,
+        "point": [
+          20,
+          15,
+          2
+        ]
+      }
+    ]
+  },
+  "expect": {
+    "error": "invalid_input"
+  }
+}

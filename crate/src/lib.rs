@@ -18,6 +18,7 @@
 //!   job with progress).
 //! - `lightweight-pattern`: a grid of cells cut into a flat face to save material, laid out for
 //!   FDM (see `pattern`).
+//! - `snap-fit`: a snap arm on one part and the matching window in the other (see `snap`).
 
 mod arrange;
 mod bottom;
@@ -31,6 +32,7 @@ mod orient;
 mod pattern;
 mod preflight;
 mod rounds;
+mod snap;
 mod split;
 mod tolerance;
 
@@ -59,6 +61,7 @@ mod component {
     use crate::pattern;
     use crate::preflight::{self, Profile};
     use crate::rounds;
+    use crate::snap;
     use crate::split;
     use crate::tolerance;
 
@@ -108,6 +111,7 @@ mod component {
                 "knurl" => knurl_face(&params),
                 "arrange" => arrange_on_plate(&params),
                 "lightweight-pattern" => lightweight_pattern(&params),
+                "snap-fit" => snap_fit(&params),
                 "tolerance-test" => tolerance_test(&params),
                 "split-for-printer" => split_for_printer(&params),
                 "tolerance-save" => {
@@ -150,6 +154,10 @@ mod component {
                 "apply-clearance" => {
                     Ok(tolerance::apply_patches(&stored_tolerances()?).to_string())
                 }
+                "snap-fit" => Ok(hinge::patches(
+                    tolerance::active_clearance(&stored_tolerances()?),
+                )
+                .to_string()),
                 "pip-hinge" => Ok(hinge::patches(tolerance::active_clearance(
                     &stored_tolerances()?
                 ))
@@ -482,6 +490,38 @@ mod component {
         let after = pattern::volume(&parse(&commands::run("inspect.measure", "{}")?)?, &r.body);
         let density = profile()?.density;
         Ok(pattern::reply(&r, lie, depth, before, after, density).to_string())
+    }
+
+    fn snap_fit(params: &Value) -> Result<String, PluginError> {
+        let r = snap::request(params).map_err(from_plan)?;
+        let normal = |pick: &snap::Pick, key: &str| -> Result<([f64; 3], Value), PluginError> {
+            let faces = parse(&commands::run(
+                "model.faces",
+                &json!({ "body": pick.body }).to_string(),
+            )?)?;
+            let n = label::face_normal(&faces, pick.index)
+                .ok_or_else(|| invalid(key, t("pick a flat face")))?;
+            Ok((n, faces))
+        };
+        let (n_arm, arm_faces) = normal(&r.arm, "arm_face")?;
+        let (n_wall, _) = normal(&r.wall, "wall_face")?;
+        let (c, source) = snap::clearance(&r, tolerance::active_clearance(&stored_tolerances()?));
+        let plan = snap::plan(&r, n_arm, n_wall, c).map_err(from_plan)?;
+        let classes = parse(&commands::run(
+            "inspect.classify_points",
+            &snap::probe(&r, &plan).to_string(),
+        )?)?;
+        let depth = snap::window_depth(&r, &plan, &classes).map_err(from_plan)?;
+        let print_faces = parse(&commands::run("body.print_faces", "{}")?)?;
+        let up = preflight::print_face(&print_faces, &r.arm.body)
+            .and_then(|f| preflight::up_from_faces(&arm_faces, &f))
+            .unwrap_or([0.0, 0.0, 1.0]);
+        commands::run("plastic.snap_fit", &snap::arm_call(&r, &plan).to_string())?;
+        commands::run(
+            "solid.box",
+            &snap::window_call(&r, &plan, depth).to_string(),
+        )?;
+        Ok(snap::reply(&r, &plan, source, depth, up).to_string())
     }
 
     fn part_label(params: &Value) -> Result<String, PluginError> {
