@@ -1,8 +1,8 @@
 {
   "id": "fdm-toolkit",
   "name": "FDM Toolkit",
-  "version": "0.5.0",
-  "description": "Design helpers for FDM 3D printing: heat-set insert holes with saved sizes, print orientation with the least overhang, a Preflight panel for build volume, overhang and filament, and tolerance calibration.",
+  "version": "0.6.0",
+  "description": "Design helpers for FDM 3D printing: heat-set insert holes, print orientation, a Preflight panel for build volume, overhang and filament, tolerance calibration and splitting parts too big for the printer.",
   "capabilities": [
     "commands@0.2",
     "user-storage@0.1",
@@ -22,7 +22,9 @@
       "body.print_faces",
       "solid.box",
       "solid.cylinder",
-      "solid.offset_face"
+      "solid.offset_face",
+      "inspect.classify_points",
+      "solid.split_body"
     ],
     "entries": [
       {
@@ -543,6 +545,105 @@
             "kind": "ribbon",
             "name": "Model",
             "label": "Apply clearance"
+          }
+        ]
+      },
+      {
+        "name": "split-for-printer",
+        "effect": "edit",
+        "job": true,
+        "input_schema": {
+          "type": "object",
+          "title": "Split for printer",
+          "x-solidcraft-field-order": "declared",
+          "required": [
+            "bodies"
+          ],
+          "properties": {
+            "bodies": {
+              "type": "array",
+              "title": "Bodies",
+              "description": "Bodies too big for the build volume of your printer profile. Each is cut into equal pieces that fit.",
+              "minItems": 1,
+              "maxItems": 16,
+              "x-solidcraft-selection": {
+                "version": 1,
+                "accept": [
+                  "body"
+                ]
+              }
+            },
+            "margin": {
+              "type": "number",
+              "title": "Margin",
+              "default": 5,
+              "minimum": 0,
+              "maximum": 50,
+              "unit": "mm",
+              "description": "Space kept free on each side of the build plate."
+            },
+            "split_height": {
+              "type": "boolean",
+              "title": "Split the height too",
+              "default": true,
+              "description": "Cut bodies taller than the build height. Off: only the footprint is split."
+            },
+            "dowels": {
+              "type": "string",
+              "title": "Dowels",
+              "default": "filament",
+              "description": "Holes across each cut so the pieces line up when glued.",
+              "oneOf": [
+                {
+                  "const": "filament",
+                  "title": "Filament pieces"
+                },
+                {
+                  "const": "pins",
+                  "title": "Printed pins"
+                },
+                {
+                  "const": "none",
+                  "title": "No dowels"
+                }
+              ]
+            },
+            "pin_diameter": {
+              "type": "number",
+              "title": "Pin diameter",
+              "default": 5,
+              "minimum": 1,
+              "maximum": 20,
+              "unit": "mm",
+              "description": "For printed pins. The hole adds your saved clearance (or 0.3 mm).",
+              "x-solidcraft-visible-when": {
+                "field": "dowels",
+                "eq": "pins"
+              }
+            },
+            "dowel_depth": {
+              "type": "number",
+              "title": "Hole depth",
+              "default": 8,
+              "minimum": 2,
+              "maximum": 50,
+              "unit": "mm",
+              "description": "Depth of each half of a dowel hole. Shortened for short pieces.",
+              "x-solidcraft-visible-when": {
+                "field": "dowels",
+                "in": [
+                  "filament",
+                  "pins"
+                ]
+              }
+            }
+          }
+        },
+        "slots": [
+          {
+            "kind": "ribbon",
+            "name": "Model",
+            "label": "Split for printer"
           }
         ]
       }

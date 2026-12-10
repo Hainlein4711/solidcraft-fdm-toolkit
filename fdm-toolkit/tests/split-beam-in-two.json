@@ -1,0 +1,20 @@
+{
+  "entry": "split-for-printer",
+  "design": "beam.sc",
+  "params": {"bodies": [{"type": "body", "name": "Beam"}]},
+  "expect": {
+    "reply": {
+      "result": {
+        "bodies": [
+          {
+            "body": "Beam", "pieces": 2, "dowels": 2, "turned": false,
+            "planes": {"x": [150.0], "y": [], "z": []},
+            "hole": {"diameter": 2.05, "depth": 8.0}
+          }
+        ]
+      }
+    },
+    "model": {"body_count": 2, "total": {"volume_mm3": 299894.3796549863}},
+    "tolerance": 0.0001
+  }
+}

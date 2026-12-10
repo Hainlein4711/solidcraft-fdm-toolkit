@@ -1,0 +1,6 @@
+{
+  "entry": "split-for-printer",
+  "design": "beam.sc",
+  "params": {"bodies": []},
+  "expect": {"error": "invalid_input"}
+}
