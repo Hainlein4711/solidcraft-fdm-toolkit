@@ -11,19 +11,13 @@
 //! - `printer-profile`: the printer and filament the Preflight panel checks against.
 //! - `tolerance-test`, `tolerance-save`, `apply-clearance`: a printable clearance test piece,
 //!   the measured clearance per printer and material, and applying it to mating faces.
-<<<<<<< HEAD
 //! - `split-for-printer`: cuts bodies too big for the printer into pieces with dowel holes (a long
 //!   job with progress).
-=======
->>>>>>> origin/main
 
 mod heat_set;
 mod orient;
 mod preflight;
-<<<<<<< HEAD
 mod split;
-=======
->>>>>>> origin/main
 mod tolerance;
 
 #[cfg(target_arch = "wasm32")]
@@ -42,10 +36,7 @@ mod component {
     use crate::heat_set::{self, PlanError};
     use crate::orient;
     use crate::preflight::{self, Profile};
-<<<<<<< HEAD
     use crate::split;
-=======
->>>>>>> origin/main
     use crate::tolerance;
 
     /// Key of the user's own dimensions in user storage.
@@ -80,10 +71,7 @@ mod component {
                 }
                 "printer-profile" => printer_profile(&params),
                 "tolerance-test" => tolerance_test(&params),
-<<<<<<< HEAD
                 "split-for-printer" => split_for_printer(&params),
-=======
->>>>>>> origin/main
                 "tolerance-save" => {
                     let (save, reply) =
                         tolerance::save(&params, &stored_tolerances()?).map_err(from_plan)?;
@@ -253,7 +241,6 @@ mod component {
         Ok(tolerance::coupon_reply(&c, &plate, &pin).to_string())
     }
 
-<<<<<<< HEAD
     fn split_for_printer(params: &Value) -> Result<String, PluginError> {
         let request = split::request(params).map_err(from_plan)?;
         let p = profile()?;
@@ -353,8 +340,6 @@ mod component {
         Ok(json!({ "bodies": replies }).to_string())
     }
 
-=======
->>>>>>> origin/main
     fn stored_profile() -> Result<Value, PluginError> {
         Ok(user_storage::get(PRINTER_KEY)?
             .and_then(|text| serde_json::from_str(&text).ok())

@@ -92,7 +92,6 @@ Clearance here is the difference in diameter between hole and pin. A fit that sl
 
 ![Tolerance test piece](images/tolerance-test.png)
 
-<<<<<<< HEAD
 ### Split for printer (`fdm-toolkit.split-for-printer`)
 
 Cuts bodies that are too big for your printer into equal pieces that fit the build volume of the printer profile (see Preflight). Pieces are meant to be printed as modelled, +Z up. The footprint keeps a margin (default 5 mm) on each side of the build plate, and the pieces may be turned 90° on the plate when that needs fewer cuts; the reply says so. "Split the height too" also cuts bodies taller than the build height.
@@ -101,8 +100,6 @@ Each cut gets dowel holes so the pieces line up when glued: holes for pieces of 
 
 The pieces are ordinary bodies after a Split Body feature in the timeline; undo takes the whole split back.
 
-=======
->>>>>>> origin/main
 ## Build
 
 Requirements: Rust (the version is in `crate/rust-toolchain.toml`, with the `wasm32-unknown-unknown` target), `wasm-tools` (`cargo install wasm-tools`) and `solidcraft-cli`.

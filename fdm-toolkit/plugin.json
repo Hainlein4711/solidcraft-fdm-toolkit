@@ -1,13 +1,8 @@
 {
   "id": "fdm-toolkit",
   "name": "FDM Toolkit",
-<<<<<<< HEAD
   "version": "0.6.0",
   "description": "Design helpers for FDM 3D printing: heat-set insert holes, print orientation, a Preflight panel for build volume, overhang and filament, tolerance calibration and splitting parts too big for the printer.",
-=======
-  "version": "0.5.0",
-  "description": "Design helpers for FDM 3D printing: heat-set insert holes with saved sizes, print orientation with the least overhang, a Preflight panel for build volume, overhang and filament, and tolerance calibration.",
->>>>>>> origin/main
   "capabilities": [
     "commands@0.2",
     "user-storage@0.1",
@@ -27,13 +22,9 @@
       "body.print_faces",
       "solid.box",
       "solid.cylinder",
-<<<<<<< HEAD
       "solid.offset_face",
       "inspect.classify_points",
       "solid.split_body"
-=======
-      "solid.offset_face"
->>>>>>> origin/main
     ],
     "entries": [
       {
@@ -556,7 +547,6 @@
             "label": "Apply clearance"
           }
         ]
-<<<<<<< HEAD
       },
       {
         "name": "split-for-printer",
@@ -656,8 +646,6 @@
             "label": "Split for printer"
           }
         ]
-=======
->>>>>>> origin/main
       }
     ],
     "limits": {

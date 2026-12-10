@@ -187,15 +187,12 @@ pub fn active(stored: &Value) -> Option<String> {
         .then(|| name.to_string())
 }
 
-<<<<<<< HEAD
 /// The active profile's saved clearance.
 pub fn active_clearance(stored: &Value) -> Option<f64> {
     let name = active(stored)?;
     profiles(stored).get(&name).and_then(Value::as_f64)
 }
 
-=======
->>>>>>> origin/main
 fn name_param(params: &Value) -> Result<Option<String>, PlanError> {
     match params.get("profile") {
         None | Some(Value::Null) => Ok(None),
@@ -448,10 +445,7 @@ mod tests {
         )
         .expect("save");
         assert_eq!(active(&stored).as_deref(), Some("PLA Mk3"));
-<<<<<<< HEAD
         assert_eq!(active_clearance(&stored), Some(0.25));
-=======
->>>>>>> origin/main
         let (call, reply) =
             apply(&json!({"faces": [pick(1.0), pick(2.0)]}), &stored).expect("apply");
         assert_eq!(
