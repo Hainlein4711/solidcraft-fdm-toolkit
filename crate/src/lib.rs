@@ -11,10 +11,12 @@
 //! - `printer-profile`: the printer and filament the Preflight panel checks against.
 //! - `tolerance-test`, `tolerance-save`, `apply-clearance`: a printable clearance test piece,
 //!   the measured clearance per printer and material, and applying it to mating faces.
+//! - `language`: the language of the plugin's messages (English or German), see `i18n`.
 //! - `split-for-printer`: cuts bodies too big for the printer into pieces with dowel holes (a long
 //!   job with progress).
 
 mod heat_set;
+mod i18n;
 mod orient;
 mod preflight;
 mod split;
@@ -34,6 +36,7 @@ mod component {
     use serde_json::{Value, json};
 
     use crate::heat_set::{self, PlanError};
+    use crate::i18n::{self, Lang, t, tf};
     use crate::orient;
     use crate::preflight::{self, Profile};
     use crate::split;
@@ -45,12 +48,15 @@ mod component {
     const PRINTER_KEY: &str = "printer";
     /// Key of the saved clearances in user storage.
     const TOLERANCE_KEY: &str = "tolerances";
+    /// Key of the plugin's language in user storage.
+    const LANGUAGE_KEY: &str = "language";
     const PANEL: &str = "preflight";
 
     struct Plugin;
 
     impl Guest for Plugin {
         fn execute(entry: String, params: String) -> Result<String, PluginError> {
+            use_stored_language();
             let params: Value =
                 serde_json::from_str(&params).map_err(|e| invalid("params", e.to_string()))?;
             match entry.as_str() {
@@ -70,6 +76,7 @@ mod component {
                     Ok("{}".into())
                 }
                 "printer-profile" => printer_profile(&params),
+                "language" => language(&params),
                 "tolerance-test" => tolerance_test(&params),
                 "split-for-printer" => split_for_printer(&params),
                 "tolerance-save" => {
@@ -86,14 +93,18 @@ mod component {
                     }
                     Ok(reply.to_string())
                 }
-                _ => Err(invalid("entry", format!("unknown entry `{entry}`"))),
+                _ => Err(invalid("entry", tf("unknown entry `{0}`", &[&entry]))),
             }
         }
     }
 
     impl dialog_provider::Guest for Plugin {
         fn update_fields(entry: String, values: String) -> Result<String, PluginError> {
+            use_stored_language();
             match entry.as_str() {
+                "language" => {
+                    Ok(json!({ "language": { "default": i18n::current().code() } }).to_string())
+                }
                 "heat-set-hole" => {
                     let values: Value = serde_json::from_str(&values)
                         .map_err(|e| invalid("values", e.to_string()))?;
@@ -158,7 +169,7 @@ mod component {
                 }
                 control::progress(
                     (i as f32 + k as f32 / candidates.len().max(1) as f32) / total,
-                    &format!("{body}: face {} of {}", k + 1, candidates.len()),
+                    &tf("{0}: face {1} of {2}", &[body, &(k + 1), &candidates.len()]),
                 );
                 let up = candidate.up();
                 let down = [-up[0], -up[1], -up[2]];
@@ -200,8 +211,30 @@ mod component {
             );
             replies.push(orient::body_reply(body, &evaluations, applied, rotated));
         }
-        control::progress(1.0, "done");
+        control::progress(1.0, &t("done"));
         Ok(json!({ "bodies": replies }).to_string())
+    }
+
+    /// Sets the language the user chose for this call; English when none is stored.
+    fn use_stored_language() {
+        let stored = user_storage::get(LANGUAGE_KEY).ok().flatten();
+        i18n::set(i18n::from_stored(stored.as_deref()));
+    }
+
+    fn language(params: &Value) -> Result<String, PluginError> {
+        let lang = match params.get("language") {
+            None | Some(Value::Null) => Lang::En,
+            Some(v) => v
+                .as_str()
+                .and_then(Lang::from_code)
+                .ok_or_else(|| invalid("language", t("must be `en` or `de`")))?,
+        };
+        user_storage::set(LANGUAGE_KEY, &json!(lang.code()).to_string())?;
+        i18n::set(lang);
+        Ok(
+            json!({ "language": lang.code(), "message": t("Plugin language: English") })
+                .to_string(),
+        )
     }
 
     fn stored_tolerances() -> Result<Value, PluginError> {
@@ -258,7 +291,7 @@ mod component {
                 .iter()
                 .find(|(n, _)| n == body)
                 .map(|(_, b)| *b)
-                .ok_or_else(|| invalid("bodies", format!("no body named `{body}`")))?;
+                .ok_or_else(|| invalid("bodies", tf("no body named `{0}`", &[body])))?;
             let plan = split::plan(&bbox, &p, &request).map_err(from_plan)?;
             let planes = plan.all();
             let hole = split::hole(&request, &p, clearance, &plan, &bbox).filter(|_| closed);
@@ -269,10 +302,7 @@ mod component {
                 if control::cancelled() {
                     return Err(PluginError::Cancelled);
                 }
-                control::progress(
-                    (i as f32 + step / steps) / total,
-                    &format!("{body}: {what}"),
-                );
+                control::progress((i as f32 + step / steps) / total, &tf(what, &[body]));
                 step += 1.0;
                 Ok(())
             };
@@ -280,7 +310,7 @@ mod component {
             let mut faces_without = 0;
             if let Some((diameter, depth)) = hole {
                 for &(axis, at) in &planes {
-                    tick("dowel holes")?;
+                    tick("{0}: dowel holes")?;
                     for cell in split::cells(&bbox, &plan, axis, split::keep(depth)) {
                         let mut chosen = Vec::new();
                         for grid in split::GRIDS {
@@ -314,7 +344,7 @@ mod component {
             }
             let mut pieces = vec![body.clone()];
             for &(axis, at) in &planes {
-                tick("splitting")?;
+                tick("{0}: splitting")?;
                 let boxes = split::bboxes(&parse(&commands::run("inspect.measure", "{}")?)?);
                 for piece in split::crossed(&pieces, &boxes, axis, at) {
                     let reply = parse(&commands::run(
@@ -338,11 +368,14 @@ mod component {
             );
             log::log(
                 Level::Info,
-                &format!("{body}: {} piece(s), {dowels} dowel hole(s)", pieces.len()),
+                &tf(
+                    "{0}: {1} piece(s), {2} dowel hole(s)",
+                    &[body, &pieces.len(), &dowels],
+                ),
             );
             replies.push(reply);
         }
-        control::progress(1.0, "done");
+        control::progress(1.0, &t("done"));
         Ok(json!({ "bodies": replies }).to_string())
     }
 
@@ -536,7 +569,7 @@ mod component {
     fn invalid(field: &str, reason: impl Into<String>) -> PluginError {
         PluginError::InvalidInput(FieldFailure {
             field: field.into(),
-            reason: reason.into(),
+            reason: t(&reason.into()),
         })
     }
 

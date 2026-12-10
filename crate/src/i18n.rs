@@ -1,0 +1,373 @@
+//! Translations of the texts the plugin shows at run time.
+//!
+//! The plugin API tells a plugin nothing about the app's language, so the user picks the plugin's
+//! language with the `language` entry (user storage key `language`). English is the default and
+//! the key: every text is written in English in the code, and `t` and `tf` look it up in the
+//! table of the current language. A text missing from a table stays English.
+//!
+//! What stays English: the dialogs' titles, labels and descriptions and the panel's column
+//! headings (they come from plugin.json, which the API cannot translate), body and feature names,
+//! and the machine-readable reply values (status, fit, orientation) that scripts and tests read.
+//!
+//! To add a language: add a `Lang` variant with its code, a table like `DE`, and the choice in
+//! the `language` entry of plugin.json.
+
+use std::cell::Cell;
+use std::fmt::Display;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Lang {
+    En,
+    De,
+}
+
+impl Lang {
+    pub const ALL: [Lang; 2] = [Lang::En, Lang::De];
+
+    pub fn code(self) -> &'static str {
+        match self {
+            Lang::En => "en",
+            Lang::De => "de",
+        }
+    }
+
+    pub fn from_code(code: &str) -> Option<Lang> {
+        Lang::ALL.into_iter().find(|l| l.code() == code.trim())
+    }
+
+    fn table(self) -> &'static [(&'static str, &'static str)] {
+        match self {
+            Lang::En => &[],
+            Lang::De => DE,
+        }
+    }
+
+    /// The decimal separator.
+    pub fn decimal(self) -> char {
+        match self {
+            Lang::En => '.',
+            Lang::De => ',',
+        }
+    }
+}
+
+thread_local! {
+    static CURRENT: Cell<Lang> = const { Cell::new(Lang::En) };
+}
+
+/// Sets the language for the rest of this call.
+pub fn set(lang: Lang) {
+    CURRENT.with(|c| c.set(lang));
+}
+
+pub fn current() -> Lang {
+    CURRENT.with(Cell::get)
+}
+
+/// The language stored in user storage; English when nothing valid is stored.
+pub fn from_stored(stored: Option<&str>) -> Lang {
+    stored
+        .map(|s| s.trim().trim_matches('"'))
+        .and_then(Lang::from_code)
+        .unwrap_or(Lang::En)
+}
+
+fn lookup(lang: Lang, en: &str) -> Option<&'static str> {
+    lang.table().iter().find(|(k, _)| *k == en).map(|(_, v)| *v)
+}
+
+/// `en` in the current language.
+pub fn t(en: &str) -> String {
+    lookup(current(), en).map_or_else(|| en.to_string(), str::to_string)
+}
+
+/// `en` in the current language, with `{0}`, `{1}`… replaced by `args`.
+pub fn tf(en: &str, args: &[&dyn Display]) -> String {
+    let mut out = t(en);
+    for (i, a) in args.iter().enumerate() {
+        out = out.replace(&format!("{{{i}}}"), &a.to_string());
+    }
+    out
+}
+
+/// A number with up to `places` decimals, trailing zeros removed, in the current language.
+pub fn decimal(n: f64, places: usize) -> String {
+    let text = format!("{n:.places$}");
+    let text = if text.contains('.') {
+        text.trim_end_matches('0').trim_end_matches('.').to_string()
+    } else {
+        text
+    };
+    text.replace('.', &current().decimal().to_string())
+}
+
+/// German.
+const DE: &[(&str, &str)] = &[
+    // common input checks
+    ("must be a number", "muss eine Zahl sein"),
+    (
+        "must be between {0} and {1}",
+        "muss zwischen {0} und {1} liegen",
+    ),
+    ("must be text", "muss Text sein"),
+    ("must be an object", "muss ein Objekt sein"),
+    ("must be true or false", "muss wahr oder falsch sein"),
+    ("must be a whole number", "muss eine ganze Zahl sein"),
+    ("pick faces only", "nur Flächen wählen"),
+    ("pick bodies only", "nur Körper wählen"),
+    ("pick at least one body", "mindestens einen Körper wählen"),
+    ("pick at least one face", "mindestens eine Fläche wählen"),
+    (
+        "at most 16 bodies at once",
+        "höchstens 16 Körper auf einmal",
+    ),
+    (
+        "the selection has no valid point",
+        "die Auswahl hat keinen gültigen Punkt",
+    ),
+    ("unknown entry `{0}`", "unbekannter Eintrag `{0}`"),
+    ("no body named `{0}`", "kein Körper namens `{0}`"),
+    ("done", "fertig"),
+    // heat-set insert hole
+    ("unknown size `{0}`", "unbekannte Größe `{0}`"),
+    (
+        "a custom size needs a hole diameter above 0",
+        "eine eigene Größe braucht einen Bohrungsdurchmesser über 0",
+    ),
+    (
+        "pick at least one point on a face",
+        "mindestens einen Punkt auf einer Fläche wählen",
+    ),
+    (
+        "at most 64 holes at once",
+        "höchstens 64 Bohrungen auf einmal",
+    ),
+    ("Saved default for {0}", "Gespeicherter Standard für {0}"),
+    ("Table value", "Tabellenwert"),
+    ("Default", "Standard"),
+    (
+        "Custom size: enter the diameter",
+        "Eigene Größe: Durchmesser eingeben",
+    ),
+    (
+        "Placeholder {0}: enter the length from the data sheet",
+        "Platzhalter {0}: Länge aus dem Datenblatt eingeben",
+    ),
+    // print orientation
+    (
+        "no flat face to rest on",
+        "keine ebene Fläche zum Aufliegen",
+    ),
+    (
+        "{0}: no flat face to rest on",
+        "{0}: keine ebene Fläche zum Aufliegen",
+    ),
+    (
+        "{0}: best face {1} (overhang {2} mm², contact {3} mm², height {4} mm)",
+        "{0}: beste Fläche {1} (Überhang {2} mm², Auflage {3} mm², Höhe {4} mm)",
+    ),
+    (", turned onto it", ", darauf gedreht"),
+    (", set as print face", ", als Druckfläche gesetzt"),
+    ("{0}: face {1} of {2}", "{0}: Fläche {1} von {2}"),
+    // preflight
+    ("OK", "OK"),
+    ("Too big", "Zu groß"),
+    ("Not closed", "Nicht geschlossen"),
+    ("Needs supports", "Braucht Stützen"),
+    ("fits", "passt"),
+    ("fits turned 90° on the bed", "passt um 90° gedreht"),
+    ("too big", "zu groß"),
+    ("height fits", "Höhe passt"),
+    ("too tall", "zu hoch"),
+    ("print face {0}", "Druckfläche {0}"),
+    ("as modelled (+Z)", "wie modelliert (+Z)"),
+    ("height {0}", "Höhe {0}"),
+    ("Total", "Summe"),
+    ("up to date", "aktuell"),
+    (
+        "design changed: press Refresh",
+        "Konstruktion geändert: Refresh drücken",
+    ),
+    (
+        "{0} mm, {1} g/cm³, {2} % fill, {3} per kg",
+        "{0} mm, {1} g/cm³, {2} % Füllung, {3} pro kg",
+    ),
+    // tolerance calibration
+    (
+        "the last hole would have {0} mm clearance; at most {1} mm",
+        "die letzte Bohrung hätte {0} mm Spiel; höchstens {1} mm",
+    ),
+    (
+        "Print plate and pin, try the pin in each hole (hole 1 has one dot) and save the clearance of the first hole it slides in with Save clearance.",
+        "Platte und Zapfen drucken, den Zapfen in jeder Bohrung probieren (Bohrung 1 hat einen Punkt) und das Spiel der ersten Bohrung, in die er gleitet, mit Save clearance speichern.",
+    ),
+    ("at most {0} characters", "höchstens {0} Zeichen"),
+    (
+        "enter the clearance that fitted",
+        "das passende Spiel eingeben",
+    ),
+    (
+        "Empty: the active profile, {0} ({1} mm).",
+        "Leer: das aktive Profil, {0} ({1} mm).",
+    ),
+    (
+        "No clearance saved yet: print the tolerance test and save one, or enter a clearance below.",
+        "Noch kein Spiel gespeichert: den Toleranztest drucken und eines speichern oder unten ein Spiel eingeben.",
+    ),
+    (
+        "at most {0} faces at once",
+        "höchstens {0} Flächen auf einmal",
+    ),
+    ("must be `one` or `both`", "muss `one` oder `both` sein"),
+    (
+        "no clearance saved yet: print the tolerance test and save one, or enter a clearance",
+        "noch kein Spiel gespeichert: den Toleranztest drucken und eines speichern oder ein Spiel eingeben",
+    ),
+    (
+        "no clearance saved for `{0}`",
+        "kein Spiel für `{0}` gespeichert",
+    ),
+    // split for printer
+    (
+        "must be `filament`, `pins` or `none`",
+        "muss `filament`, `pins` oder `none` sein",
+    ),
+    (
+        "leaves less than 5 mm of the build plate",
+        "lässt weniger als 5 mm der Druckplatte übrig",
+    ),
+    (
+        "would make {0} pieces; at most {1}",
+        "ergäbe {0} Teile; höchstens {1}",
+    ),
+    (
+        "not a closed solid: no dowel holes",
+        "kein geschlossener Volumenkörper: keine Dübelbohrungen",
+    ),
+    (
+        "pieces too short for dowel holes",
+        "Teile zu kurz für Dübelbohrungen",
+    ),
+    (
+        "turn the pieces 90° on the build plate",
+        "die Teile um 90° gedreht auf die Druckplatte legen",
+    ),
+    (
+        "taller than the printer; allow height splitting",
+        "höher als der Drucker; Teilen der Höhe erlauben",
+    ),
+    (
+        "{0} cut face(s) had no room for a dowel",
+        "{0} Schnittfläche(n) ohne Platz für einen Dübel",
+    ),
+    (
+        "print {0} pin(s) Ø {1} mm, {2} mm long",
+        "{0} Stift(e) Ø {1} mm drucken, {2} mm lang",
+    ),
+    (
+        "cut {0} filament piece(s) {1} mm long; holes Ø {2} mm",
+        "{0} Filamentstück(e) zu {1} mm schneiden; Bohrungen Ø {2} mm",
+    ),
+    ("{0}: dowel holes", "{0}: Dübelbohrungen"),
+    ("{0}: splitting", "{0}: teilen"),
+    (
+        "{0}: {1} piece(s), {2} dowel hole(s)",
+        "{0}: {1} Teil(e), {2} Dübelbohrung(en)",
+    ),
+    // language
+    ("Plugin language: English", "Plugin-Sprache: Deutsch"),
+    ("must be `en` or `de`", "muss `en` oder `de` sein"),
+];
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn placeholders(s: &str) -> Vec<String> {
+        let mut out: Vec<String> = (0..10)
+            .map(|i| format!("{{{i}}}"))
+            .filter(|p| s.contains(p.as_str()))
+            .collect();
+        out.sort();
+        out
+    }
+
+    #[test]
+    fn tables_are_consistent() {
+        for lang in Lang::ALL {
+            let table = lang.table();
+            for (i, (en, tr)) in table.iter().enumerate() {
+                assert!(!tr.is_empty(), "{en}");
+                assert_eq!(placeholders(en), placeholders(tr), "{en}");
+                assert!(table[..i].iter().all(|(k, _)| k != en), "duplicate {en}");
+            }
+        }
+    }
+
+    #[test]
+    fn english_is_the_default_and_the_fallback() {
+        set(Lang::En);
+        assert_eq!(t("Too big"), "Too big");
+        assert_eq!(
+            tf("must be between {0} and {1}", &[&1, &2]),
+            "must be between 1 and 2"
+        );
+        set(Lang::De);
+        assert_eq!(t("Too big"), "Zu groß");
+        assert_eq!(
+            tf("must be between {0} and {1}", &[&1, &2]),
+            "muss zwischen 1 und 2 liegen"
+        );
+        assert_eq!(t("not in any table"), "not in any table");
+        set(Lang::En);
+    }
+
+    #[test]
+    fn errors_and_notes_follow_the_language() {
+        use crate::heat_set::PlanError;
+        use serde_json::json;
+        set(Lang::De);
+        let e = crate::split::request(&json!({"bodies": ["A"], "margin": 99}));
+        assert_eq!(
+            e,
+            Err(PlanError::Field {
+                field: "margin",
+                reason: "muss zwischen 0 und 50 liegen".into()
+            })
+        );
+        let e = crate::tolerance::apply(&json!({"faces": [{"type": "edge"}]}), &json!({}));
+        assert_eq!(
+            e.err(),
+            Some(PlanError::Field {
+                field: "faces",
+                reason: "nur Flächen wählen".into()
+            })
+        );
+        assert_eq!(
+            crate::tolerance::apply_patches(&json!({}))["profile"]["hint"],
+            json!(
+                "Noch kein Spiel gespeichert: den Toleranztest drucken und eines speichern oder unten ein Spiel eingeben."
+            )
+        );
+        let data = crate::preflight::stale_data();
+        assert_eq!(
+            data[0].1,
+            crate::preflight::Cell::Text("Konstruktion geändert: Refresh drücken".into())
+        );
+        set(Lang::En);
+    }
+
+    #[test]
+    fn numbers_and_codes() {
+        set(Lang::De);
+        assert_eq!(decimal(4.10, 2), "4,1");
+        assert_eq!(decimal(5.0, 2), "5");
+        set(Lang::En);
+        assert_eq!(decimal(4.126, 2), "4.13");
+        assert_eq!(decimal(12.0, 0), "12");
+        assert_eq!(from_stored(Some("de")), Lang::De);
+        assert_eq!(from_stored(Some("\"de\"")), Lang::De);
+        assert_eq!(from_stored(Some("xx")), Lang::En);
+        assert_eq!(from_stored(None), Lang::En);
+    }
+}

@@ -1,0 +1,6 @@
+{
+  "entry": "language",
+  "design": "block.sc",
+  "params": {"language": "de"},
+  "expect": {"reply": {"result": {"language": "de", "message": "Plugin-Sprache: Deutsch"}}}
+}

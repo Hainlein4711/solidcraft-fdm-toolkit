@@ -100,6 +100,12 @@ Each cut gets dowel holes so the pieces line up when glued: holes for pieces of 
 
 The pieces are ordinary bodies after a Split Body feature in the timeline; undo takes the whole split back.
 
+### Plugin language (`fdm-toolkit.language`)
+
+Messages, dialog hints, notes and the values in the Preflight panel come in English (default) or German. SolidCraft does not tell plugins which language it shows, so you choose it here once; it is saved per user. Dialog titles, field labels and panel column headings come from `plugin.json` and stay English, because the plugin API has no way to translate them. Replies that scripts read keep English values for status, fit and orientation.
+
+The texts live in one table, `crate/src/i18n.rs`, with the English text as the key. To add a language, add its table there and its choice to the `language` entry.
+
 ## Build
 
 Requirements: Rust (the version is in `crate/rust-toolchain.toml`, with the `wasm32-unknown-unknown` target), `wasm-tools` (`cargo install wasm-tools`) and `solidcraft-cli`.
