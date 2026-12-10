@@ -6,23 +6,20 @@
   "version": "0.8.0",
   "licence": "Apache-2.0",
   "min_app_version": "0.57.0",
-  "summary": "Design helpers for FDM 3D printing: heat-set insert holes, print orientation with the least overhang, a Preflight panel for build volume, overhang and filament, tolerance calibration with saved clearances, and splitting parts too big for the printer.",
+  "summary": "Design helpers for FDM 3D printing: insert holes, print orientation, preflight checks, tolerance calibration, splitting big parts and more.",
   "description": "README.md",
   "category": "tools",
   "tags": [
     "3d-printing",
     "fdm",
     "heat-set-insert",
-    "threaded-insert",
-    "hole",
     "print-orientation",
     "overhang",
     "preflight",
-    "filament",
     "tolerance",
-    "clearance",
     "calibration",
-    "split"
+    "split",
+    "chamfer"
   ],
   "permissions": [],
   "files": [
