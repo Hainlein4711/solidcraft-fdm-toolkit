@@ -163,7 +163,7 @@ Exactly one zip per release, otherwise “Install from URL” refuses it.
 
 ## Discovery
 
-`solidcraft-workshop.json` describes the plugin for the SolidCraft Workshop and plugin directories: name, summary, licence, category, tags, package asset and preview image. The images `images/heat-set-holes.png` and `images/tolerance-test.png` are made from the `.json` script of the same name with `solidcraft-cli snapshot images/<name>.json --out images/<name>.png --width 1280 --height 800 --no-axes`. The repository also needs the topic `solidcraft-plugin`.
+`solidcraft-workshop.json` describes the plugin for the SolidCraft Workshop and plugin directories: name, summary, licence, category, tags, package asset and preview image. The images `images/heat-set-holes.png` and `images/tolerance-test.png` are made from the `.json` script of the same name with `solidcraft-cli snapshot images/<name>.json --out images/<name>.png --width 1280 --height 800 --no-axes`. The other images show the result of a test case: `solidcraft-cli plugin test fdm-toolkit --out out` keeps each case's design, and `solidcraft-cli snapshot --in out/<case>.sc --out images/<name>.png --width 1280 --height 800 --view iso --quality fine --no-axes` draws it. The cases are `printable-edges-rounded-block` (printable-edges), `pip-hinge-on-empty-design` (print-in-place-hinge), `part-label-body-name-raised` (part-label), `living-hinge-across-block` (living-hinge), `knurl-knob` (knurl) and `split-plate-in-four` (split-for-printer). The repository also needs the topic `solidcraft-plugin`.
 
 ## Layout
 

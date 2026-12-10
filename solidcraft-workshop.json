@@ -3,7 +3,7 @@
   "id": "fdm-toolkit",
   "name": "FDM Toolkit",
   "kind": "plugin",
-  "version": "0.15.0",
+  "version": "0.15.1",
   "licence": "Apache-2.0",
   "min_app_version": "0.57.0",
   "summary": "Design helpers for FDM 3D printing: insert holes, print orientation, preflight checks, tolerance calibration, splitting big parts and more.",
@@ -24,7 +24,7 @@
   "permissions": [],
   "files": [
     {
-      "asset": "fdm-toolkit-0.15.0.zip",
+      "asset": "fdm-toolkit-0.15.1.zip",
       "role": "package"
     },
     {
@@ -33,6 +33,30 @@
     },
     {
       "path": "images/tolerance-test.png",
+      "role": "image"
+    },
+    {
+      "path": "images/printable-edges.png",
+      "role": "image"
+    },
+    {
+      "path": "images/print-in-place-hinge.png",
+      "role": "image"
+    },
+    {
+      "path": "images/part-label.png",
+      "role": "image"
+    },
+    {
+      "path": "images/living-hinge.png",
+      "role": "image"
+    },
+    {
+      "path": "images/knurl.png",
+      "role": "image"
+    },
+    {
+      "path": "images/split-for-printer.png",
       "role": "image"
     }
   ]
