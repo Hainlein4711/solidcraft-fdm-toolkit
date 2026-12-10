@@ -37,6 +37,21 @@ jobs:
           fi
           echo "version=$manifest" >> "$GITHUB_OUTPUT"
 
+      - name: Check the Workshop listing's limits
+        # The SolidCraft Workshop refuses a listing whose summary is over 160 characters or
+        # that has more than 10 tags.
+        run: |
+          summary=$(jq -r '.summary | length' solidcraft-workshop.json)
+          tags=$(jq -r '.tags | length' solidcraft-workshop.json)
+          if [ "$summary" -gt 160 ]; then
+            echo "::error::solidcraft-workshop.json: summary has $summary characters; the Workshop takes at most 160"
+            exit 1
+          fi
+          if [ "$tags" -gt 10 ]; then
+            echo "::error::solidcraft-workshop.json: $tags tags; the Workshop takes at most 10"
+            exit 1
+          fi
+
       - name: Install Rust toolchain
         working-directory: crate
         run: rustup show active-toolchain || rustup toolchain install
