@@ -137,23 +137,13 @@ pub fn chamfer_call(body: &str, edges: &[[f64; 3]], size: f64) -> Value {
 }
 
 /// The reply for one body.
-pub fn body_reply(body: &str, size: f64, chamfered: usize, failed: usize, faces: usize) -> Value {
-    let note = if faces == 0 {
-        Some(t("no flat face at the bottom"))
-    } else if failed > 0 {
-        Some(tf(
-            "{0} edge(s) could not be chamfered (too short or next to a fillet)",
-            &[&failed],
-        ))
-    } else {
-        None
-    };
+pub fn body_reply(body: &str, size: f64, chamfered: usize, faces: usize) -> Value {
+    let note = (faces == 0).then(|| t("no flat face at the bottom"));
     json!({
         "body": body,
         "size": size,
         "bottom_faces": faces,
         "chamfered": chamfered,
-        "failed": failed,
         "note": note,
     })
 }
@@ -235,14 +225,10 @@ mod tests {
         let c = chamfer_call("Part", &[[0.0, 10.0, 0.0]], 0.4);
         assert_eq!(c["tangent_chain"], json!(false));
         assert_eq!(c["edges"], json!([[0.0, 10.0, 0.0]]));
-        assert_eq!(body_reply("P", 0.4, 5, 0, 1)["note"], Value::Null);
+        assert_eq!(body_reply("P", 0.4, 5, 1)["note"], Value::Null);
         assert_eq!(
-            body_reply("P", 0.4, 0, 0, 0)["note"],
+            body_reply("P", 0.4, 0, 0)["note"],
             json!("no flat face at the bottom")
-        );
-        assert_eq!(
-            body_reply("P", 0.4, 3, 2, 1)["note"],
-            json!("2 edge(s) could not be chamfered (too short or next to a fillet)")
         );
         assert_eq!(
             summary("P", 0.4, 5),

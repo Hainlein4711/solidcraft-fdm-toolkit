@@ -313,28 +313,17 @@ mod component {
                 )?)?;
                 bottom::bottom_edges(&reply, &bottom)
             };
-            let (mut done, mut failed) = (0, 0);
             if !edges.is_empty() {
+                // One feature for all edges. A refused command discards the whole run, even when
+                // caught, so there is no retry edge by edge: the host's reason reaches the user.
                 let all = bottom::chamfer_call(body, &edges, request.size);
-                if commands::run("solid.chamfer", &all.to_string()).is_ok() {
-                    done = edges.len();
-                } else {
-                    // One edge that cannot take the chamfer fails the whole feature: try each.
-                    for e in &edges {
-                        let one = bottom::chamfer_call(body, std::slice::from_ref(e), request.size);
-                        match commands::run("solid.chamfer", &one.to_string()) {
-                            Ok(_) => done += 1,
-                            Err(_) => failed += 1,
-                        }
-                    }
-                }
+                commands::run("solid.chamfer", &all.to_string())?;
             }
-            log::log(Level::Info, &bottom::summary(body, request.size, done));
+            log::log(Level::Info, &bottom::summary(body, request.size, edges.len()));
             replies.push(bottom::body_reply(
                 body,
                 request.size,
-                done,
-                failed,
+                edges.len(),
                 bottom.len(),
             ));
         }

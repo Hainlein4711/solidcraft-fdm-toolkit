@@ -16,8 +16,7 @@
         "bodies": [
           {
             "body": "Tee",
-            "bottom_faces": 1,
-            "failed": 0
+            "bottom_faces": 1
           }
         ]
       }
