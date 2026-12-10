@@ -121,6 +121,10 @@ Cuts a groove straight across a flat plate, through the point picked on its top 
 
 Cuts straight grip grooves along a round outer face, such as a knob's side, over its whole length. One groove is cut and SolidCraft's circular pattern copies it around, so the knurl is exact geometry and stays editable in the timeline. The number of grooves is the circumference over the pitch, rounded so they go round evenly (default pitch 1.5 mm, depth 0.6 mm; depth at most 0.45 times the pitch). Bores are refused. Straight grooves print cleanly with the axis upright; a diamond knurl would need helical cuts and is not offered.
 
+### Arrange on plate (`fdm-toolkit.arrange`)
+
+Sets the picked bodies down on Z = 0 and lays them out side by side within the printer profile's bed, starting at its corner (0, 0), in rows along X, deepest first, `spacing` apart (default 5 mm). Bodies are laid out by their bounding boxes as they stand, so turn them first with Print orientation's "Rotate body". What does not fit starts a further plate 20 mm to the right; a body bigger than the bed gets a plate of its own and is named in the reply. Each body is moved with SolidCraft's Move feature.
+
 ### Elephant foot chamfer (`fdm-toolkit.elephant-foot`)
 
 The first layer is pressed onto the plate and comes out wider than drawn: outlines grow and holes shrink at the bottom, so parts that fit elsewhere bind there. This tool puts a small 45° chamfer (default 0.4 mm) on every edge of the face a body is printed on, holes included. That face is the body's print face, or else every face pointing straight down at the body's lowest point. Edges are found by name from SolidCraft's exact model, and the chamfer is SolidCraft's own Chamfer feature, so it can be edited or removed in the timeline. A body with no flat face at its lowest point is left alone. If one edge cannot take the chamfer, for example because it is too short for the size, nothing is changed and SolidCraft's reason is shown: try a smaller size.

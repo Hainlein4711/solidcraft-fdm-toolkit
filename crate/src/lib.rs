@@ -17,6 +17,7 @@
 //! - `split-for-printer`: cuts bodies too big for the printer into pieces with dowel holes (a long
 //!   job with progress).
 
+mod arrange;
 mod bottom;
 mod flex;
 mod heat_set;
@@ -43,6 +44,7 @@ mod component {
     use exports::craft::plugin::ui_provider;
     use serde_json::{Value, json};
 
+    use crate::arrange;
     use crate::bottom;
     use crate::flex;
     use crate::heat_set::{self, PlanError};
@@ -100,6 +102,7 @@ mod component {
                 "part-label" => part_label(&params),
                 "living-hinge" => living_hinge(&params),
                 "knurl" => knurl_face(&params),
+                "arrange" => arrange_on_plate(&params),
                 "tolerance-test" => tolerance_test(&params),
                 "split-for-printer" => split_for_printer(&params),
                 "tolerance-save" => {
@@ -353,6 +356,28 @@ mod component {
             ));
         }
         Ok(json!({ "bodies": replies }).to_string())
+    }
+
+    fn arrange_on_plate(params: &Value) -> Result<String, PluginError> {
+        let r = arrange::request(params).map_err(from_plan)?;
+        let p = profile()?;
+        let all = split::bboxes(&parse(&commands::run("inspect.measure", "{}")?)?);
+        let mut boxes = Vec::with_capacity(r.bodies.len());
+        for body in &r.bodies {
+            let b = all
+                .iter()
+                .find(|(n, _)| n == body)
+                .map(|(_, b)| *b)
+                .ok_or_else(|| invalid("bodies", tf("no body named `{0}`", &[body])))?;
+            boxes.push((body.clone(), b));
+        }
+        let places = arrange::layout(&boxes, (p.bed_x, p.bed_y), r.spacing);
+        for place in &places {
+            if let Some(call) = arrange::move_call(place) {
+                commands::run("solid.move", &call.to_string())?;
+            }
+        }
+        Ok(arrange::reply(&places).to_string())
     }
 
     fn knurl_face(params: &Value) -> Result<String, PluginError> {

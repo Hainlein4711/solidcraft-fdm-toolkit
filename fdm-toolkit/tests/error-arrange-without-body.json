@@ -1,0 +1,8 @@
+{
+  "entry": "arrange",
+  "design": "gaps.sc",
+  "params": {},
+  "expect": {
+    "error": "invalid_input"
+  }
+}
