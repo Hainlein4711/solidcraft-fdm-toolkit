@@ -83,10 +83,8 @@ fn round(x: f64) -> f64 {
     (x * 1000.0).round() / 1000.0
 }
 
-pub fn request(params: &Value) -> Result<Request, PlanError> {
-    if !params.is_object() {
-        return Err(field("params", "must be an object"));
-    }
+/// The picked bodies' names, each once, from a `bodies` selection (1 to 16).
+pub fn bodies(params: &Value) -> Result<Vec<String>, PlanError> {
     let picks = params
         .get("bodies")
         .and_then(Value::as_array)
@@ -112,6 +110,14 @@ pub fn request(params: &Value) -> Result<Request, PlanError> {
             bodies.push(name.to_string());
         }
     }
+    Ok(bodies)
+}
+
+pub fn request(params: &Value) -> Result<Request, PlanError> {
+    if !params.is_object() {
+        return Err(field("params", "must be an object"));
+    }
+    let bodies = bodies(params)?;
     let dowels = match params.get("dowels") {
         None | Some(Value::Null) => Dowels::Filament,
         Some(Value::String(s)) if s == "filament" => Dowels::Filament,

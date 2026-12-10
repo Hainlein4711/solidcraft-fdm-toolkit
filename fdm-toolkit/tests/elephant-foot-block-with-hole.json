@@ -1,0 +1,34 @@
+{
+  "entry": "elephant-foot",
+  "design": "holed-block.sc",
+  "params": {
+    "bodies": [
+      {
+        "type": "body",
+        "name": "Part"
+      }
+    ]
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "bodies": [
+          {
+            "body": "Part",
+            "bottom_faces": 1,
+            "chamfered": 5,
+            "size": 0.4,
+            "note": null
+          }
+        ]
+      }
+    },
+    "model": {
+      "body_count": 1,
+      "total": {
+        "volume_mm3": 5707.767009393253
+      }
+    },
+    "tolerance": 0.0001
+  }
+}

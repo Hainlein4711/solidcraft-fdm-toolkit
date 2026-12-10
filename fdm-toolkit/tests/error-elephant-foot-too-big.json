@@ -1,0 +1,16 @@
+{
+  "entry": "elephant-foot",
+  "design": "block.sc",
+  "params": {
+    "bodies": [
+      {
+        "type": "body",
+        "name": "Block"
+      }
+    ],
+    "size": 5
+  },
+  "expect": {
+    "error": "invalid_input"
+  }
+}
