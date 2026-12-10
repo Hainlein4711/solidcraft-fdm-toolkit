@@ -9,6 +9,11 @@
 //! host's exact `inspect.overhang.report` along that direction. The footprint is checked from the
 //! design's bounding box only when the body is printed as modelled (+Z); with another print face
 //! only the height is checked, because an axis-aligned box says nothing about the turned footprint.
+//!
+//! Gaps: with two or more bodies, each gets its nearest other body from the host's exact
+//! `inspect.clearance`. Bodies that overlap or touch print as one piece; a gap below the
+//! clearance saved with the tolerance calibration (`tolerance-save`) may fuse, which matters for
+//! print-in-place parts and for parts placed side by side on the plate.
 
 use crate::i18n::{decimal, t, tf};
 use serde_json::{Map, Value, json};
@@ -52,6 +57,9 @@ const FIELDS: &[(&str, (f64, f64))] = &[
 /// The panel's check line after a refresh, and after the design changed since.
 pub const FRESH: &str = "up to date";
 pub const STALE: &str = "design changed: press Refresh";
+
+/// Gaps up to this count as touching, in mm.
+const TOUCHING_MM: f64 = 1e-3;
 
 /// Overhang below this counts as none, in mm².
 const OVERHANG_NONE_MM2: f64 = 1.0;
@@ -290,6 +298,108 @@ pub struct Row {
     pub filament_g: f64,
     pub filament_m: f64,
     pub cost: f64,
+    /// The nearest other body; `None` with one body or when not measured.
+    pub gap: Option<Gap>,
+}
+
+/// A body's nearest other body.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Gap {
+    pub other: String,
+    pub distance_mm: f64,
+    pub overlap: bool,
+}
+
+/// Each body's nearest other body from an `inspect.clearance` reply (asked with `nearest: 1`):
+/// an overlap first (the largest), else the nearest neighbour.
+pub fn gaps(reply: &Value) -> Vec<(String, Gap)> {
+    let mut out: Vec<(String, Gap, f64)> = Vec::new();
+    for o in reply
+        .get("overlaps")
+        .and_then(Value::as_array)
+        .map(Vec::as_slice)
+        .unwrap_or_default()
+    {
+        let (Some(a), Some(b)) = (
+            o.get("a").and_then(Value::as_str),
+            o.get("b").and_then(Value::as_str),
+        ) else {
+            continue;
+        };
+        let v = o.get("volume_mm3").and_then(Value::as_f64).unwrap_or(0.0);
+        for (me, other) in [(a, b), (b, a)] {
+            let gap = Gap {
+                other: other.to_string(),
+                distance_mm: 0.0,
+                overlap: true,
+            };
+            match out.iter_mut().find(|(n, _, _)| n == me) {
+                Some(e) if v > e.2 => *e = (me.to_string(), gap, v),
+                Some(_) => {}
+                None => out.push((me.to_string(), gap, v)),
+            }
+        }
+    }
+    if let Some(nearest) = reply.get("nearest").and_then(Value::as_object) {
+        for (me, list) in nearest {
+            if out.iter().any(|(n, _, _)| n == me) {
+                continue;
+            }
+            let first = list.as_array().and_then(|l| l.first());
+            let (Some(other), Some(d)) = (
+                first.and_then(|f| f.get("body")).and_then(Value::as_str),
+                first
+                    .and_then(|f| f.get("distance_mm"))
+                    .and_then(Value::as_f64)
+                    .filter(|d| d.is_finite() && *d >= 0.0),
+            ) else {
+                continue;
+            };
+            out.push((
+                me.clone(),
+                Gap {
+                    other: other.to_string(),
+                    distance_mm: d,
+                    overlap: false,
+                },
+                0.0,
+            ));
+        }
+    }
+    out.into_iter().map(|(n, g, _)| (n, g)).collect()
+}
+
+/// Puts a body's gap into its row. `clearance` is the saved clearance in mm, if any: without
+/// one only overlapping and touching bodies are flagged. A gap problem outranks overhang but
+/// not a body that is too big or not closed.
+pub fn add_gap(row: &mut Row, gap: Gap, clearance: Option<f64>) {
+    let status = if gap.overlap {
+        Some("Overlaps another body")
+    } else if gap.distance_mm <= TOUCHING_MM {
+        Some("Touches another body")
+    } else if clearance.is_some_and(|c| gap.distance_mm < c) {
+        Some("Gap below clearance")
+    } else {
+        None
+    };
+    if let Some(s) = status
+        && matches!(row.status, "OK" | "Needs supports")
+    {
+        row.status = s;
+    }
+    row.gap = Some(Gap {
+        distance_mm: round(gap.distance_mm, 3),
+        ..gap
+    });
+}
+
+/// The gap as the panel shows it.
+fn gap_text(gap: &Gap) -> String {
+    if gap.overlap {
+        tf("overlaps {0}", &[&gap.other])
+    } else {
+        tf("{0} to {1}", &[&decimal(gap.distance_mm, 2), &gap.other])
+    }
 }
 
 fn round(v: f64, places: i32) -> f64 {
@@ -356,6 +466,7 @@ pub fn row(
         filament_g: round(filament_g, 1),
         filament_m: round(filament_m, 2),
         cost: round(filament_g / 1000.0 * p.price_per_kg, 2),
+        gap: None,
     }
 }
 
@@ -381,7 +492,7 @@ pub enum Cell {
 }
 
 /// The panel data: one table row per body plus a total row, and the profile summary.
-pub fn panel_data(rows: &[Row], p: &Profile) -> Vec<(String, Cell)> {
+pub fn panel_data(rows: &[Row], p: &Profile, clearance: Option<f64>) -> Vec<(String, Cell)> {
     let mut out = Vec::new();
     let text = |s: &str| Cell::Text(s.to_string());
     for (i, r) in rows.iter().enumerate() {
@@ -401,6 +512,10 @@ pub fn panel_data(rows: &[Row], p: &Profile) -> Vec<(String, Cell)> {
                 Some(a) => Cell::Number(a),
                 None => text("–"),
             },
+        ));
+        out.push((
+            format!("{base}/gap"),
+            text(&r.gap.as_ref().map(gap_text).unwrap_or_else(|| "–".into())),
         ));
         out.push((format!("{base}/volume"), Cell::Number(r.volume_cm3)));
         out.push((format!("{base}/filament_g"), Cell::Number(r.filament_g)));
@@ -438,6 +553,13 @@ pub fn panel_data(rows: &[Row], p: &Profile) -> Vec<(String, Cell)> {
         ));
     }
     out.push(("/profile/state".into(), Cell::Text(t(FRESH))));
+    out.push((
+        "/profile/clearance".into(),
+        Cell::Text(match clearance {
+            Some(c) => tf("{0} mm (from the tolerance calibration)", &[&decimal(c, 2)]),
+            None => t("none saved: only overlapping and touching bodies are flagged"),
+        }),
+    ));
     out.push((
         "/profile/printer".into(),
         Cell::Text(format!(
@@ -477,6 +599,11 @@ pub fn reply(rows: &[Row]) -> Value {
         "filament_g": r.filament_g,
         "filament_m": r.filament_m,
         "cost": r.cost,
+        "gap": r.gap.as_ref().map(|g| json!({
+            "body": g.other,
+            "distance_mm": g.distance_mm,
+            "overlap": g.overlap,
+        })),
     })).collect::<Vec<_>>() })
 }
 
@@ -639,7 +766,7 @@ mod tests {
         );
         let mut b = row(&body([1.0, 1.0, 1.0], 2000.0), None, up, None, &p);
         b.body = "C".into();
-        let data = panel_data(&[a.clone(), b], &p);
+        let data = panel_data(&[a.clone(), b], &p, None);
         let get = |path: &str| data.iter().find(|(k, _)| k == path).map(|(_, v)| v.clone());
         assert_eq!(get("/bodies/0/status"), Some(Cell::Text("OK".into())));
         assert_eq!(get("/bodies/1/overhang"), Some(Cell::Text("–".into())));
@@ -650,7 +777,7 @@ mod tests {
             Some(Cell::Text("220 × 220 × 250 mm".into()))
         );
         assert!(
-            panel_data(std::slice::from_ref(&a), &p)
+            panel_data(std::slice::from_ref(&a), &p, Some(0.3))
                 .iter()
                 .all(|(k, _)| !k.starts_with("/bodies/1/"))
         );
@@ -658,8 +785,86 @@ mod tests {
     }
 
     #[test]
+    fn gaps_from_clearance() {
+        let reply = json!({
+            "overlaps": [
+                {"a": "C", "b": "D", "volume_mm3": 125.0},
+                {"a": "D", "b": "E", "volume_mm3": 5.0},
+                {"a": 3, "b": "E"}
+            ],
+            "nearest": {
+                "A": [{"body": "B", "distance_mm": 0.2}],
+                "B": [{"body": "A", "distance_mm": 0.2}],
+                "C": [{"body": "D", "distance_mm": 0.0}],
+                "F": [{"body": "G", "distance_mm": 0.0004}],
+                "H": [],
+                "I": [{"body": "A", "distance_mm": -1}]
+            }
+        });
+        let g = gaps(&reply);
+        let get = |n: &str| g.iter().find(|(b, _)| b == n).map(|(_, g)| g.clone());
+        assert_eq!(
+            get("D").map(|g| (g.other, g.overlap)),
+            Some(("C".into(), true))
+        );
+        assert_eq!(
+            get("E").map(|g| (g.other, g.overlap)),
+            Some(("D".into(), true))
+        );
+        assert_eq!(get("C").map(|g| g.overlap), Some(true));
+        assert_eq!(
+            get("A").map(|g| (g.other, g.distance_mm)),
+            Some(("B".into(), 0.2))
+        );
+        assert_eq!((get("H"), get("I")), (None, None));
+
+        let p = DEFAULT_PROFILE;
+        let up = [0.0, 0.0, 1.0];
+        let base = row(&body([1.0, 1.0, 1.0], 1000.0), None, up, None, &p);
+        let with = |name: &str, clearance: Option<f64>| {
+            let mut r = base.clone();
+            if let Some(gap) = get(name) {
+                add_gap(&mut r, gap, clearance);
+            }
+            r
+        };
+        assert_eq!(with("A", None).status, "OK");
+        assert_eq!(with("A", Some(0.3)).status, "Gap below clearance");
+        assert_eq!(with("A", Some(0.2)).status, "OK");
+        assert_eq!(with("F", None).status, "Touches another body");
+        assert_eq!(with("D", None).status, "Overlaps another body");
+        let mut big = base.clone();
+        big.status = "Too big";
+        add_gap(&mut big, get("D").expect("gap"), None);
+        assert_eq!(big.status, "Too big");
+
+        let a = with("A", Some(0.3));
+        let d = with("D", None);
+        let data = panel_data(&[a.clone(), d], &p, Some(0.3));
+        let cell = |path: &str| data.iter().find(|(k, _)| k == path).map(|(_, v)| v.clone());
+        assert_eq!(cell("/bodies/0/gap"), Some(Cell::Text("0.2 to B".into())));
+        assert_eq!(cell("/bodies/1/gap"), Some(Cell::Text("overlaps C".into())));
+        assert_eq!(
+            cell("/bodies/2/status"),
+            Some(Cell::Text("Gap below clearance".into()))
+        );
+        assert_eq!(
+            cell("/profile/clearance"),
+            Some(Cell::Text("0.3 mm (from the tolerance calibration)".into()))
+        );
+        assert_eq!(
+            reply_gap(&a),
+            json!({"body": "B", "distance_mm": 0.2, "overlap": false})
+        );
+    }
+
+    fn reply_gap(r: &Row) -> Value {
+        reply(std::slice::from_ref(r))["bodies"][0]["gap"].clone()
+    }
+
+    #[test]
     fn check_line_says_fresh_or_stale() {
-        let data = panel_data(&[], &DEFAULT_PROFILE);
+        let data = panel_data(&[], &DEFAULT_PROFILE, None);
         assert!(data.contains(&("/profile/state".into(), Cell::Text(FRESH.into()))));
         assert_eq!(
             stale_data(),
@@ -680,6 +885,7 @@ mod tests {
             let _ = print_face(&v, "F");
             let _ = up_from_faces(&v, "F");
             let _ = overhang(&v, Some(&v));
+            let _ = gaps(&v);
             let _ = Profile::from_stored(&v);
             let _ = Profile::with_params(&v, &v);
         }

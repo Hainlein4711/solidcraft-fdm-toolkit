@@ -1,7 +1,7 @@
 {
   "id": "fdm-toolkit",
   "name": "FDM Toolkit",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "description": "Design helpers for FDM 3D printing: heat-set insert holes, print orientation, a Preflight panel for build volume, overhang and filament, tolerance calibration and splitting parts too big for the printer.",
   "capabilities": [
     "commands@0.2",
@@ -27,7 +27,8 @@
       "solid.split_body",
       "solid.chamfer",
       "model.edges",
-      "face.delete"
+      "face.delete",
+      "inspect.clearance"
     ],
     "entries": [
       {
@@ -287,6 +288,15 @@
         "input_schema": {
           "type": "object",
           "title": "Refresh Preflight",
+          "properties": {}
+        }
+      },
+      {
+        "name": "preflight-gaps",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "title": "Check gaps between bodies",
           "properties": {}
         }
       },
@@ -806,6 +816,11 @@
                       "label": "Refresh",
                       "icon": null,
                       "entry": "preflight-refresh"
+                    },
+                    {
+                      "label": "Check gaps",
+                      "icon": null,
+                      "entry": "preflight-gaps"
                     }
                   ]
                 }
@@ -847,6 +862,11 @@
                         "unit": null
                       },
                       {
+                        "key": "gap",
+                        "label": "Nearest body mm",
+                        "unit": null
+                      },
+                      {
                         "key": "volume",
                         "label": "Volume cm³",
                         "unit": null
@@ -881,6 +901,13 @@
                       {
                         "key": "state",
                         "label": "Checked",
+                        "kind": "text",
+                        "choices": [],
+                        "on_change": null
+                      },
+                      {
+                        "key": "clearance",
+                        "label": "Clearance",
                         "kind": "text",
                         "choices": [],
                         "on_change": null

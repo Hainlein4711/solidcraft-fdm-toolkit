@@ -70,11 +70,14 @@ mod component {
                 "reset-sizes" => reset_sizes(&params),
                 "orient-for-print" => orient_for_print(&params),
                 "preflight" => {
-                    let reply = refresh()?;
+                    let reply = refresh(false)?;
                     ui::show_panel(PANEL, true)?;
                     Ok(reply)
                 }
-                "preflight-refresh" => refresh(),
+                "preflight-refresh" => refresh(false),
+                // SolidCraft counts `inspect.clearance` as a changing command, which a read entry
+                // may not call: the gap check is its own (edit) entry and button.
+                "preflight-gaps" => refresh(true),
                 "preflight-changed" => {
                     // Runs on every design change with a small budget: only mark the numbers as
                     // outdated. Measuring here could run out of the listener's fuel.
@@ -502,12 +505,13 @@ mod component {
         let p = Profile::with_params(&stored_profile()?, params).map_err(from_plan)?;
         user_storage::set(PRINTER_KEY, &p.to_json().to_string())?;
         // Update an open panel; without one the profile is still saved.
-        let _ = refresh();
+        let _ = refresh(false);
         Ok(json!({ "printer": p.to_json() }).to_string())
     }
 
     /// Measures every body and fills the Preflight panel.
-    fn refresh() -> Result<String, PluginError> {
+    /// Measures every body for the panel; `with_gaps` also finds each body's nearest other.
+    fn refresh(with_gaps: bool) -> Result<String, PluginError> {
         let p = profile()?;
         let measure = parse(&commands::run("inspect.measure", "{}")?)?;
         let bodies = preflight::bodies(&measure);
@@ -555,8 +559,28 @@ mod component {
                 .and_then(|a| preflight::overhang(a, against.as_ref()));
             rows.push(preflight::row(body, face.as_deref(), up, overhang, &p));
         }
+        let clearance = tolerance::active_clearance(&stored_tolerances()?);
+        let closed: Vec<&str> = bodies
+            .iter()
+            .filter(|b| b.closed)
+            .map(|b| b.name.as_str())
+            .collect();
+        if with_gaps && (2..=preflight::MAX_BODIES).contains(&closed.len()) {
+            let call =
+                json!({ "bodies": closed, "nearest": 1, "clearance": clearance.unwrap_or(0.0) });
+            if let Some(reply) = commands::run("inspect.clearance", &call.to_string())
+                .ok()
+                .and_then(|t| serde_json::from_str::<Value>(&t).ok())
+            {
+                for (name, gap) in preflight::gaps(&reply) {
+                    if let Some(row) = rows.iter_mut().find(|r| r.body == name) {
+                        preflight::add_gap(row, gap, clearance);
+                    }
+                }
+            }
+        }
         ui::clear_data(PANEL)?;
-        ui::set_data(PANEL, &to_data(preflight::panel_data(&rows, &p)))?;
+        ui::set_data(PANEL, &to_data(preflight::panel_data(&rows, &p, clearance)))?;
         Ok(preflight::reply(&rows).to_string())
     }
 
@@ -619,11 +643,18 @@ mod component {
                             widget: Widget::Group(vec![1, 2, 3]),
                         },
                         Node {
-                            widget: Widget::Toolbar(vec![ButtonSpec {
-                                label: "Refresh".into(),
-                                icon: None,
-                                entry: "preflight-refresh".into(),
-                            }]),
+                            widget: Widget::Toolbar(vec![
+                                ButtonSpec {
+                                    label: "Refresh".into(),
+                                    icon: None,
+                                    entry: "preflight-refresh".into(),
+                                },
+                                ButtonSpec {
+                                    label: "Check gaps".into(),
+                                    icon: None,
+                                    entry: "preflight-gaps".into(),
+                                },
+                            ]),
                         },
                         Node {
                             widget: Widget::Table(TableSpec {
@@ -636,6 +667,7 @@ mod component {
                                     column("size", "Size mm"),
                                     column("fit", "Build volume"),
                                     column("overhang", "Overhang mm²"),
+                                    column("gap", "Nearest body mm"),
                                     column("volume", "Volume cm³"),
                                     column("filament_g", "Filament g"),
                                     column("filament_m", "Filament m"),
@@ -653,6 +685,7 @@ mod component {
                                 bind: "/profile".into(),
                                 fields: vec![
                                     text_field("state", "Checked"),
+                                    text_field("clearance", "Clearance"),
                                     text_field("printer", "Build volume"),
                                     text_field("filament", "Filament"),
                                 ],
