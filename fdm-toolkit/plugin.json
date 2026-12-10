@@ -1,7 +1,7 @@
 {
   "id": "fdm-toolkit",
   "name": "FDM Toolkit",
-  "version": "0.15.1",
+  "version": "0.16.0",
   "description": "Design helpers for FDM 3D printing: heat-set insert holes, print orientation, a Preflight panel for build volume, overhang and filament, tolerance calibration and splitting parts too big for the printer.",
   "capabilities": [
     "commands@0.2",
@@ -33,7 +33,9 @@
       "sketch.text",
       "sketch.finish",
       "solid.emboss",
-      "solid.pattern.circular"
+      "solid.pattern.circular",
+      "sketch.project",
+      "solid.cell_grid"
     ],
     "entries": [
       {
@@ -981,6 +983,108 @@
             "kind": "ribbon",
             "name": "Model",
             "label": "Arrange on plate"
+          }
+        ]
+      },
+      {
+        "name": "lightweight-pattern",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "title": "Lightweight pattern",
+          "x-solidcraft-field-order": "declared",
+          "required": [
+            "face"
+          ],
+          "properties": {
+            "face": {
+              "type": "array",
+              "title": "Face",
+              "description": "A point on a flat face, on its material. The cells go through the wall there.",
+              "minItems": 1,
+              "maxItems": 1,
+              "x-solidcraft-selection": {
+                "version": 1,
+                "accept": [
+                  "face"
+                ]
+              }
+            },
+            "shape": {
+              "type": "string",
+              "title": "Cells",
+              "default": "hexagon",
+              "oneOf": [
+                {
+                  "const": "hexagon",
+                  "title": "Hexagons"
+                },
+                {
+                  "const": "diamond",
+                  "title": "Diamonds"
+                },
+                {
+                  "const": "circle",
+                  "title": "Circles"
+                },
+                {
+                  "const": "voronoi",
+                  "title": "Voronoi"
+                }
+              ],
+              "description": "On walls hexagons stand on a point and diamonds have 45° sides, so they print without support."
+            },
+            "size": {
+              "type": "number",
+              "title": "Cell size",
+              "default": 8,
+              "minimum": 2,
+              "maximum": 100,
+              "unit": "mm",
+              "description": "Across a cell (across the flats for hexagons)."
+            },
+            "line_width": {
+              "type": "number",
+              "title": "Line width",
+              "default": 0.45,
+              "minimum": 0.2,
+              "maximum": 1.2,
+              "unit": "mm",
+              "description": "Your slicer's extrusion width, usually a little more than the nozzle."
+            },
+            "lines": {
+              "type": "integer",
+              "title": "Lines per web",
+              "default": 2,
+              "minimum": 1,
+              "maximum": 10,
+              "description": "The wall between cells is this many lines wide, so the slicer fills it without gaps."
+            },
+            "rim": {
+              "type": "number",
+              "title": "Rim",
+              "default": 3,
+              "minimum": 0,
+              "maximum": 50,
+              "unit": "mm",
+              "description": "Kept solid along the face's edges and round its holes."
+            },
+            "depth": {
+              "type": "number",
+              "title": "Pocket depth",
+              "default": 0,
+              "minimum": 0,
+              "maximum": 100,
+              "unit": "mm",
+              "description": "0: through the wall at the picked point (not through the far side of a box). Above 0: pockets this deep."
+            }
+          }
+        },
+        "slots": [
+          {
+            "kind": "ribbon",
+            "name": "Model",
+            "label": "Lightweight pattern"
           }
         ]
       },

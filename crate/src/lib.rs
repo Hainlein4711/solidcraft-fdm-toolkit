@@ -16,6 +16,8 @@
 //! - `language`: the language of the plugin's messages (English or German), see `i18n`.
 //! - `split-for-printer`: cuts bodies too big for the printer into pieces with dowel holes (a long
 //!   job with progress).
+//! - `lightweight-pattern`: a grid of cells cut into a flat face to save material, laid out for
+//!   FDM (see `pattern`).
 
 mod arrange;
 mod bottom;
@@ -26,6 +28,7 @@ mod i18n;
 mod knurl;
 mod label;
 mod orient;
+mod pattern;
 mod preflight;
 mod rounds;
 mod split;
@@ -53,6 +56,7 @@ mod component {
     use crate::knurl;
     use crate::label;
     use crate::orient;
+    use crate::pattern;
     use crate::preflight::{self, Profile};
     use crate::rounds;
     use crate::split;
@@ -103,6 +107,7 @@ mod component {
                 "living-hinge" => living_hinge(&params),
                 "knurl" => knurl_face(&params),
                 "arrange" => arrange_on_plate(&params),
+                "lightweight-pattern" => lightweight_pattern(&params),
                 "tolerance-test" => tolerance_test(&params),
                 "split-for-printer" => split_for_printer(&params),
                 "tolerance-save" => {
@@ -435,6 +440,48 @@ mod component {
             commands::run(command, &call.to_string())?;
         }
         Ok(flex::reply(&r).to_string())
+    }
+
+    fn lightweight_pattern(params: &Value) -> Result<String, PluginError> {
+        let r = pattern::request(params).map_err(from_plan)?;
+        let faces = parse(&commands::run(
+            "model.faces",
+            &json!({ "body": r.body }).to_string(),
+        )?)?;
+        let (n, centre, area) =
+            pattern::face(&faces, r.index).ok_or_else(|| invalid("face", t("pick a flat face")))?;
+        pattern::check(&r, area).map_err(from_plan)?;
+        let print_faces = parse(&commands::run("body.print_faces", "{}")?)?;
+        let up = preflight::print_face(&print_faces, &r.body)
+            .and_then(|f| preflight::up_from_faces(&faces, &f))
+            .unwrap_or([0.0, 0.0, 1.0]);
+        let lie = pattern::lie(n, up);
+        let (x, y) = pattern::frame(n, up).ok_or_else(|| invalid("face", t("pick a flat face")))?;
+        let wall = if r.depth > 0.0 {
+            None
+        } else {
+            let classes = parse(&commands::run(
+                "inspect.classify_points",
+                &pattern::probe(&r, n).to_string(),
+            )?)?;
+            pattern::wall_depth(&classes).map_err(from_plan)?
+        };
+        let depth = pattern::cut_depth(&r, wall);
+        let before = pattern::volume(&parse(&commands::run("inspect.measure", "{}")?)?, &r.body);
+        let sketch = parse(&commands::run(
+            "sketch.create",
+            &pattern::sketch_call(centre, x, y).to_string(),
+        )?)?;
+        let id = sketch.get("sketch").cloned().unwrap_or(Value::Null);
+        commands::run("sketch.project", &pattern::project_call(&r).to_string())?;
+        commands::run("sketch.finish", "{}")?;
+        commands::run(
+            "solid.cell_grid",
+            &pattern::grid_call(&r, &id, lie, depth).to_string(),
+        )?;
+        let after = pattern::volume(&parse(&commands::run("inspect.measure", "{}")?)?, &r.body);
+        let density = profile()?.density;
+        Ok(pattern::reply(&r, lie, depth, before, after, density).to_string())
     }
 
     fn part_label(params: &Value) -> Result<String, PluginError> {
