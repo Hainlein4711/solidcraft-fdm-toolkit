@@ -1,0 +1,22 @@
+{
+  "entry": "lightweight-pattern",
+  "design": "big-plate.sc",
+  "params": {
+    "face": [
+      {
+        "type": "face",
+        "body": "Plate",
+        "index": 0,
+        "point": [
+          100,
+          100,
+          10
+        ]
+      }
+    ],
+    "size": 2
+  },
+  "expect": {
+    "error": "invalid_input"
+  }
+}

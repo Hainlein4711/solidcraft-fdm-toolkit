@@ -125,6 +125,18 @@ Cuts straight grip grooves along a round outer face, such as a knob's side, over
 
 Sets the picked bodies down on Z = 0 and lays them out side by side within the printer profile's bed, starting at its corner (0, 0), in rows along X, deepest first, `spacing` apart (default 5 mm). Bodies are laid out by their bounding boxes as they stand, so turn them first with Print orientation's "Rotate body". What does not fit starts a further plate 20 mm to the right; a body bigger than the bed gets a plate of its own and is named in the reply. Each body is moved with SolidCraft's Move feature.
 
+### Lightweight pattern (`fdm-toolkit.lightweight-pattern`)
+
+Cuts a grid of cells into a flat face to save filament and print time: hexagons (default), diamonds, circles or Voronoi cells. Pick a point on the face's material. The cells are SolidCraft's own Cell Grid feature, so the pattern stays editable in the timeline. What the tool adds for FDM:
+
+- The sketch is made on the face and its outline projected; holes in the face are kept clear, with the same rim as the outer edge (`rim`, default 3 mm). Only whole cells are cut.
+- The web between cells is `lines` extrusion lines of `line_width` (default 2 × 0.45 mm), so the slicer fills it without gaps.
+- On walls (faces that are not level as printed, judged from the body's print face) the grid turns so that no cell has a flat top: hexagons stand on a point, diamonds have 45° sides. Circles larger than 6 mm and Voronoi cells on a wall get a note.
+- By default the cells go through the wall at the picked point, as deep as the wall is thick there (probed along the normal, to 0.1 mm), not through the whole body, so the far side of a box stays closed. `depth` above 0 cuts pockets of that depth instead.
+- The reply gives the material removed in mm³, per cent of the body and grams (density from the printer profile).
+
+SolidCraft's Cell Grid cuts at most 1000 cells per feature; the tool estimates the count from the face's area first and names the smallest cell size that fits.
+
 ### Elephant foot chamfer (`fdm-toolkit.elephant-foot`)
 
 The first layer is pressed onto the plate and comes out wider than drawn: outlines grow and holes shrink at the bottom, so parts that fit elsewhere bind there. This tool puts a small 45° chamfer (default 0.4 mm) on every edge of the face a body is printed on, holes included. That face is the body's print face, or else every face pointing straight down at the body's lowest point. Edges are found by name from SolidCraft's exact model, and the chamfer is SolidCraft's own Chamfer feature, so it can be edited or removed in the timeline. A body with no flat face at its lowest point is left alone. If one edge cannot take the chamfer, for example because it is too short for the size, nothing is changed and SolidCraft's reason is shown: try a smaller size.
@@ -163,7 +175,7 @@ Exactly one zip per release, otherwise “Install from URL” refuses it.
 
 ## Discovery
 
-`solidcraft-workshop.json` describes the plugin for the SolidCraft Workshop and plugin directories: name, summary, licence, category, tags, package asset and preview image. The images `images/heat-set-holes.png` and `images/tolerance-test.png` are made from the `.json` script of the same name with `solidcraft-cli snapshot images/<name>.json --out images/<name>.png --width 1280 --height 800 --no-axes`. The other images show the result of a test case: `solidcraft-cli plugin test fdm-toolkit --out out` keeps each case's design, and `solidcraft-cli snapshot --in out/<case>.sc --out images/<name>.png --width 1280 --height 800 --view iso --quality fine --no-axes` draws it. The cases are `printable-edges-rounded-block` (printable-edges), `pip-hinge-on-empty-design` (print-in-place-hinge), `part-label-body-name-raised` (part-label), `living-hinge-across-block` (living-hinge), `knurl-knob` (knurl) and `split-plate-in-four` (split-for-printer). The repository also needs the topic `solidcraft-plugin`.
+`solidcraft-workshop.json` describes the plugin for the SolidCraft Workshop and plugin directories: name, summary, licence, category, tags, package asset and preview image. The images `images/heat-set-holes.png` and `images/tolerance-test.png` are made from the `.json` script of the same name with `solidcraft-cli snapshot images/<name>.json --out images/<name>.png --width 1280 --height 800 --no-axes`. The other images show the result of a test case: `solidcraft-cli plugin test fdm-toolkit --out out` keeps each case's design, and `solidcraft-cli snapshot --in out/<case>.sc --out images/<name>.png --width 1280 --height 800 --view iso --quality fine --no-axes` draws it. The cases are `printable-edges-rounded-block` (printable-edges), `pip-hinge-on-empty-design` (print-in-place-hinge), `part-label-body-name-raised` (part-label), `living-hinge-across-block` (living-hinge), `knurl-knob` (knurl), `split-plate-in-four` (split-for-printer) and `lightweight-pattern-wall-hexagons` (lightweight-pattern). The repository also needs the topic `solidcraft-plugin`.
 
 ## Layout
 

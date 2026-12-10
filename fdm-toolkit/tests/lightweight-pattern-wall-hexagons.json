@@ -1,0 +1,43 @@
+{
+  "entry": "lightweight-pattern",
+  "design": "wall.sc",
+  "params": {
+    "face": [
+      {
+        "type": "face",
+        "body": "Wall",
+        "index": 3,
+        "point": [
+          30,
+          0,
+          20
+        ]
+      }
+    ]
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "body": "Wall",
+        "shape": "hexagon",
+        "size": 8.0,
+        "web": 0.9,
+        "rim": 3.0,
+        "face": "wall",
+        "angle": 30.0,
+        "depth": 3.05,
+        "removed_mm3": 2826.7,
+        "removed_percent": 39.3,
+        "saved_g": 3.5,
+        "notes": []
+      }
+    },
+    "model": {
+      "body_count": 1,
+      "total": {
+        "volume_mm3": 4373.293082047592
+      }
+    },
+    "tolerance": 0.0001
+  }
+}

@@ -415,6 +415,35 @@ const DE: &[(&str, &str)] = &[
         "bigger than the bed: {0}. Split them with Split for printer.",
         "größer als das Druckbett: {0}. Mit „Split for printer“ teilen.",
     ),
+    // lightweight pattern
+    (
+        "must be `hexagon`, `diamond`, `circle` or `voronoi`",
+        "muss `hexagon`, `diamond`, `circle` oder `voronoi` sein",
+    ),
+    (
+        "too small for this face: about {0} cells, at most {1}. Use at least {2} mm.",
+        "zu klein für diese Fläche: etwa {0} Zellen, höchstens {1}. Mindestens {2} mm wählen.",
+    ),
+    (
+        "pick a point on the face's material, away from holes and edges",
+        "einen Punkt auf dem Material der Fläche wählen, nicht an Bohrungen und Kanten",
+    ),
+    (
+        "On a wall the top of each circle overhangs; hexagons or diamonds print cleaner.",
+        "An einer Wand hängt die Oberseite jedes Kreises über; Waben oder Rauten drucken sauberer.",
+    ),
+    (
+        "On a wall some Voronoi cells have flat tops that must bridge.",
+        "An einer Wand haben manche Voronoi-Zellen flache Oberseiten, die überbrückt werden müssen.",
+    ),
+    (
+        "The pockets open downwards: their ceilings bridge up to {0} mm.",
+        "Die Taschen öffnen nach unten: Ihre Decken überbrücken bis zu {0} mm.",
+    ),
+    (
+        "Webs one line wide are fragile; two lines are stronger.",
+        "Stege aus einer Linie sind empfindlich; zwei Linien halten mehr.",
+    ),
     // language
     ("Plugin language: English", "Plugin-Sprache: Deutsch"),
     ("must be `en` or `de`", "muss `en` oder `de` sein"),

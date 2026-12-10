@@ -1,0 +1,43 @@
+{
+  "entry": "lightweight-pattern",
+  "design": "tray.sc",
+  "params": {
+    "face": [
+      {
+        "type": "face",
+        "body": "Tray",
+        "index": 4,
+        "point": [
+          40,
+          30,
+          15
+        ]
+      }
+    ]
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "body": "Tray",
+        "shape": "hexagon",
+        "size": 8.0,
+        "web": 0.9,
+        "rim": 3.0,
+        "face": "wall",
+        "angle": 30.0,
+        "depth": 2.05,
+        "removed_mm3": 332.6,
+        "removed_percent": 3.9,
+        "saved_g": 0.4,
+        "notes": []
+      }
+    },
+    "model": {
+      "body_count": 1,
+      "total": {
+        "volume_mm3": 8282.897577182159
+      }
+    },
+    "tolerance": 0.0001
+  }
+}
