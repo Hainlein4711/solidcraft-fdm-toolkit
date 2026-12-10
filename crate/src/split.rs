@@ -553,6 +553,9 @@ pub fn body_reply(
     if let Some(why) = no_dowels {
         notes.push(t(why));
     }
+    if let Some(why) = no_dowels {
+        notes.push(why.to_string());
+    }
     if faces_without > 0 {
         notes.push(tf(
             "{0} cut face(s) had no room for a dowel",
