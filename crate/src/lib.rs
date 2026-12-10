@@ -19,10 +19,12 @@
 //! - `lightweight-pattern`: a grid of cells cut into a flat face to save material, laid out for
 //!   FDM (see `pattern`).
 //! - `snap-fit`: a snap arm on one part and the matching window in the other (see `snap`).
+//! - `flexure`: a printed meander spring or parallel-blade guide (see `flexure`).
 
 mod arrange;
 mod bottom;
 mod flex;
+mod flexure;
 mod heat_set;
 mod hinge;
 mod i18n;
@@ -52,6 +54,7 @@ mod component {
     use crate::arrange;
     use crate::bottom;
     use crate::flex;
+    use crate::flexure;
     use crate::heat_set::{self, PlanError};
     use crate::hinge;
     use crate::i18n::{self, Lang, t, tf};
@@ -112,6 +115,7 @@ mod component {
                 "arrange" => arrange_on_plate(&params),
                 "lightweight-pattern" => lightweight_pattern(&params),
                 "snap-fit" => snap_fit(&params),
+                "flexure" => flexure_part(&params),
                 "tolerance-test" => tolerance_test(&params),
                 "split-for-printer" => split_for_printer(&params),
                 "tolerance-save" => {
@@ -522,6 +526,27 @@ mod component {
             &snap::window_call(&r, &plan, depth).to_string(),
         )?;
         Ok(snap::reply(&r, &plan, source, depth, up).to_string())
+    }
+
+    fn flexure_part(params: &Value) -> Result<String, PluginError> {
+        let r = flexure::request(params).map_err(from_plan)?;
+        let boxes = split::bboxes(&parse(&commands::run("inspect.measure", "{}")?)?);
+        let max_x = boxes.iter().map(|(_, b)| b.max[0]).reduce(f64::max);
+        let mut name = String::new();
+        for (i, mut call) in flexure::box_calls(&r, tolerance::origin(max_x))
+            .into_iter()
+            .enumerate()
+        {
+            if i > 0 {
+                call["targets"] = json!([name]);
+            }
+            let reply = commands::run("solid.box", &call.to_string())?;
+            if i == 0 {
+                let fallback = call["body_name"].as_str().unwrap_or(flexure::SPRING);
+                name = created(&reply, fallback);
+            }
+        }
+        Ok(flexure::reply(&r, &name).to_string())
     }
 
     fn part_label(params: &Value) -> Result<String, PluginError> {
