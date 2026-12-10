@@ -1,0 +1,78 @@
+{
+  "entry": "arrange",
+  "design": "gaps.sc",
+  "params": {
+    "bodies": [
+      {
+        "type": "body",
+        "name": "A"
+      },
+      {
+        "type": "body",
+        "name": "B"
+      },
+      {
+        "type": "body",
+        "name": "C"
+      },
+      {
+        "type": "body",
+        "name": "D"
+      }
+    ],
+    "spacing": 5
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "plates": 1,
+        "bodies": [
+          {
+            "body": "A",
+            "plate": 1,
+            "corner": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "body": "B",
+            "plate": 1,
+            "corner": [
+              15.0,
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "body": "C",
+            "plate": 1,
+            "corner": [
+              30.0,
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "body": "D",
+            "plate": 1,
+            "corner": [
+              45.0,
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "note": null
+      }
+    },
+    "model": {
+      "body_count": 4,
+      "total": {
+        "volume_mm3": 4000.0
+      }
+    },
+    "tolerance": 0.0001
+  }
+}

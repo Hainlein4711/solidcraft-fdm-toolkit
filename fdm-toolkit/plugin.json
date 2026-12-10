@@ -1,7 +1,7 @@
 {
   "id": "fdm-toolkit",
   "name": "FDM Toolkit",
-  "version": "0.14.0",
+  "version": "0.15.0",
   "description": "Design helpers for FDM 3D printing: heat-set insert holes, print orientation, a Preflight panel for build volume, overhang and filament, tolerance calibration and splitting parts too big for the printer.",
   "capabilities": [
     "commands@0.2",
@@ -938,6 +938,49 @@
             "kind": "ribbon",
             "name": "Model",
             "label": "Knurl"
+          }
+        ]
+      },
+      {
+        "name": "arrange",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "title": "Arrange on plate",
+          "x-solidcraft-field-order": "declared",
+          "required": [
+            "bodies"
+          ],
+          "properties": {
+            "bodies": {
+              "type": "array",
+              "title": "Bodies",
+              "description": "Set down on Z = 0 and laid out side by side within the printer profile's bed, as they stand. Turn them first with Print orientation.",
+              "minItems": 1,
+              "maxItems": 16,
+              "x-solidcraft-selection": {
+                "version": 1,
+                "accept": [
+                  "body"
+                ]
+              }
+            },
+            "spacing": {
+              "type": "number",
+              "title": "Spacing",
+              "default": 5,
+              "minimum": 0,
+              "maximum": 50,
+              "unit": "mm",
+              "description": "Gap between bodies. What does not fit goes on a further plate, 20 mm to the right."
+            }
+          }
+        },
+        "slots": [
+          {
+            "kind": "ribbon",
+            "name": "Model",
+            "label": "Arrange on plate"
           }
         ]
       },

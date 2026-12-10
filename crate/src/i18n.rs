@@ -410,6 +410,11 @@ const DE: &[(&str, &str)] = &[
         "too deep for this pitch: the grooves would merge. At most {0} mm.",
         "zu tief für diese Teilung: Die Rillen würden verschmelzen. Höchstens {0} mm.",
     ),
+    // arrange on plate
+    (
+        "bigger than the bed: {0}. Split them with Split for printer.",
+        "größer als das Druckbett: {0}. Mit „Split for printer“ teilen.",
+    ),
     // language
     ("Plugin language: English", "Plugin-Sprache: Deutsch"),
     ("must be `en` or `de`", "muss `en` oder `de` sein"),
