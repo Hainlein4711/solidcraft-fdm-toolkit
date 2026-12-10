@@ -10,6 +10,7 @@
 //! Ranking: least overhang area first; within 1 mm² of each other, the larger contact area
 //! first; then the lower height.
 
+use crate::i18n::{decimal, t, tf};
 use serde_json::{Value, json};
 
 use crate::heat_set::{PlanError, field};
@@ -144,7 +145,7 @@ fn number(params: &Value, key: &'static str, range: (f64, f64)) -> Result<Option
             if !(n.is_finite() && n >= range.0 && n <= range.1) {
                 return Err(field(
                     key,
-                    format!("must be between {} and {}", range.0, range.1),
+                    tf("must be between {0} and {1}", &[&range.0, &range.1]),
                 ));
             }
             Ok(Some(n))
@@ -321,7 +322,7 @@ pub fn body_reply(body: &str, ranked: &[Evaluation], applied: bool, rotated: boo
             "checked": 0,
             "applied": false,
             "rotated": false,
-            "note": "no flat face to rest on",
+            "note": t("no flat face to rest on"),
         }),
     }
 }
@@ -330,15 +331,29 @@ pub fn body_reply(body: &str, ranked: &[Evaluation], applied: bool, rotated: boo
 pub fn summary(body: &str, ranked: &[Evaluation], applied: bool, rotated: bool) -> String {
     match ranked.first() {
         Some(b) => format!(
-            "{body}: best face {} (overhang {:.0} mm², contact {:.0} mm², height {:.1} mm){}{}",
-            b.candidate.face,
-            b.overhang_mm2,
-            b.candidate.area,
-            b.height_mm,
-            if rotated { ", turned onto it" } else { "" },
-            if applied { ", set as print face" } else { "" }
+            "{}{}{}",
+            tf(
+                "{0}: best face {1} (overhang {2} mm², contact {3} mm², height {4} mm)",
+                &[
+                    &body,
+                    &b.candidate.face,
+                    &decimal(b.overhang_mm2, 0),
+                    &decimal(b.candidate.area, 0),
+                    &decimal(b.height_mm, 1),
+                ],
+            ),
+            if rotated {
+                t(", turned onto it")
+            } else {
+                String::new()
+            },
+            if applied {
+                t(", set as print face")
+            } else {
+                String::new()
+            }
         ),
-        None => format!("{body}: no flat face to rest on"),
+        None => tf("{0}: no flat face to rest on", &[&body]),
     }
 }
 

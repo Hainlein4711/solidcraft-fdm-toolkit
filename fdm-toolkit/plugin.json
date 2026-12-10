@@ -1,7 +1,7 @@
 {
   "id": "fdm-toolkit",
   "name": "FDM Toolkit",
-  "version": "0.6.1",
+  "version": "0.7.0",
   "description": "Design helpers for FDM 3D printing: heat-set insert holes, print orientation, a Preflight panel for build volume, overhang and filament, tolerance calibration and splitting parts too big for the printer.",
   "capabilities": [
     "commands@0.2",
@@ -644,6 +644,41 @@
             "kind": "ribbon",
             "name": "Model",
             "label": "Split for printer"
+          }
+        ]
+      },
+      {
+        "name": "language",
+        "effect": "edit",
+        "dialog_hook": true,
+        "input_schema": {
+          "type": "object",
+          "title": "Plugin language",
+          "x-solidcraft-preview": false,
+          "properties": {
+            "language": {
+              "type": "string",
+              "title": "Language",
+              "default": "en",
+              "description": "Language of the plugin's messages, hints and panel values. SolidCraft does not tell plugins its own language, and dialog titles and labels stay English.",
+              "oneOf": [
+                {
+                  "const": "en",
+                  "title": "English"
+                },
+                {
+                  "const": "de",
+                  "title": "Deutsch"
+                }
+              ]
+            }
+          }
+        },
+        "slots": [
+          {
+            "kind": "ribbon",
+            "name": "Model",
+            "label": "Plugin language"
           }
         ]
       }

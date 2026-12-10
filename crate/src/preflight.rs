@@ -10,6 +10,7 @@
 //! design's bounding box only when the body is printed as modelled (+Z); with another print face
 //! only the height is checked, because an axis-aligned box says nothing about the turned footprint.
 
+use crate::i18n::{decimal, t, tf};
 use serde_json::{Map, Value, json};
 
 use crate::heat_set::{PlanError, field};
@@ -120,7 +121,7 @@ impl Profile {
                     if !(n.is_finite() && n >= range.0 && n <= range.1) {
                         return Err(field(
                             key,
-                            format!("must be between {} and {}", range.0, range.1),
+                            tf("must be between {0} and {1}", &[&range.0, &range.1]),
                         ));
                     }
                     p.set(key, n);
@@ -342,10 +343,10 @@ pub fn row(
             None => "as modelled (+Z)".into(),
         },
         size: if is_plus_z(up) {
-            format!("{:.1} × {:.1} × {:.1}", x, y, z)
+            format!("{} × {} × {}", fixed(x), fixed(y), fixed(z))
         } else {
             match overhang.and_then(|o| o.height_mm) {
-                Some(h) => format!("height {h:.1}"),
+                Some(h) => tf("height {0}", &[&fixed(h)]),
                 None => "–".into(),
             }
         },
@@ -355,6 +356,20 @@ pub fn row(
         filament_g: round(filament_g, 1),
         filament_m: round(filament_m, 2),
         cost: round(filament_g / 1000.0 * p.price_per_kg, 2),
+    }
+}
+
+/// One decimal, in the current language.
+fn fixed(n: f64) -> String {
+    format!("{n:.1}").replace('.', &crate::i18n::current().decimal().to_string())
+}
+
+/// The orientation as the panel shows it, in the current language. The row keeps the English
+/// text, which the reply gives to scripts.
+fn orientation(english: &str) -> String {
+    match english.strip_prefix("print face ") {
+        Some(face) => tf("print face {0}", &[&face]),
+        None => t(english),
     }
 }
 
@@ -373,10 +388,13 @@ pub fn panel_data(rows: &[Row], p: &Profile) -> Vec<(String, Cell)> {
         let base = format!("/bodies/{i}");
         out.push((format!("{base}/id"), Cell::Text(format!("b{i}"))));
         out.push((format!("{base}/body"), text(&r.body)));
-        out.push((format!("{base}/status"), text(r.status)));
-        out.push((format!("{base}/orientation"), text(&r.orientation)));
+        out.push((format!("{base}/status"), text(&t(r.status))));
+        out.push((
+            format!("{base}/orientation"),
+            text(&orientation(&r.orientation)),
+        ));
         out.push((format!("{base}/size"), text(&r.size)));
-        out.push((format!("{base}/fit"), text(r.fit.label())));
+        out.push((format!("{base}/fit"), text(&t(r.fit.label()))));
         out.push((
             format!("{base}/overhang"),
             match r.overhang_mm2 {
@@ -400,8 +418,8 @@ pub fn panel_data(rows: &[Row], p: &Profile) -> Vec<(String, Cell)> {
             .or_else(|| rows.iter().map(|r| r.status).find(|s| *s != "OK"))
             .unwrap_or("OK");
         out.push((format!("{base}/id"), text("total")));
-        out.push((format!("{base}/body"), text("Total")));
-        out.push((format!("{base}/status"), text(worst)));
+        out.push((format!("{base}/body"), text(&t("Total"))));
+        out.push((format!("{base}/status"), text(&t(worst))));
         out.push((
             format!("{base}/volume"),
             Cell::Number(round(sum(|r| r.volume_cm3), 2)),
@@ -419,7 +437,7 @@ pub fn panel_data(rows: &[Row], p: &Profile) -> Vec<(String, Cell)> {
             Cell::Number(round(sum(|r| r.cost), 2)),
         ));
     }
-    out.push(("/profile/state".into(), Cell::Text(FRESH.into())));
+    out.push(("/profile/state".into(), Cell::Text(t(FRESH))));
     out.push((
         "/profile/printer".into(),
         Cell::Text(format!(
@@ -429,9 +447,14 @@ pub fn panel_data(rows: &[Row], p: &Profile) -> Vec<(String, Cell)> {
     ));
     out.push((
         "/profile/filament".into(),
-        Cell::Text(format!(
-            "{} mm, {} g/cm³, {} % fill, {} per kg",
-            p.filament_diameter, p.density, p.fill_percent, p.price_per_kg
+        Cell::Text(tf(
+            "{0} mm, {1} g/cm³, {2} % fill, {3} per kg",
+            &[
+                &decimal(p.filament_diameter, 3),
+                &decimal(p.density, 3),
+                &decimal(p.fill_percent, 3),
+                &decimal(p.price_per_kg, 2),
+            ],
         )),
     ));
     out
@@ -439,7 +462,7 @@ pub fn panel_data(rows: &[Row], p: &Profile) -> Vec<(String, Cell)> {
 
 /// The panel data after the design changed: only the check line, marked outdated.
 pub fn stale_data() -> Vec<(String, Cell)> {
-    vec![("/profile/state".into(), Cell::Text(STALE.into()))]
+    vec![("/profile/state".into(), Cell::Text(t(STALE)))]
 }
 
 /// The reply of a refresh: the rows as JSON, for scripts and tests.
@@ -640,7 +663,7 @@ mod tests {
         assert!(data.contains(&("/profile/state".into(), Cell::Text(FRESH.into()))));
         assert_eq!(
             stale_data(),
-            vec![("/profile/state".into(), Cell::Text(STALE.into()))]
+            vec![("/profile/state".into(), Cell::Text(t(STALE)))]
         );
     }
 

@@ -13,6 +13,7 @@
 //! Saved clearances are per user (user storage key `tolerances`):
 //! `{"active": "<profile>", "profiles": {"<profile>": <clearance mm>}}`.
 
+use crate::i18n::{t, tf};
 use serde_json::{Map, Value, json};
 
 use crate::heat_set::{PlanError, field};
@@ -64,7 +65,7 @@ fn number(
             } else {
                 Err(field(
                     key,
-                    format!("must be between {} and {}", range.0, range.1),
+                    tf("must be between {0} and {1}", &[&range.0, &range.1]),
                 ))
             }
         }
@@ -102,9 +103,9 @@ pub fn coupon(params: &Value, at: f64) -> Result<Coupon, PlanError> {
     if last > CLEARANCE.1 {
         return Err(field(
             "step",
-            format!(
-                "the last hole would have {last} mm clearance; at most {} mm",
-                CLEARANCE.1
+            tf(
+                "the last hole would have {0} mm clearance; at most {1} mm",
+                &[&last, &CLEARANCE.1],
             ),
         ));
     }
@@ -163,7 +164,7 @@ pub fn coupon_reply(c: &Coupon, plate: &str, pin: &str) -> Value {
         "plate": plate,
         "pin": pin,
         "holes": c.holes,
-        "next": "Print plate and pin, try the pin in each hole (hole 1 has one dot) and save the clearance of the first hole it slides in with Save clearance.",
+        "next": t("Print plate and pin, try the pin in each hole (hole 1 has one dot) and save the clearance of the first hole it slides in with Save clearance."),
     })
 }
 
@@ -209,7 +210,7 @@ fn name_param(params: &Value) -> Result<Option<String>, PlanError> {
             if s.is_empty() {
                 Ok(None)
             } else if s.chars().count() > MAX_NAME {
-                Err(field("profile", format!("at most {MAX_NAME} characters")))
+                Err(field("profile", tf("at most {0} characters", &[&MAX_NAME])))
             } else {
                 Ok(Some(s.to_string()))
             }
@@ -284,10 +285,15 @@ pub fn save_patches(values: &Value, stored: &Value) -> Value {
 pub fn apply_patches(stored: &Value) -> Value {
     let hint = match active(stored) {
         Some(a) => {
-            let c = profiles(stored).get(&a).and_then(Value::as_f64).unwrap_or(0.0);
-            format!("Empty: the active profile, {a} ({c} mm).")
+            let c = profiles(stored)
+                .get(&a)
+                .and_then(Value::as_f64)
+                .unwrap_or(0.0);
+            tf("Empty: the active profile, {0} ({1} mm).", &[&a, &c])
         }
-        None => "No clearance saved yet: print the tolerance test and save one, or enter a clearance below.".to_string(),
+        None => t(
+            "No clearance saved yet: print the tolerance test and save one, or enter a clearance below.",
+        ),
     };
     json!({ "profile": { "hint": hint } })
 }
@@ -306,7 +312,10 @@ pub fn apply(params: &Value, stored: &Value) -> Result<(Vec<Value>, Value), Plan
         return Err(field("faces", "pick at least one face"));
     }
     if faces.len() > MAX_FACES {
-        return Err(field("faces", format!("at most {MAX_FACES} faces at once")));
+        return Err(field(
+            "faces",
+            tf("at most {0} faces at once", &[&MAX_FACES]),
+        ));
     }
     // (body or none, points on its faces)
     let mut groups: Vec<(Option<String>, Vec<Value>)> = Vec::new();
@@ -345,7 +354,7 @@ pub fn apply(params: &Value, stored: &Value) -> Result<(Vec<Value>, Value), Plan
         let c = all
             .get(&name)
             .and_then(Value::as_f64)
-            .ok_or_else(|| field("profile", format!("no clearance saved for `{name}`")))?;
+            .ok_or_else(|| field("profile", tf("no clearance saved for `{0}`", &[&name])))?;
         (c, Some(name))
     };
     let offset = round(-clearance / if both { 4.0 } else { 2.0 });

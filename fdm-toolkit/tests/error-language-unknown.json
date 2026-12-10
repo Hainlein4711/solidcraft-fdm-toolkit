@@ -1,0 +1,6 @@
+{
+  "entry": "language",
+  "design": "block.sc",
+  "params": {"language": "xx"},
+  "expect": {"error": "invalid_input"}
+}

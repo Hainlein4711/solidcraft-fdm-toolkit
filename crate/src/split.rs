@@ -11,6 +11,7 @@
 //! out, is inside the material along the whole hole. Each face between two pieces gets up to two,
 //! as far apart as possible.
 
+use crate::i18n::{decimal, t, tf};
 use serde_json::{Value, json};
 
 use crate::heat_set::{PlanError, field};
@@ -71,7 +72,7 @@ fn number(
             } else {
                 Err(field(
                     key,
-                    format!("must be between {} and {}", range.0, range.1),
+                    tf("must be between {0} and {1}", &[&range.0, &range.1]),
                 ))
             }
         }
@@ -248,7 +249,10 @@ pub fn plan(bbox: &Bbox, profile: &Profile, request: &Request) -> Result<Plan, P
     if plan.pieces() > MAX_PIECES {
         return Err(field(
             "bodies",
-            format!("would make {} pieces; at most {MAX_PIECES}", plan.pieces()),
+            tf(
+                "would make {0} pieces; at most {1}",
+                &[&plan.pieces(), &MAX_PIECES],
+            ),
         ));
     }
     Ok(plan)
@@ -541,29 +545,33 @@ pub fn body_reply(
         .collect();
     let mut notes = Vec::new();
     if plan.turned {
-        notes.push("turn the pieces 90° on the build plate".to_string());
+        notes.push(t("turn the pieces 90° on the build plate"));
     }
     if plan.too_tall {
-        notes.push("taller than the printer; allow height splitting".to_string());
+        notes.push(t("taller than the printer; allow height splitting"));
     }
     if let Some(why) = no_dowels {
-        notes.push(why.to_string());
+        notes.push(t(why));
     }
     if faces_without > 0 {
-        notes.push(format!(
-            "{faces_without} cut face(s) had no room for a dowel"
+        notes.push(tf(
+            "{0} cut face(s) had no room for a dowel",
+            &[&faces_without],
         ));
     }
     if let (Some((d, depth)), true) = (hole, dowels > 0) {
         notes.push(match request.dowels {
-            Dowels::Pins => format!(
-                "print {dowels} pin(s) Ø {} mm, {} mm long",
-                round(request.pin_diameter),
-                round(2.0 * depth - 1.0)
+            Dowels::Pins => tf(
+                "print {0} pin(s) Ø {1} mm, {2} mm long",
+                &[
+                    &dowels,
+                    &decimal(request.pin_diameter, 3),
+                    &decimal(2.0 * depth - 1.0, 3),
+                ],
             ),
-            _ => format!(
-                "cut {dowels} filament piece(s) {} mm long; holes Ø {d} mm",
-                round(2.0 * depth - 1.0)
+            _ => tf(
+                "cut {0} filament piece(s) {1} mm long; holes Ø {2} mm",
+                &[&dowels, &decimal(2.0 * depth - 1.0, 3), &decimal(d, 3)],
             ),
         });
     }
@@ -836,6 +844,24 @@ mod tests {
             None,
         );
         assert_eq!(reply["pieces"], json!(2));
+        let short = body_reply(
+            "Beam",
+            &p,
+            &pieces,
+            &boxes,
+            0,
+            0,
+            None,
+            &r,
+            Some("pieces too short for dowel holes"),
+        );
+        assert_eq!(
+            short["notes"],
+            json!([
+                "turn the pieces 90° on the build plate",
+                "pieces too short for dowel holes"
+            ])
+        );
         assert_eq!(
             reply["parts"][1],
             json!({"name": "Beam (1)", "size": [150.0, 50.0, 20.0]})

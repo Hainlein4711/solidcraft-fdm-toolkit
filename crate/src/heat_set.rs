@@ -4,6 +4,7 @@
 //! `{"M3": {"hole_diameter": 4.1, "insert_length": 5.7, "depth_reserve": 1, "chamfer": 0.5}, …}`.
 //! Invalid stored values are ignored; the table value applies instead.
 
+use crate::i18n::{decimal, t, tf};
 use serde_json::{Map, Value, json};
 
 /// Hole diameter per thread size in mm (starting values).
@@ -39,10 +40,11 @@ pub enum PlanError {
     Field { field: &'static str, reason: String },
 }
 
+/// An input error; the reason is translated when it is a known English text.
 pub(crate) fn field(field: &'static str, reason: impl Into<String>) -> PlanError {
     PlanError::Field {
         field,
-        reason: reason.into(),
+        reason: t(&reason.into()),
     }
 }
 
@@ -98,7 +100,7 @@ fn number(params: &Value, key: &'static str, range: (f64, f64)) -> Result<Option
             if !in_range(n, range) {
                 return Err(field(
                     key,
-                    format!("must be between {} and {}", range.0, range.1),
+                    tf("must be between {0} and {1}", &[&range.0, &range.1]),
                 ));
             }
             Ok(Some(n))
@@ -112,7 +114,7 @@ fn size_param(params: &Value) -> Result<&str, PlanError> {
         Some(v) => v.as_str().ok_or_else(|| field("size", "must be text"))?,
     };
     if !known_size(size) {
-        return Err(field("size", format!("unknown size `{size}`")));
+        return Err(field("size", tf("unknown size `{0}`", &[&size])));
     }
     Ok(size)
 }
@@ -219,15 +221,13 @@ pub fn reset(params: &Value, stored: &Value) -> Result<(Value, Value), PlanError
             .map(|_| vec![size.to_string()])
             .unwrap_or_default()
     } else {
-        return Err(field("size", format!("unknown size `{size}`")));
+        return Err(field("size", tf("unknown size `{0}`", &[&size])));
     };
     Ok((Value::Object(all), json!({ "reset": removed })))
 }
 
 fn mm(n: f64) -> String {
-    let text = format!("{n:.2}");
-    let text = text.trim_end_matches('0').trim_end_matches('.');
-    format!("{text} mm")
+    format!("{} mm", decimal(n, 2))
 }
 
 /// Field patches for the dialog: the chosen size's default dimensions as prefill, with their origin.
@@ -240,9 +240,9 @@ pub fn dialog_patches(values: &Value, stored: &Value) -> Value {
     let d = defaults(size, stored);
     let origin = |fallback: &str| {
         if d.stored {
-            format!("Saved default for {size}")
+            tf("Saved default for {0}", &[&size])
         } else {
-            fallback.to_string()
+            t(fallback)
         }
     };
     let mut patches = Map::new();
@@ -256,16 +256,16 @@ pub fn dialog_patches(values: &Value, stored: &Value) -> Value {
         None => {
             patches.insert(
                 "hole_diameter".into(),
-                json!({"hint": "Custom size: enter the diameter"}),
+                json!({"hint": t("Custom size: enter the diameter")}),
             );
         }
     }
     let length_hint = if d.stored {
         format!("{}: {}", origin(""), mm(d.length))
     } else {
-        format!(
-            "Placeholder {}: enter the length from the data sheet",
-            mm(d.length)
+        tf(
+            "Placeholder {0}: enter the length from the data sheet",
+            &[&mm(d.length)],
         )
     };
     patches.insert(
