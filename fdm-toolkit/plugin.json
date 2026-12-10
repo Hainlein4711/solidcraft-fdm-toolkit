@@ -1,7 +1,7 @@
 {
   "id": "fdm-toolkit",
   "name": "FDM Toolkit",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "description": "Design helpers for FDM 3D printing: heat-set insert holes, print orientation, a Preflight panel for build volume, overhang and filament, tolerance calibration and splitting parts too big for the printer.",
   "capabilities": [
     "commands@0.2",
@@ -28,7 +28,11 @@
       "solid.chamfer",
       "model.edges",
       "face.delete",
-      "inspect.clearance"
+      "inspect.clearance",
+      "sketch.create",
+      "sketch.text",
+      "sketch.finish",
+      "solid.emboss"
     ],
     "entries": [
       {
@@ -738,6 +742,81 @@
             "kind": "ribbon",
             "name": "Model",
             "label": "Print-in-place hinge"
+          }
+        ]
+      },
+      {
+        "name": "part-label",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "title": "Part label",
+          "x-solidcraft-field-order": "declared",
+          "required": [
+            "face"
+          ],
+          "properties": {
+            "face": {
+              "type": "array",
+              "title": "Position",
+              "description": "A point on a flat face: the text is centred there and reads from outside.",
+              "minItems": 1,
+              "maxItems": 1,
+              "x-solidcraft-selection": {
+                "version": 1,
+                "accept": [
+                  "face"
+                ]
+              }
+            },
+            "text": {
+              "type": "string",
+              "title": "Text",
+              "default": "",
+              "maxLength": 60,
+              "description": "One line. Empty: the body's name."
+            },
+            "height": {
+              "type": "number",
+              "title": "Letter height",
+              "default": 5,
+              "minimum": 1,
+              "maximum": 50,
+              "unit": "mm",
+              "description": "Height of the capitals. Below 4 mm, letters print poorly on most nozzles."
+            },
+            "depth": {
+              "type": "number",
+              "title": "Depth",
+              "default": 0.4,
+              "minimum": 0.1,
+              "maximum": 5,
+              "unit": "mm",
+              "description": "How deep the text is sunk or how high it is raised. Two layers are usually enough."
+            },
+            "relief": {
+              "type": "string",
+              "title": "Relief",
+              "default": "sunk",
+              "oneOf": [
+                {
+                  "const": "sunk",
+                  "title": "Sunk into the face"
+                },
+                {
+                  "const": "raised",
+                  "title": "Raised from the face"
+                }
+              ],
+              "description": "Sunk text also works on the face that lies on the plate."
+            }
+          }
+        },
+        "slots": [
+          {
+            "kind": "ribbon",
+            "name": "Model",
+            "label": "Part label"
           }
         ]
       },

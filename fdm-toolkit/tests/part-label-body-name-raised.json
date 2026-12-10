@@ -1,0 +1,33 @@
+{
+  "entry": "part-label",
+  "design": "block.sc",
+  "params": {
+    "face": [
+      {
+        "type": "face",
+        "body": "Block",
+        "index": 3,
+        "point": [
+          10,
+          0,
+          5
+        ]
+      }
+    ],
+    "height": 4,
+    "relief": "raised"
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "body": "Block",
+        "text": "Block",
+        "relief": "raised",
+        "profiles": 8
+      }
+    },
+    "model": {
+      "body_count": 1
+    }
+  }
+}
