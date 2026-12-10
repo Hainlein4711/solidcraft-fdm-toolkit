@@ -80,6 +80,18 @@ When the design changes, the panel's **Checked** line says so; **Refresh** measu
 
 The filament figures are estimates from the solid volume, not a slicer result.
 
+### Tolerance calibration (`fdm-toolkit.tolerance-test`, `tolerance-save`, `apply-clearance`)
+
+Every printer and material prints holes a little small and pins a little large. These three tools measure that once and apply it to your designs.
+
+1. **Tolerance test** makes a test piece: a plate with one hole per clearance and a loose pin of the nominal diameter (default 8 mm, holes 8.1 to 8.5 mm). Hole 1 has one dot next to it, hole 2 two dots, and so on. Print plate and pin with your usual settings.
+2. Try the pin in each hole. Note the clearance of the first hole the pin slides into without force. **Save clearance** stores it under a name such as "Mk4 PLA", per user. "Use from now on" makes it the active profile.
+3. **Apply clearance** takes faces that touch another part. Hole walls grow and pin or tab faces shrink, each by half the clearance (SolidCraft's Offset face, so the change stays in the timeline). Pick faces on both parts and choose "Both parts" to give each side a quarter. A clearance typed in the dialog wins over the saved one.
+
+Clearance here is the difference in diameter between hole and pin. A fit that slides is not a press fit: for press fits use a smaller value than the test gives.
+
+![Tolerance test piece](images/tolerance-test.png)
+
 ## Build
 
 Requirements: Rust (the version is in `crate/rust-toolchain.toml`, with the `wasm32-unknown-unknown` target), `wasm-tools` (`cargo install wasm-tools`) and `solidcraft-cli`.
@@ -102,7 +114,7 @@ Exactly one zip per release, otherwise “Install from URL” refuses it.
 
 ## Discovery
 
-`solidcraft-workshop.json` describes the plugin for the SolidCraft Workshop and plugin directories: name, summary, licence, category, tags, package asset and preview image. The image `images/heat-set-holes.png` is made from `images/heat-set-holes.json` with `solidcraft-cli snapshot images/heat-set-holes.json --out images/heat-set-holes.png --width 1280 --height 800 --no-axes`. The repository also needs the topic `solidcraft-plugin`.
+`solidcraft-workshop.json` describes the plugin for the SolidCraft Workshop and plugin directories: name, summary, licence, category, tags, package asset and preview image. The images `images/heat-set-holes.png` and `images/tolerance-test.png` are made from the `.json` script of the same name with `solidcraft-cli snapshot images/<name>.json --out images/<name>.png --width 1280 --height 800 --no-axes`. The repository also needs the topic `solidcraft-plugin`.
 
 ## Layout
 
@@ -110,7 +122,7 @@ Exactly one zip per release, otherwise “Install from URL” refuses it.
 fdm-toolkit/              the package (contents of the zip): plugin.json, fdm-toolkit.wasm, tests/
 crate/                    Rust source of the component, wit/plugin.wit from SolidCraft
 build.sh                  build, check, test, pack
-images/                   preview image and the script that makes it
+images/                   preview images and the scripts that make them
 solidcraft-workshop.json  listing for the Workshop and plugin directories
 ```
 

@@ -1,0 +1,13 @@
+{
+  "entry": "apply-clearance",
+  "design": "fit.sc",
+  "params": {
+    "faces": [{"type": "face", "body": "Plate", "point": [14, 10, 2.5]}],
+    "clearance": 0.2
+  },
+  "expect": {
+    "reply": {"result": {"faces": 1, "clearance": 0.2, "parts": "one", "offset_mm": -0.1}},
+    "model": {"body_count": 2, "total": {"volume_mm3": 3238.603962040145}},
+    "tolerance": 0.001
+  }
+}

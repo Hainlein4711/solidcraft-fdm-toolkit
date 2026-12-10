@@ -1,8 +1,8 @@
 {
   "id": "fdm-toolkit",
   "name": "FDM Toolkit",
-  "version": "0.4.0",
-  "description": "Design helpers for FDM 3D printing. Includes: holes for heat-set threaded inserts with your own saved dimensions, print orientation with the least overhang, and a Preflight panel that checks build volume, overhang and filament per body.",
+  "version": "0.5.0",
+  "description": "Design helpers for FDM 3D printing: heat-set insert holes with saved sizes, print orientation with the least overhang, a Preflight panel for build volume, overhang and filament, and tolerance calibration.",
   "capabilities": [
     "commands@0.2",
     "user-storage@0.1",
@@ -19,7 +19,10 @@
       "body.print_face",
       "solid.move",
       "inspect.measure",
-      "body.print_faces"
+      "body.print_faces",
+      "solid.box",
+      "solid.cylinder",
+      "solid.offset_face"
     ],
     "entries": [
       {
@@ -366,6 +369,180 @@
             "kind": "ribbon",
             "name": "Model",
             "label": "Printer profile"
+          }
+        ]
+      },
+      {
+        "name": "tolerance-test",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "title": "Tolerance test",
+          "x-solidcraft-field-order": "declared",
+          "properties": {
+            "pin_diameter": {
+              "type": "number",
+              "title": "Pin diameter",
+              "default": 8,
+              "minimum": 3,
+              "maximum": 30,
+              "unit": "mm",
+              "description": "Nominal diameter of the pin. The holes are this much plus each clearance."
+            },
+            "first_clearance": {
+              "type": "number",
+              "title": "First clearance",
+              "default": 0.1,
+              "minimum": 0,
+              "maximum": 1,
+              "unit": "mm",
+              "description": "Clearance of hole 1 (one dot), as the difference in diameter."
+            },
+            "step": {
+              "type": "number",
+              "title": "Step",
+              "default": 0.1,
+              "minimum": 0.02,
+              "maximum": 0.5,
+              "unit": "mm",
+              "description": "How much each further hole grows."
+            },
+            "count": {
+              "type": "integer",
+              "title": "Holes",
+              "default": 5,
+              "minimum": 2,
+              "maximum": 8,
+              "description": "Number of holes. Hole n is marked with n dots."
+            },
+            "thickness": {
+              "type": "number",
+              "title": "Plate thickness",
+              "default": 5,
+              "minimum": 2,
+              "maximum": 20,
+              "unit": "mm",
+              "description": "Thickness of the plate. The pin is 5 mm longer."
+            }
+          }
+        },
+        "slots": [
+          {
+            "kind": "ribbon",
+            "name": "Model",
+            "label": "Tolerance test"
+          }
+        ]
+      },
+      {
+        "name": "tolerance-save",
+        "effect": "edit",
+        "dialog_hook": true,
+        "input_schema": {
+          "type": "object",
+          "title": "Save clearance",
+          "x-solidcraft-preview": false,
+          "x-solidcraft-field-order": "declared",
+          "required": [
+            "clearance"
+          ],
+          "properties": {
+            "profile": {
+              "type": "string",
+              "title": "Printer and material",
+              "default": "",
+              "maxLength": 40,
+              "description": "A name such as \"Mk4 PLA\". Empty: \"default\"."
+            },
+            "clearance": {
+              "type": "number",
+              "title": "Clearance",
+              "default": 0.2,
+              "minimum": 0,
+              "maximum": 2,
+              "unit": "mm",
+              "description": "The clearance of the first hole the pin slides in, from the tolerance test."
+            },
+            "make_active": {
+              "type": "boolean",
+              "title": "Use from now on",
+              "default": true,
+              "description": "Apply clearance uses this profile when it names none."
+            }
+          }
+        },
+        "slots": [
+          {
+            "kind": "ribbon",
+            "name": "Model",
+            "label": "Save clearance"
+          }
+        ]
+      },
+      {
+        "name": "apply-clearance",
+        "effect": "edit",
+        "dialog_hook": true,
+        "input_schema": {
+          "type": "object",
+          "title": "Apply clearance",
+          "x-solidcraft-field-order": "declared",
+          "required": [
+            "faces"
+          ],
+          "properties": {
+            "faces": {
+              "type": "array",
+              "title": "Mating faces",
+              "description": "Faces that touch the other part: hole walls grow, pin and tab faces shrink.",
+              "minItems": 1,
+              "maxItems": 64,
+              "x-solidcraft-selection": {
+                "version": 1,
+                "accept": [
+                  "face"
+                ]
+              }
+            },
+            "profile": {
+              "type": "string",
+              "title": "Printer and material",
+              "default": "",
+              "maxLength": 40,
+              "description": "A saved profile. Empty: the active one."
+            },
+            "clearance": {
+              "type": "number",
+              "title": "Clearance",
+              "default": 0,
+              "minimum": 0,
+              "maximum": 2,
+              "unit": "mm",
+              "description": "0 uses the saved clearance; any other value is used instead."
+            },
+            "parts": {
+              "type": "string",
+              "title": "Faces picked on",
+              "default": "one",
+              "description": "One part: the faces move by half the clearance. Both parts: by a quarter each, so hole and pin together get the whole clearance.",
+              "oneOf": [
+                {
+                  "const": "one",
+                  "title": "One part"
+                },
+                {
+                  "const": "both",
+                  "title": "Both parts"
+                }
+              ]
+            }
+          }
+        },
+        "slots": [
+          {
+            "kind": "ribbon",
+            "name": "Model",
+            "label": "Apply clearance"
           }
         ]
       }
