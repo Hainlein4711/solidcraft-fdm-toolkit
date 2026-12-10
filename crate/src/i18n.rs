@@ -389,6 +389,27 @@ const DE: &[(&str, &str)] = &[
         "Print flat with the groove up, so the web lies on the plate. PP and PETG bend many times; PLA cracks after a few bends.",
         "Flach drucken, Nut nach oben, damit der Steg auf der Platte liegt. PP und PETG halten viele Biegungen aus, PLA bricht nach wenigen.",
     ),
+    // knurl
+    (
+        "pick one point on a round outer face",
+        "einen Punkt auf einer runden Außenfläche wählen",
+    ),
+    (
+        "pick an outer face, not a hole",
+        "eine Außenfläche wählen, keine Bohrung",
+    ),
+    (
+        "at most {0} mm for this diameter",
+        "höchstens {0} mm bei diesem Durchmesser",
+    ),
+    (
+        "gives {0} grooves on this diameter; {1} to {2} work",
+        "ergibt {0} Rillen bei diesem Durchmesser; {1} bis {2} gehen",
+    ),
+    (
+        "too deep for this pitch: the grooves would merge. At most {0} mm.",
+        "zu tief für diese Teilung: Die Rillen würden verschmelzen. Höchstens {0} mm.",
+    ),
     // language
     ("Plugin language: English", "Plugin-Sprache: Deutsch"),
     ("must be `en` or `de`", "muss `en` oder `de` sein"),

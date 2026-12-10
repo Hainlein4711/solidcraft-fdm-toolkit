@@ -1,0 +1,35 @@
+{
+  "entry": "knurl",
+  "design": "knob.sc",
+  "params": {
+    "face": [
+      {
+        "type": "face",
+        "body": "Knob",
+        "index": 3,
+        "point": [
+          10,
+          0,
+          15
+        ]
+      }
+    ]
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "body": "Knob",
+        "grooves": 42,
+        "depth": 0.6,
+        "groove_radius": 0.6
+      }
+    },
+    "model": {
+      "body_count": 1,
+      "total": {
+        "volume_mm3": 9348.516777722823
+      }
+    },
+    "tolerance": 0.0001
+  }
+}

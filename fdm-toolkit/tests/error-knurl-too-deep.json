@@ -1,0 +1,22 @@
+{
+  "entry": "knurl",
+  "design": "knob.sc",
+  "params": {
+    "face": [
+      {
+        "type": "face",
+        "body": "Knob",
+        "index": 3,
+        "point": [
+          10,
+          0,
+          15
+        ]
+      }
+    ],
+    "depth": 1.5
+  },
+  "expect": {
+    "error": "invalid_input"
+  }
+}

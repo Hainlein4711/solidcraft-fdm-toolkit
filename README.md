@@ -117,6 +117,10 @@ Sinks a line of text into a flat face, or raises it, centred on the point you pi
 
 Cuts a groove straight across a flat plate, through the point picked on its top face and along X or Y, so that a thin web is left at the bottom and the plate folds there. The groove's floor is round, so the web has no sharp corner to tear from, and the web is exactly as thick as set (default 0.5 mm above the body's lowest point; the plate's bottom should be flat under the groove). Print it flat with the groove up: the web then lies on the plate with its lines along the fold. PP and PETG bend many times; PLA cracks after a few bends.
 
+### Knurl (`fdm-toolkit.knurl`)
+
+Cuts straight grip grooves along a round outer face, such as a knob's side, over its whole length. One groove is cut and SolidCraft's circular pattern copies it around, so the knurl is exact geometry and stays editable in the timeline. The number of grooves is the circumference over the pitch, rounded so they go round evenly (default pitch 1.5 mm, depth 0.6 mm; depth at most 0.45 times the pitch). Bores are refused. Straight grooves print cleanly with the axis upright; a diamond knurl would need helical cuts and is not offered.
+
 ### Elephant foot chamfer (`fdm-toolkit.elephant-foot`)
 
 The first layer is pressed onto the plate and comes out wider than drawn: outlines grow and holes shrink at the bottom, so parts that fit elsewhere bind there. This tool puts a small 45° chamfer (default 0.4 mm) on every edge of the face a body is printed on, holes included. That face is the body's print face, or else every face pointing straight down at the body's lowest point. Edges are found by name from SolidCraft's exact model, and the chamfer is SolidCraft's own Chamfer feature, so it can be edited or removed in the timeline. A body with no flat face at its lowest point is left alone. If one edge cannot take the chamfer, for example because it is too short for the size, nothing is changed and SolidCraft's reason is shown: try a smaller size.
