@@ -1,5 +1,7 @@
 # FDM Toolkit for SolidCraft
 
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-support-FFDD00.svg?logo=buy-me-a-coffee&logoColor=black)](https://www.buymeacoffee.com/spookyger0)
+
 A plugin for [SolidCraft](https://solidcraft.io/) with design helpers for FDM 3D printing. All tools ship in one plugin and install from one URL.
 
 ## Install
@@ -213,6 +215,10 @@ solidcraft-workshop.json  listing for the Workshop and plugin directories
 ```
 
 `crate/wit/plugin.wit` comes from SolidCraft (`crates/craft-plugin/wit/plugin.wit`, WIT `craft:plugin@0.2.0`) and must match the target version.
+
+## Support
+
+FDM Toolkit is free and open-source (`MIT OR Apache-2.0`). If it saves you time or helps with your 3D printing projects, you can optionally support its development on [Buy Me a Coffee](https://www.buymeacoffee.com/spookyger0).
 
 ## Licence
 
