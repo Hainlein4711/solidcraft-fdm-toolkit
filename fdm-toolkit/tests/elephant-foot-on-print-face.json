@@ -1,0 +1,29 @@
+{
+  "entry": "elephant-foot",
+  "design": "tee-print-face.sc",
+  "params": {
+    "bodies": [
+      {
+        "type": "body",
+        "name": "Tee"
+      }
+    ],
+    "size": 0.5
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "bodies": [
+          {
+            "body": "Tee",
+            "bottom_faces": 1,
+            "failed": 0
+          }
+        ]
+      }
+    },
+    "model": {
+      "body_count": 1
+    }
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "entry": "elephant-foot",
+  "design": "tube.sc",
+  "params": {
+    "bodies": [
+      {
+        "type": "body",
+        "name": "Tube"
+      }
+    ]
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "bodies": [
+          {
+            "body": "Tube",
+            "bottom_faces": 0,
+            "chamfered": 0,
+            "note": "no flat face at the bottom"
+          }
+        ]
+      }
+    },
+    "model": {
+      "body_count": 1,
+      "total": {
+        "volume_mm3": 471238.898038469
+      }
+    },
+    "tolerance": 0.0001
+  }
+}

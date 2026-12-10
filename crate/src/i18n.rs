@@ -274,6 +274,16 @@ const DE: &[(&str, &str)] = &[
         "{0}: {1} piece(s), {2} dowel hole(s)",
         "{0}: {1} Teil(e), {2} Dübelbohrung(en)",
     ),
+    // elephant-foot chamfer
+    ("no flat face at the bottom", "keine ebene Fläche unten"),
+    (
+        "{0} edge(s) could not be chamfered (too short or next to a fillet)",
+        "{0} Kante(n) ließen sich nicht anfasen (zu kurz oder neben einer Verrundung)",
+    ),
+    (
+        "{0}: {1} bottom edge(s) chamfered by {2} mm",
+        "{0}: {1} untere Kante(n) um {2} mm angefast",
+    ),
     // language
     ("Plugin language: English", "Plugin-Sprache: Deutsch"),
     ("must be `en` or `de`", "muss `en` oder `de` sein"),

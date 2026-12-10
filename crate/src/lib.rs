@@ -11,10 +11,13 @@
 //! - `printer-profile`: the printer and filament the Preflight panel checks against.
 //! - `tolerance-test`, `tolerance-save`, `apply-clearance`: a printable clearance test piece,
 //!   the measured clearance per printer and material, and applying it to mating faces.
+//! - `elephant-foot`: chamfers the edges of the face each body is printed on against the
+//!   squashed first layer.
 //! - `language`: the language of the plugin's messages (English or German), see `i18n`.
 //! - `split-for-printer`: cuts bodies too big for the printer into pieces with dowel holes (a long
 //!   job with progress).
 
+mod bottom;
 mod heat_set;
 mod i18n;
 mod orient;
@@ -35,6 +38,7 @@ mod component {
     use exports::craft::plugin::ui_provider;
     use serde_json::{Value, json};
 
+    use crate::bottom;
     use crate::heat_set::{self, PlanError};
     use crate::i18n::{self, Lang, t, tf};
     use crate::orient;
@@ -77,6 +81,7 @@ mod component {
                 }
                 "printer-profile" => printer_profile(&params),
                 "language" => language(&params),
+                "elephant-foot" => elephant_foot(&params),
                 "tolerance-test" => tolerance_test(&params),
                 "split-for-printer" => split_for_printer(&params),
                 "tolerance-save" => {
@@ -274,6 +279,66 @@ mod component {
             tolerance::PIN,
         );
         Ok(tolerance::coupon_reply(&c, &plate, &pin).to_string())
+    }
+
+    fn elephant_foot(params: &Value) -> Result<String, PluginError> {
+        let request = bottom::request(params).map_err(from_plan)?;
+        let boxes = split::bboxes(&parse(&commands::run("inspect.measure", "{}")?)?);
+        let print_faces = parse(&commands::run("body.print_faces", "{}")?)?;
+        let mut replies = Vec::with_capacity(request.bodies.len());
+        for body in &request.bodies {
+            let bbox = boxes
+                .iter()
+                .find(|(n, _)| n == body)
+                .map(|(_, b)| *b)
+                .ok_or_else(|| invalid("bodies", tf("no body named `{0}`", &[body])))?;
+            let faces = parse(&commands::run(
+                "model.faces",
+                &json!({ "body": body }).to_string(),
+            )?)?;
+            let print_face = preflight::print_face(&print_faces, body);
+            let down = match &print_face {
+                Some(f) => preflight::up_from_faces(&faces, f).map(|u| [-u[0], -u[1], -u[2]]),
+                None => Some([0.0, 0.0, -1.0]),
+            };
+            let bottom = down
+                .map(|d| bottom::bottom_faces(&faces, d, print_face.as_deref(), bbox.min[2]))
+                .unwrap_or_default();
+            let edges = if bottom.is_empty() {
+                Vec::new()
+            } else {
+                let reply = parse(&commands::run(
+                    "model.edges",
+                    &json!({ "body": body }).to_string(),
+                )?)?;
+                bottom::bottom_edges(&reply, &bottom)
+            };
+            let (mut done, mut failed) = (0, 0);
+            if !edges.is_empty() {
+                let all = bottom::chamfer_call(body, &edges, request.size);
+                if commands::run("solid.chamfer", &all.to_string()).is_ok() {
+                    done = edges.len();
+                } else {
+                    // One edge that cannot take the chamfer fails the whole feature: try each.
+                    for e in &edges {
+                        let one = bottom::chamfer_call(body, std::slice::from_ref(e), request.size);
+                        match commands::run("solid.chamfer", &one.to_string()) {
+                            Ok(_) => done += 1,
+                            Err(_) => failed += 1,
+                        }
+                    }
+                }
+            }
+            log::log(Level::Info, &bottom::summary(body, request.size, done));
+            replies.push(bottom::body_reply(
+                body,
+                request.size,
+                done,
+                failed,
+                bottom.len(),
+            ));
+        }
+        Ok(json!({ "bodies": replies }).to_string())
     }
 
     fn split_for_printer(params: &Value) -> Result<String, PluginError> {

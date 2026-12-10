@@ -100,6 +100,10 @@ Each cut gets dowel holes so the pieces line up when glued: holes for pieces of 
 
 The pieces are ordinary bodies after a Split Body feature in the timeline; undo takes the whole split back.
 
+### Elephant foot chamfer (`fdm-toolkit.elephant-foot`)
+
+The first layer is pressed onto the plate and comes out wider than drawn: outlines grow and holes shrink at the bottom, so parts that fit elsewhere bind there. This tool puts a small 45° chamfer (default 0.4 mm) on every edge of the face a body is printed on, holes included. That face is the body's print face, or else every face pointing straight down at the body's lowest point. Edges are found by name from SolidCraft's exact model, and the chamfer is SolidCraft's own Chamfer feature, so it can be edited or removed in the timeline. A body with no flat face at its lowest point is left alone. If one edge cannot take the chamfer, for example because it is too short, each edge is tried on its own and the reply counts the ones that failed.
+
 ### Plugin language (`fdm-toolkit.language`)
 
 Messages, dialog hints, notes and the values in the Preflight panel come in English (default) or German. SolidCraft does not tell plugins which language it shows, so you choose it here once; it is saved per user. Dialog titles, field labels and panel column headings come from `plugin.json` and stay English, because the plugin API has no way to translate them. Replies that scripts read keep English values for status, fit and orientation.

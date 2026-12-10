@@ -1,7 +1,7 @@
 {
   "id": "fdm-toolkit",
   "name": "FDM Toolkit",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "Design helpers for FDM 3D printing: heat-set insert holes, print orientation, a Preflight panel for build volume, overhang and filament, tolerance calibration and splitting parts too big for the printer.",
   "capabilities": [
     "commands@0.2",
@@ -24,7 +24,9 @@
       "solid.cylinder",
       "solid.offset_face",
       "inspect.classify_points",
-      "solid.split_body"
+      "solid.split_body",
+      "solid.chamfer",
+      "model.edges"
     ],
     "entries": [
       {
@@ -679,6 +681,49 @@
             "kind": "ribbon",
             "name": "Model",
             "label": "Plugin language"
+          }
+        ]
+      },
+      {
+        "name": "elephant-foot",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "title": "Elephant foot chamfer",
+          "x-solidcraft-field-order": "declared",
+          "required": [
+            "bodies"
+          ],
+          "properties": {
+            "bodies": {
+              "type": "array",
+              "title": "Bodies",
+              "description": "Each body gets a chamfer on every edge of the face it is printed on: its print face, or the faces at its lowest point.",
+              "minItems": 1,
+              "maxItems": 16,
+              "x-solidcraft-selection": {
+                "version": 1,
+                "accept": [
+                  "body"
+                ]
+              }
+            },
+            "size": {
+              "type": "number",
+              "title": "Chamfer",
+              "default": 0.4,
+              "minimum": 0.1,
+              "maximum": 2,
+              "unit": "mm",
+              "description": "45° chamfer, about as wide as your first layer bulges. 0.3 to 0.5 mm suits most printers."
+            }
+          }
+        },
+        "slots": [
+          {
+            "kind": "ribbon",
+            "name": "Model",
+            "label": "Elephant foot chamfer"
           }
         ]
       }
