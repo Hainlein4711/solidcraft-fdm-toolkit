@@ -371,6 +371,24 @@ const DE: &[(&str, &str)] = &[
         "must be `sunk` or `raised`",
         "muss `sunk` oder `raised` sein",
     ),
+    // living hinge
+    (
+        "pick one point on the top face",
+        "einen Punkt auf der Oberseite wählen",
+    ),
+    (
+        "pick the top face: the thin web must lie on the plate",
+        "die Oberseite wählen: Der dünne Steg muss auf der Platte liegen",
+    ),
+    ("must be `x` or `y`", "muss `x` oder `y` sein"),
+    (
+        "too wide for this plate: at most {0} mm with this web",
+        "zu breit für diese Platte: höchstens {0} mm bei diesem Steg",
+    ),
+    (
+        "Print flat with the groove up, so the web lies on the plate. PP and PETG bend many times; PLA cracks after a few bends.",
+        "Flach drucken, Nut nach oben, damit der Steg auf der Platte liegt. PP und PETG halten viele Biegungen aus, PLA bricht nach wenigen.",
+    ),
     // language
     ("Plugin language: English", "Plugin-Sprache: Deutsch"),
     ("must be `en` or `de`", "muss `en` oder `de` sein"),
