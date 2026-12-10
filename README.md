@@ -104,6 +104,12 @@ The pieces are ordinary bodies after a Split Body feature in the timeline; undo 
 
 The first layer is pressed onto the plate and comes out wider than drawn: outlines grow and holes shrink at the bottom, so parts that fit elsewhere bind there. This tool puts a small 45° chamfer (default 0.4 mm) on every edge of the face a body is printed on, holes included. That face is the body's print face, or else every face pointing straight down at the body's lowest point. Edges are found by name from SolidCraft's exact model, and the chamfer is SolidCraft's own Chamfer feature, so it can be edited or removed in the timeline. A body with no flat face at its lowest point is left alone. If one edge cannot take the chamfer, for example because it is too short for the size, nothing is changed and SolidCraft's reason is shown: try a smaller size.
 
+### Printable edges (`fdm-toolkit.printable-edges`)
+
+A rounded edge that faces down, along the bottom of a part or under a ledge, prints as an overhang that sags or needs support. This tool turns each such round into a 45° chamfer of the same size, which prints cleanly. It reads SolidCraft's overhang report along the body's build direction (its print face, or +Z), takes the rounds steeper than 45° that are a cylinder between two flat faces, deletes them with Delete Face so the two faces meet again, and chamfers that edge with SolidCraft's own Chamfer feature. Both features stay in the timeline.
+
+Left as they are, and listed in the reply: rounds that run smoothly into other rounds (for example rounded vertical edges meeting the bottom round in ball corners; change the fillet in the timeline instead), ball corners and other curved faces, inside rounds, and rounds whose chamfer would itself overhang.
+
 ### Plugin language (`fdm-toolkit.language`)
 
 Messages, dialog hints, notes and the values in the Preflight panel come in English (default) or German. SolidCraft does not tell plugins which language it shows, so you choose it here once; it is saved per user. Dialog titles, field labels and panel column headings come from `plugin.json` and stay English, because the plugin API has no way to translate them. Replies that scripts read keep English values for status, fit and orientation.
