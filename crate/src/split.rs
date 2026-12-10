@@ -553,9 +553,6 @@ pub fn body_reply(
     if let Some(why) = no_dowels {
         notes.push(t(why));
     }
-    if let Some(why) = no_dowels {
-        notes.push(why.to_string());
-    }
     if faces_without > 0 {
         notes.push(tf(
             "{0} cut face(s) had no room for a dowel",
@@ -847,6 +844,24 @@ mod tests {
             None,
         );
         assert_eq!(reply["pieces"], json!(2));
+        let short = body_reply(
+            "Beam",
+            &p,
+            &pieces,
+            &boxes,
+            0,
+            0,
+            None,
+            &r,
+            Some("pieces too short for dowel holes"),
+        );
+        assert_eq!(
+            short["notes"],
+            json!([
+                "turn the pieces 90° on the build plate",
+                "pieces too short for dowel holes"
+            ])
+        );
         assert_eq!(
             reply["parts"][1],
             json!({"name": "Beam (1)", "size": [150.0, 50.0, 20.0]})
