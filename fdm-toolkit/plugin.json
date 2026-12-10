@@ -1,7 +1,7 @@
 {
   "id": "fdm-toolkit",
   "name": "FDM Toolkit",
-  "version": "0.18.0",
+  "version": "0.19.0",
   "description": "Design helpers for FDM 3D printing: heat-set insert holes, print orientation, a Preflight panel for build volume, overhang and filament, tolerance calibration and splitting parts too big for the printer.",
   "capabilities": [
     "commands@0.2",
@@ -1311,6 +1311,138 @@
             "kind": "ribbon",
             "name": "Model",
             "label": "Flexure"
+          }
+        ]
+      },
+      {
+        "name": "cable-channel",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "title": "Cable channel",
+          "x-solidcraft-field-order": "declared",
+          "properties": {
+            "length": {
+              "type": "number",
+              "title": "Length",
+              "default": 100,
+              "minimum": 10,
+              "maximum": 1000,
+              "unit": "mm",
+              "description": "Along X. Longer than your bed: split it with Split for printer."
+            },
+            "inner_width": {
+              "type": "number",
+              "title": "Inside width",
+              "default": 15,
+              "minimum": 3,
+              "maximum": 200,
+              "unit": "mm",
+              "description": "Room for the cables, across."
+            },
+            "inner_height": {
+              "type": "number",
+              "title": "Inside height",
+              "default": 12,
+              "minimum": 3,
+              "maximum": 200,
+              "unit": "mm",
+              "description": "Room for the cables, up."
+            },
+            "wall": {
+              "type": "number",
+              "title": "Wall",
+              "default": 1.6,
+              "minimum": 0.8,
+              "maximum": 10,
+              "unit": "mm",
+              "description": "Wall thickness; also the lid's lips."
+            },
+            "base": {
+              "type": "number",
+              "title": "Floor",
+              "default": 2,
+              "minimum": 0.8,
+              "maximum": 10,
+              "unit": "mm",
+              "description": "Floor thickness."
+            },
+            "lid": {
+              "type": "boolean",
+              "title": "Lid",
+              "default": true,
+              "description": "A press-on lid as a separate body beside the channel, printed plate down."
+            },
+            "lid_thickness": {
+              "type": "number",
+              "title": "Lid thickness",
+              "default": 1.6,
+              "minimum": 0.6,
+              "maximum": 10,
+              "unit": "mm",
+              "description": "The lid's plate."
+            },
+            "lip_height": {
+              "type": "number",
+              "title": "Lip height",
+              "default": 3,
+              "minimum": 1,
+              "maximum": 50,
+              "unit": "mm",
+              "description": "How far the lid's lips reach between the walls."
+            },
+            "fit": {
+              "type": "number",
+              "title": "Fit",
+              "default": 0.1,
+              "minimum": 0,
+              "maximum": 1,
+              "unit": "mm",
+              "description": "Gap between each lip and its wall. Smaller holds tighter."
+            },
+            "exit_pitch": {
+              "type": "number",
+              "title": "Exit spacing",
+              "default": 0,
+              "minimum": 0,
+              "maximum": 1000,
+              "unit": "mm",
+              "description": "0: no exits. Else slots through both walls this far apart, for cables leaving sideways."
+            },
+            "exit_width": {
+              "type": "number",
+              "title": "Exit width",
+              "default": 6,
+              "minimum": 2,
+              "maximum": 100,
+              "unit": "mm",
+              "description": "Width of each exit slot."
+            },
+            "hole_pitch": {
+              "type": "number",
+              "title": "Screw hole spacing",
+              "default": 0,
+              "minimum": 0,
+              "maximum": 1000,
+              "unit": "mm",
+              "description": "0: no holes. Else holes through the floor this far apart."
+            },
+            "hole_diameter": {
+              "type": "number",
+              "title": "Screw hole diameter",
+              "default": 3.4,
+              "minimum": 1,
+              "maximum": 20,
+              "unit": "mm",
+              "description": "3.4 mm suits M3 screws."
+            }
+          }
+        },
+        "slots": [
+          {
+            "kind": "ribbon",
+            "name": "Model",
+            "label": "Cable channel"
           }
         ]
       },

@@ -20,9 +20,11 @@
 //!   FDM (see `pattern`).
 //! - `snap-fit`: a snap arm on one part and the matching window in the other (see `snap`).
 //! - `flexure`: a printed meander spring or parallel-blade guide (see `flexure`).
+//! - `cable-channel`: a cable channel with a press-on lid, exits and screw holes (see `cable`).
 
 mod arrange;
 mod bottom;
+mod cable;
 mod flex;
 mod flexure;
 mod heat_set;
@@ -53,6 +55,7 @@ mod component {
 
     use crate::arrange;
     use crate::bottom;
+    use crate::cable;
     use crate::flex;
     use crate::flexure;
     use crate::heat_set::{self, PlanError};
@@ -116,6 +119,7 @@ mod component {
                 "lightweight-pattern" => lightweight_pattern(&params),
                 "snap-fit" => snap_fit(&params),
                 "flexure" => flexure_part(&params),
+                "cable-channel" => cable_channel(&params),
                 "tolerance-test" => tolerance_test(&params),
                 "split-for-printer" => split_for_printer(&params),
                 "tolerance-save" => {
@@ -547,6 +551,33 @@ mod component {
             }
         }
         Ok(flexure::reply(&r, &name).to_string())
+    }
+
+    fn cable_channel(params: &Value) -> Result<String, PluginError> {
+        let r = cable::request(params).map_err(from_plan)?;
+        let boxes = split::bboxes(&parse(&commands::run("inspect.measure", "{}")?)?);
+        let max_x = boxes.iter().map(|(_, b)| b.max[0]).reduce(f64::max);
+        let (mut channel, mut lid) = (String::new(), None);
+        for step in cable::steps(&r, tolerance::origin(max_x)) {
+            let mut call = step.params.clone();
+            if !step.creates {
+                let target = match step.part {
+                    cable::Part::Channel => channel.clone(),
+                    cable::Part::Lid => lid.clone().unwrap_or_default(),
+                };
+                call["targets"] = json!([target]);
+            }
+            let reply = commands::run(step.command, &call.to_string())?;
+            if step.creates {
+                match step.part {
+                    cable::Part::Channel => channel = created(&reply, cable::CHANNEL),
+                    cable::Part::Lid => lid = Some(created(&reply, cable::LID_NAME)),
+                }
+            }
+        }
+        let p = profile()?;
+        let bed = p.bed_x.max(p.bed_y);
+        Ok(cable::reply(&r, &channel, lid.as_deref(), bed).to_string())
     }
 
     fn part_label(params: &Value) -> Result<String, PluginError> {

@@ -152,6 +152,16 @@ Springs and guides that bend instead of sliding, made as a new body beside the d
 
 The reply estimates the stiffness, the travel at the allowed strain (default 2 %) and the force there. Each blade is taken as a beam whose ends cannot turn: stiffness E·h·t³/L³ and root strain 3·t·δ/L², the spring's blades in series, the guide's two in parallel. E is the `modulus` field (default 2300 MPa, a rough value for PLA); a printed part's real stiffness depends on the filament and the print, so check it on a print.
 
+### Cable channel (`fdm-toolkit.cable-channel`)
+
+A U-shaped cable channel along X, made as a new body beside the design, its floor on the bed: inside `inner_width` × `inner_height`, walls `wall` and floor `base` thick. Options:
+
+- **Lid**: a separate body beside the channel, printed plate down, with two lips that press between the walls, `fit` clear of each wall (default 0.1 mm). Print a short piece first to check the fit.
+- **Exits**: slots `exit_width` wide through both walls, from the top down to the floor, every `exit_pitch`, centred along the channel, for cables leaving sideways.
+- **Screw holes**: through the floor on its centre line every `hole_pitch` (3.4 mm suits M3).
+
+A channel longer than the printer profile's bed gets a note to split it with Split for printer.
+
 ### Elephant foot chamfer (`fdm-toolkit.elephant-foot`)
 
 The first layer is pressed onto the plate and comes out wider than drawn: outlines grow and holes shrink at the bottom, so parts that fit elsewhere bind there. This tool puts a small 45° chamfer (default 0.4 mm) on every edge of the face a body is printed on, holes included. That face is the body's print face, or else every face pointing straight down at the body's lowest point. Edges are found by name from SolidCraft's exact model, and the chamfer is SolidCraft's own Chamfer feature, so it can be edited or removed in the timeline. A body with no flat face at its lowest point is left alone. If one edge cannot take the chamfer, for example because it is too short for the size, nothing is changed and SolidCraft's reason is shown: try a smaller size.
@@ -190,7 +200,7 @@ Exactly one zip per release, otherwise “Install from URL” refuses it.
 
 ## Discovery
 
-`solidcraft-workshop.json` describes the plugin for the SolidCraft Workshop and plugin directories: name, summary, licence, category, tags, package asset and preview image. The images `images/heat-set-holes.png` and `images/tolerance-test.png` are made from the `.json` script of the same name with `solidcraft-cli snapshot images/<name>.json --out images/<name>.png --width 1280 --height 800 --no-axes`. The other images show the result of a test case: `solidcraft-cli plugin test fdm-toolkit --out out` keeps each case's design, and `solidcraft-cli snapshot --in out/<case>.sc --out images/<name>.png --width 1280 --height 800 --view iso --quality fine --no-axes` draws it. The cases are `printable-edges-rounded-block` (printable-edges), `pip-hinge-on-empty-design` (print-in-place-hinge), `part-label-body-name-raised` (part-label), `living-hinge-across-block` (living-hinge), `knurl-knob` (knurl), `split-plate-in-four` (split-for-printer) `lightweight-pattern-wall-hexagons` (lightweight-pattern), `flexure-meander-spring` (flexure) and `snap-fit-lid-to-tray` (snap-fit, drawn with `--section y=15 --camera {"target":[25,15,11],"yaw":2.4,"pitch":0.35,"distance":75}` instead of `--view iso`). The repository also needs the topic `solidcraft-plugin`.
+`solidcraft-workshop.json` describes the plugin for the SolidCraft Workshop and plugin directories: name, summary, licence, category, tags, package asset and preview image. The images `images/heat-set-holes.png` and `images/tolerance-test.png` are made from the `.json` script of the same name with `solidcraft-cli snapshot images/<name>.json --out images/<name>.png --width 1280 --height 800 --no-axes`. The other images show the result of a test case: `solidcraft-cli plugin test fdm-toolkit --out out` keeps each case's design, and `solidcraft-cli snapshot --in out/<case>.sc --out images/<name>.png --width 1280 --height 800 --view iso --quality fine --no-axes` draws it. The cases are `printable-edges-rounded-block` (printable-edges), `pip-hinge-on-empty-design` (print-in-place-hinge), `part-label-body-name-raised` (part-label), `living-hinge-across-block` (living-hinge), `knurl-knob` (knurl), `split-plate-in-four` (split-for-printer) `lightweight-pattern-wall-hexagons` (lightweight-pattern), `flexure-meander-spring` (flexure), `cable-channel-exits-and-holes` (cable-channel) and `snap-fit-lid-to-tray` (snap-fit, drawn with `--section y=15 --camera {"target":[25,15,11],"yaw":2.4,"pitch":0.35,"distance":75}` instead of `--view iso`). The repository also needs the topic `solidcraft-plugin`.
 
 ## Layout
 

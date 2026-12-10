@@ -3,7 +3,7 @@
   "id": "fdm-toolkit",
   "name": "FDM Toolkit",
   "kind": "plugin",
-  "version": "0.18.0",
+  "version": "0.19.0",
   "licence": "Apache-2.0",
   "min_app_version": "0.57.0",
   "summary": "Design helpers for FDM 3D printing: insert holes, print orientation, preflight checks, tolerance calibration, splitting big parts and more.",
@@ -24,7 +24,7 @@
   "permissions": [],
   "files": [
     {
-      "asset": "fdm-toolkit-0.18.0.zip",
+      "asset": "fdm-toolkit-0.19.0.zip",
       "role": "package"
     },
     {
@@ -69,6 +69,10 @@
     },
     {
       "path": "images/flexure.png",
+      "role": "image"
+    },
+    {
+      "path": "images/cable-channel.png",
       "role": "image"
     }
   ]

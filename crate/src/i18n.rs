@@ -490,6 +490,31 @@ const DE: &[(&str, &str)] = &[
         "Blades thinner than two lines may print with gaps; set the blade to a whole number of your slicer's lines.",
         "Blätter dünner als zwei Linien können mit Lücken drucken; die Blattdicke auf ganze Linien des Slicers setzen.",
     ),
+    // cable channel
+    (
+        "too narrow for the lid's lips: at least twice wall and fit, plus 1 mm",
+        "zu schmal für die Lippen des Deckels: mindestens zweimal Wand und Passung, plus 1 mm",
+    ),
+    (
+        "must be lower than the inside",
+        "muss niedriger als der Innenraum sein",
+    ),
+    (
+        "must leave 1 mm of floor on each side",
+        "muss auf jeder Seite 1 mm Boden lassen",
+    ),
+    (
+        "must leave wall between the exits: at least the exit width plus two walls",
+        "muss Wand zwischen den Ausgängen lassen: mindestens Ausgangsbreite plus zwei Wände",
+    ),
+    (
+        "Longer than your bed ({0} mm): split it with Split for printer.",
+        "Länger als dein Druckbett ({0} mm): mit „Split for printer“ teilen.",
+    ),
+    (
+        "The lid is a press fit: print a short piece first and adjust Fit if it is too tight or too loose.",
+        "Der Deckel ist eine Presspassung: erst ein kurzes Stück drucken und die Passung anpassen, falls er zu fest oder zu locker sitzt.",
+    ),
     // language
     ("Plugin language: English", "Plugin-Sprache: Deutsch"),
     ("must be `en` or `de`", "muss `en` oder `de` sein"),
