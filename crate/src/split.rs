@@ -263,6 +263,9 @@ pub fn hole(
     plan: &Plan,
     bbox: &Bbox,
 ) -> Option<(f64, f64)> {
+    if plan.pieces() == 1 {
+        return None;
+    }
     let dowel = match request.dowels {
         Dowels::None => return None,
         Dowels::Filament => profile.filament_diameter,
@@ -279,8 +282,8 @@ pub fn hole(
 
 /// The rectangles of a cut face between pieces: for a plane square to `axis`, the cells that the
 /// other axes' planes divide the body's extent into, as (min, max) over the two other axes.
-/// Sides on another cut plane move in by `keep`, the depth of that plane's own dowel holes, so
-/// that holes across two planes never meet.
+/// Sides on another cut plane move in by `keep` (the depth of that plane's own dowel holes plus a
+/// wall, see `keep`), so that holes across two planes never meet.
 pub fn cells(bbox: &Bbox, plan: &Plan, axis: usize, keep: f64) -> Vec<([f64; 2], [f64; 2])> {
     let (u, v) = others(axis);
     let edges = |a: usize| {
@@ -300,6 +303,12 @@ pub fn cells(bbox: &Bbox, plan: &Plan, axis: usize, keep: f64) -> Vec<([f64; 2],
         }
     }
     out
+}
+
+/// How far dowel positions stay from a crossing cut: that cut's holes reach `depth` into the
+/// piece, and a wall stays between them.
+pub fn keep(depth: f64) -> f64 {
+    depth + WALL
 }
 
 fn others(axis: usize) -> (usize, usize) {
@@ -350,7 +359,13 @@ pub fn candidates(
             c[axis] = at;
             c[u] = round(pos(i, nu, lo[0], span[0]));
             c[v] = round(pos(j, nv, lo[1], span[1]));
-            let mut probes = Vec::with_capacity(3 * (RING + 1));
+            let mut probes = Vec::with_capacity(3 * (RING + 1) + 2);
+            // A wall beyond each end of the hole, so that it never breaks into a cavity.
+            for t in [-(depth + WALL), depth + WALL] {
+                let mut p = c;
+                p[axis] = at + t;
+                probes.push(p);
+            }
             for t in [-depth, 0.0, depth] {
                 let mut p = c;
                 p[axis] = at + t;
@@ -421,6 +436,38 @@ pub fn classify_calls(body: &str, candidates: &[Candidate]) -> Vec<Value> {
         .collect()
 }
 
+/// Whether `inspect.measure` calls the body closed (a solid); true when it does not say.
+pub fn closed(measure: &Value, name: &str) -> bool {
+    measure
+        .get("bodies")
+        .and_then(Value::as_array)
+        .and_then(|a| {
+            a.iter()
+                .find(|b| b.get("name").and_then(Value::as_str) == Some(name))
+        })
+        .and_then(|b| b.get("closed"))
+        .and_then(Value::as_bool)
+        .unwrap_or(true)
+}
+
+/// Why a split body gets no dowel holes although they were asked for.
+pub fn no_dowels(
+    request: &Request,
+    plan: &Plan,
+    hole: Option<(f64, f64)>,
+    closed: bool,
+) -> Option<&'static str> {
+    if request.dowels == Dowels::None || plan.pieces() == 1 {
+        None
+    } else if !closed {
+        Some("not a closed solid: no dowel holes")
+    } else if hole.is_none() {
+        Some("pieces too short for dowel holes")
+    } else {
+        None
+    }
+}
+
 /// The cylinder that drills a dowel hole across a cut plane.
 pub fn drill_call(body: &str, axis: usize, center: [f64; 3], diameter: f64, depth: f64) -> Value {
     let mut base = center;
@@ -483,6 +530,7 @@ pub fn body_reply(
     faces_without: usize,
     hole: Option<(f64, f64)>,
     request: &Request,
+    no_dowels: Option<&str>,
 ) -> Value {
     let sizes: Vec<Value> = pieces
         .iter()
@@ -497,6 +545,9 @@ pub fn body_reply(
     }
     if plan.too_tall {
         notes.push("taller than the printer; allow height splitting".to_string());
+    }
+    if let Some(why) = no_dowels {
+        notes.push(why.to_string());
     }
     if faces_without > 0 {
         notes.push(format!(
@@ -646,6 +697,43 @@ mod tests {
     }
 
     #[test]
+    fn no_hole_without_a_cut() {
+        let r = req(json!({"bodies": ["B"]}));
+        let b = beam(100.0, 50.0, 20.0);
+        let p = plan(&b, &DEFAULT_PROFILE, &r).expect("plan");
+        assert_eq!(hole(&r, &DEFAULT_PROFILE, 0.3, &p, &b), None);
+        assert_eq!(no_dowels(&r, &p, None, true), None);
+    }
+
+    #[test]
+    fn why_no_dowels() {
+        let r = req(json!({"bodies": ["B"]}));
+        let p = Plan {
+            planes: [vec![1.0], vec![], vec![]],
+            turned: false,
+            too_tall: false,
+        };
+        // two pieces 2.5 mm long: depth (2.5 - 2) / 2 < 1
+        let b = beam(5.0, 50.0, 20.0);
+        let h = hole(&r, &DEFAULT_PROFILE, 0.3, &p, &b);
+        assert_eq!(h, None);
+        assert_eq!(
+            no_dowels(&r, &p, h, true),
+            Some("pieces too short for dowel holes")
+        );
+        assert_eq!(
+            no_dowels(&r, &p, Some((2.05, 8.0)), false),
+            Some("not a closed solid: no dowel holes")
+        );
+        assert_eq!(no_dowels(&r, &p, Some((2.05, 8.0)), true), None);
+        let none = req(json!({"bodies": ["B"], "dowels": "none"}));
+        assert_eq!(no_dowels(&none, &p, None, true), None);
+        let m = json!({"bodies": [{"name": "Sheet", "closed": false}, {"name": "Solid"}]});
+        assert!(!closed(&m, "Sheet"));
+        assert!(closed(&m, "Solid"));
+    }
+
+    #[test]
     fn cells_of_a_grid() {
         let b = beam(300.0, 300.0, 20.0);
         let p = Plan {
@@ -653,14 +741,15 @@ mod tests {
             turned: false,
             too_tall: false,
         };
-        let c = cells(&b, &p, 0, 8.0);
+        assert_eq!(keep(8.0), 9.5);
+        let c = cells(&b, &p, 0, keep(8.0));
         assert_eq!(c.len(), 3);
-        assert_eq!(c[0], ([0.0, 0.0], [92.0, 20.0]));
-        assert_eq!(c[1], ([108.0, 0.0], [192.0, 20.0]));
-        let c = cells(&b, &p, 1, 8.0);
+        assert_eq!(c[0], ([0.0, 0.0], [90.5, 20.0]));
+        assert_eq!(c[1], ([109.5, 0.0], [190.5, 20.0]));
+        let c = cells(&b, &p, 1, keep(8.0));
         assert_eq!(
             c,
-            vec![([0.0, 0.0], [142.0, 20.0]), ([158.0, 0.0], [300.0, 20.0])]
+            vec![([0.0, 0.0], [140.5, 20.0]), ([159.5, 0.0], [300.0, 20.0])]
         );
     }
 
@@ -668,17 +757,20 @@ mod tests {
     fn candidates_and_choice() {
         let c = candidates(0, 150.0, ([0.0, 0.0], [50.0, 20.0]), 2.05, 8.0, GRIDS[0]);
         assert_eq!(c.len(), 25);
-        assert_eq!(c[0].probes.len(), 27);
+        assert_eq!(c[0].probes.len(), 29);
+        // the end caps: a wall beyond each end, on the hole's axis
+        assert_eq!(c[0].probes[0], [140.5, 2.525, 2.525]);
+        assert_eq!(c[0].probes[1], [159.5, 2.525, 2.525]);
         // reach 1.025 + 1.5 = 2.525
         assert_eq!(c[0].center, [150.0, 2.525, 2.525]);
         assert_eq!(c[24].center, [150.0, 47.475, 17.475]);
-        let mut ok = vec![true; 25 * 27];
+        let mut ok = vec![true; 25 * 29];
         // the first candidate fails one probe
         ok[3] = false;
         let chosen = choose(&c, &ok);
         assert_eq!(chosen, vec![[150.0, 2.525, 17.475], [150.0, 47.475, 2.525]]);
-        assert_eq!(choose(&c, &vec![false; 25 * 27]), Vec::<[f64; 3]>::new());
-        // 675 points
+        assert_eq!(choose(&c, &vec![false; 25 * 29]), Vec::<[f64; 3]>::new());
+        // 725 points
         assert_eq!(classify_calls("B", &c).len(), 3);
         assert_eq!(
             candidates(0, 150.0, ([0.0, 0.0], [50.0, 20.0]), 2.05, 8.0, GRIDS[2]).len(),
@@ -732,7 +824,17 @@ mod tests {
             turned: true,
             too_tall: false,
         };
-        let reply = body_reply("Beam", &p, &pieces, &boxes, 2, 0, Some((2.05, 8.0)), &r);
+        let reply = body_reply(
+            "Beam",
+            &p,
+            &pieces,
+            &boxes,
+            2,
+            0,
+            Some((2.05, 8.0)),
+            &r,
+            None,
+        );
         assert_eq!(reply["pieces"], json!(2));
         assert_eq!(
             reply["parts"][1],

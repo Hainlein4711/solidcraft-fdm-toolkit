@@ -1,9 +1,32 @@
 {
   "entry": "split-for-printer",
   "design": "block.sc",
-  "params": {"bodies": [{"type": "body", "name": "Block"}]},
+  "params": {
+    "bodies": [
+      {
+        "type": "body",
+        "name": "Block"
+      }
+    ]
+  },
   "expect": {
-    "reply": {"result": {"bodies": [{"body": "Block", "pieces": 1, "dowels": 0}]}},
-    "model": {"body_count": 1, "total": {"volume_mm3": 4000.0}}
+    "reply": {
+      "result": {
+        "bodies": [
+          {
+            "body": "Block",
+            "pieces": 1,
+            "dowels": 0,
+            "hole": null
+          }
+        ]
+      }
+    },
+    "model": {
+      "body_count": 1,
+      "total": {
+        "volume_mm3": 4000.0
+      }
+    }
   }
 }

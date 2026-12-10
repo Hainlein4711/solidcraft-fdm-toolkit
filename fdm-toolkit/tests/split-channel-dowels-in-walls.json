@@ -1,0 +1,32 @@
+{
+  "entry": "split-for-printer",
+  "design": "channel.sc",
+  "params": {
+    "bodies": [
+      {
+        "type": "body",
+        "name": "Channel"
+      }
+    ]
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "bodies": [
+          {
+            "body": "Channel",
+            "pieces": 2,
+            "dowels": 2
+          }
+        ]
+      }
+    },
+    "model": {
+      "body_count": 2,
+      "total": {
+        "volume_mm3": 215894.37965498632
+      }
+    },
+    "tolerance": 0.0001
+  }
+}

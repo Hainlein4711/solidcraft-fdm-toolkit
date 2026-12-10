@@ -1,0 +1,35 @@
+{
+  "entry": "split-for-printer",
+  "design": "thin-strip.sc",
+  "params": {
+    "bodies": [
+      {
+        "type": "body",
+        "name": "Strip"
+      }
+    ]
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "bodies": [
+          {
+            "body": "Strip",
+            "pieces": 2,
+            "dowels": 0,
+            "notes": [
+              "1 cut face(s) had no room for a dowel"
+            ]
+          }
+        ]
+      }
+    },
+    "model": {
+      "body_count": 2,
+      "total": {
+        "volume_mm3": 45000.0
+      }
+    },
+    "tolerance": 0.0001
+  }
+}

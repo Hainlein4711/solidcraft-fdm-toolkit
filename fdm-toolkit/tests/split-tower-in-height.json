@@ -1,0 +1,39 @@
+{
+  "entry": "split-for-printer",
+  "design": "tower.sc",
+  "params": {
+    "bodies": [
+      {
+        "type": "body",
+        "name": "Tower"
+      }
+    ]
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "bodies": [
+          {
+            "body": "Tower",
+            "pieces": 2,
+            "dowels": 2,
+            "planes": {
+              "x": [],
+              "y": [],
+              "z": [
+                150.0
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "model": {
+      "body_count": 2,
+      "total": {
+        "volume_mm3": 1079894.3796549863
+      }
+    },
+    "tolerance": 0.0001
+  }
+}

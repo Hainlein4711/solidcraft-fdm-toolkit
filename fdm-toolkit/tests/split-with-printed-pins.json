@@ -1,0 +1,41 @@
+{
+  "entry": "split-for-printer",
+  "design": "beam.sc",
+  "params": {
+    "bodies": [
+      {
+        "type": "body",
+        "name": "Beam"
+      }
+    ],
+    "dowels": "pins",
+    "pin_diameter": 4
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "bodies": [
+          {
+            "body": "Beam",
+            "pieces": 2,
+            "dowels": 2,
+            "hole": {
+              "diameter": 4.3,
+              "depth": 8.0
+            },
+            "notes": [
+              "print 2 pin(s) Ø 4 mm, 15 mm long"
+            ]
+          }
+        ]
+      }
+    },
+    "model": {
+      "body_count": 2,
+      "total": {
+        "volume_mm3": 299535.295614681
+      }
+    },
+    "tolerance": 0.0001
+  }
+}
