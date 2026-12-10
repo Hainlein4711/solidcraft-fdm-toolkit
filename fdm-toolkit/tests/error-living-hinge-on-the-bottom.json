@@ -1,0 +1,21 @@
+{
+  "entry": "living-hinge",
+  "design": "block.sc",
+  "params": {
+    "face": [
+      {
+        "type": "face",
+        "body": "Block",
+        "index": 5,
+        "point": [
+          10,
+          10,
+          0
+        ]
+      }
+    ]
+  },
+  "expect": {
+    "error": "invalid_input"
+  }
+}

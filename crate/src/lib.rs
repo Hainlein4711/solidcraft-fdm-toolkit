@@ -18,6 +18,7 @@
 //!   job with progress).
 
 mod bottom;
+mod flex;
 mod heat_set;
 mod hinge;
 mod i18n;
@@ -42,6 +43,7 @@ mod component {
     use serde_json::{Value, json};
 
     use crate::bottom;
+    use crate::flex;
     use crate::heat_set::{self, PlanError};
     use crate::hinge;
     use crate::i18n::{self, Lang, t, tf};
@@ -94,6 +96,7 @@ mod component {
                 "printable-edges" => printable_edges(&params),
                 "pip-hinge" => pip_hinge(&params),
                 "part-label" => part_label(&params),
+                "living-hinge" => living_hinge(&params),
                 "tolerance-test" => tolerance_test(&params),
                 "split-for-printer" => split_for_printer(&params),
                 "tolerance-save" => {
@@ -347,6 +350,30 @@ mod component {
             ));
         }
         Ok(json!({ "bodies": replies }).to_string())
+    }
+
+    fn living_hinge(params: &Value) -> Result<String, PluginError> {
+        let r = flex::request(params).map_err(from_plan)?;
+        let faces = parse(&commands::run(
+            "model.faces",
+            &json!({ "body": r.body }).to_string(),
+        )?)?;
+        if !flex::points_up(&faces, r.index) {
+            return Err(invalid(
+                "face",
+                t("pick the top face: the thin web must lie on the plate"),
+            ));
+        }
+        let boxes = split::bboxes(&parse(&commands::run("inspect.measure", "{}")?)?);
+        let bbox = boxes
+            .iter()
+            .find(|(n, _)| *n == r.body)
+            .map(|(_, b)| *b)
+            .ok_or_else(|| invalid("face", tf("no body named `{0}`", &[&r.body])))?;
+        for (command, call) in flex::cuts(&r, &bbox).map_err(from_plan)? {
+            commands::run(command, &call.to_string())?;
+        }
+        Ok(flex::reply(&r).to_string())
     }
 
     fn part_label(params: &Value) -> Result<String, PluginError> {
