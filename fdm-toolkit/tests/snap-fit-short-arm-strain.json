@@ -1,0 +1,61 @@
+{
+  "entry": "snap-fit",
+  "design": "snap-box.sc",
+  "params": {
+    "arm_face": [
+      {
+        "type": "face",
+        "body": "Lid",
+        "index": 5,
+        "point": [
+          30,
+          15,
+          20
+        ]
+      }
+    ],
+    "wall_face": [
+      {
+        "type": "face",
+        "body": "Tray",
+        "index": 6,
+        "point": [
+          38,
+          15,
+          11
+        ]
+      }
+    ],
+    "length": 8,
+    "clearance": 0.2
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "arm_body": "Lid",
+        "window_body": "Tray",
+        "position": [
+          37.8,
+          15.0,
+          20.0
+        ],
+        "clearance": 0.2,
+        "clearance_from": "typed",
+        "window_depth": 2.05,
+        "strain_percent": 3.75,
+        "strain_ok": false,
+        "notes": [
+          "Strain 3.75 % is above the 2 % allowed: the arm may break. Make it at least 11 mm long, or thinner, or the catch shallower.",
+          "The arm stands upright when printed and bends across its layers, where it breaks easily. Print the part so the arm lies flat."
+        ]
+      }
+    },
+    "model": {
+      "body_count": 2,
+      "total": {
+        "volume_mm3": 9604.08
+      }
+    },
+    "tolerance": 0.0001
+  }
+}

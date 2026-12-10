@@ -1,7 +1,7 @@
 {
   "id": "fdm-toolkit",
   "name": "FDM Toolkit",
-  "version": "0.16.0",
+  "version": "0.17.0",
   "description": "Design helpers for FDM 3D printing: heat-set insert holes, print orientation, a Preflight panel for build volume, overhang and filament, tolerance calibration and splitting parts too big for the printer.",
   "capabilities": [
     "commands@0.2",
@@ -35,7 +35,8 @@
       "solid.emboss",
       "solid.pattern.circular",
       "sketch.project",
-      "solid.cell_grid"
+      "solid.cell_grid",
+      "plastic.snap_fit"
     ],
     "entries": [
       {
@@ -1085,6 +1086,117 @@
             "kind": "ribbon",
             "name": "Model",
             "label": "Lightweight pattern"
+          }
+        ]
+      },
+      {
+        "name": "snap-fit",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "title": "Snap-fit pair",
+          "x-solidcraft-field-order": "declared",
+          "required": [
+            "arm_face",
+            "wall_face"
+          ],
+          "properties": {
+            "arm_face": {
+              "type": "array",
+              "title": "Arm on",
+              "description": "A point on the face the arm stands on, for example the underside of a lid. The arm points out of it.",
+              "minItems": 1,
+              "maxItems": 1,
+              "x-solidcraft-selection": {
+                "version": 1,
+                "accept": [
+                  "face"
+                ]
+              }
+            },
+            "wall_face": {
+              "type": "array",
+              "title": "Window in",
+              "description": "A point on the other part's wall where the catch hooks in: the face towards the arm, at right angles to the first face.",
+              "minItems": 1,
+              "maxItems": 1,
+              "x-solidcraft-selection": {
+                "version": 1,
+                "accept": [
+                  "face"
+                ]
+              }
+            },
+            "length": {
+              "type": "number",
+              "title": "Arm length",
+              "default": 12,
+              "minimum": 3,
+              "maximum": 100,
+              "unit": "mm",
+              "description": "Longer arms bend more easily and strain less."
+            },
+            "thickness": {
+              "type": "number",
+              "title": "Arm thickness",
+              "default": 1.6,
+              "minimum": 0.4,
+              "maximum": 10,
+              "unit": "mm",
+              "description": "Thicker arms hold harder but strain more."
+            },
+            "width": {
+              "type": "number",
+              "title": "Arm width",
+              "default": 6,
+              "minimum": 1,
+              "maximum": 50,
+              "unit": "mm",
+              "description": "Across the arm."
+            },
+            "catch_depth": {
+              "type": "number",
+              "title": "Catch depth",
+              "default": 1,
+              "minimum": 0.2,
+              "maximum": 5,
+              "unit": "mm",
+              "description": "How far the catch stands out, and how far the arm bends when it snaps in."
+            },
+            "catch_length": {
+              "type": "number",
+              "title": "Catch length",
+              "default": 2,
+              "minimum": 0.5,
+              "maximum": 20,
+              "unit": "mm",
+              "description": "Length of the catch's ramp along the arm."
+            },
+            "clearance": {
+              "type": "number",
+              "title": "Clearance",
+              "default": 0,
+              "minimum": 0,
+              "maximum": 1,
+              "unit": "mm",
+              "description": "Gap round the catch and between arm and wall. 0: your saved clearance from the tolerance test, else 0.3 mm."
+            },
+            "max_strain": {
+              "type": "number",
+              "title": "Allowed strain",
+              "default": 2,
+              "minimum": 0.5,
+              "maximum": 10,
+              "unit": "%",
+              "description": "Strain at the arm's root the reply warns above. 2 % is a cautious value for PLA; check your filament's data sheet."
+            }
+          }
+        },
+        "slots": [
+          {
+            "kind": "ribbon",
+            "name": "Model",
+            "label": "Snap-fit pair"
           }
         ]
       },
