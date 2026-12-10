@@ -1,0 +1,9 @@
+{
+  "entry": "cable-channel",
+  "params": {
+    "exit_pitch": 8
+  },
+  "expect": {
+    "error": "invalid_input"
+  }
+}

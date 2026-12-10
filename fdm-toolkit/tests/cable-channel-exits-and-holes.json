@@ -1,0 +1,28 @@
+{
+  "entry": "cable-channel",
+  "params": {
+    "lid": false,
+    "exit_pitch": 25,
+    "hole_pitch": 50
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "channel": "Cable channel",
+        "lid": null,
+        "outer_width": 18.2,
+        "outer_height": 14.0,
+        "exits": 4,
+        "holes": 2,
+        "notes": []
+      }
+    },
+    "model": {
+      "body_count": 1,
+      "total": {
+        "volume_mm3": 6522.083188924502
+      }
+    },
+    "tolerance": 0.0001
+  }
+}

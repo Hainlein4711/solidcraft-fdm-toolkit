@@ -1,0 +1,26 @@
+{
+  "entry": "cable-channel",
+  "params": {},
+  "expect": {
+    "reply": {
+      "result": {
+        "channel": "Cable channel",
+        "lid": "Cable channel lid",
+        "outer_width": 18.2,
+        "outer_height": 14.0,
+        "exits": 0,
+        "holes": 0,
+        "notes": [
+          "The lid is a press fit: print a short piece first and adjust Fit if it is too tight or too loose."
+        ]
+      }
+    },
+    "model": {
+      "body_count": 2,
+      "total": {
+        "volume_mm3": 11352.0
+      }
+    },
+    "tolerance": 0.0001
+  }
+}
