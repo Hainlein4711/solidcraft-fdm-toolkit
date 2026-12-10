@@ -224,7 +224,9 @@ mod component {
     }
 
     fn tolerance_test(params: &Value) -> Result<String, PluginError> {
-        let c = tolerance::coupon(params).map_err(from_plan)?;
+        let boxes = split::bboxes(&parse(&commands::run("inspect.measure", "{}")?)?);
+        let max_x = boxes.iter().map(|(_, b)| b.max[0]).reduce(f64::max);
+        let c = tolerance::coupon(params, tolerance::origin(max_x)).map_err(from_plan)?;
         let plate = created(
             &commands::run("solid.box", &c.plate.to_string())?,
             tolerance::PLATE,
@@ -249,7 +251,9 @@ mod component {
         let total = request.bodies.len() as f32;
         let mut replies = Vec::with_capacity(request.bodies.len());
         for (i, body) in request.bodies.iter().enumerate() {
-            let boxes = split::bboxes(&parse(&commands::run("inspect.measure", "{}")?)?);
+            let measure = parse(&commands::run("inspect.measure", "{}")?)?;
+            let closed = split::closed(&measure, body);
+            let boxes = split::bboxes(&measure);
             let bbox = boxes
                 .iter()
                 .find(|(n, _)| n == body)
@@ -257,7 +261,8 @@ mod component {
                 .ok_or_else(|| invalid("bodies", format!("no body named `{body}`")))?;
             let plan = split::plan(&bbox, &p, &request).map_err(from_plan)?;
             let planes = plan.all();
-            let hole = split::hole(&request, &p, clearance, &plan, &bbox);
+            let hole = split::hole(&request, &p, clearance, &plan, &bbox).filter(|_| closed);
+            let no_dowels = split::no_dowels(&request, &plan, hole, closed);
             let steps = (2 * planes.len()).max(1) as f32;
             let mut step = 0.0;
             let mut tick = |what: &str| -> Result<(), PluginError> {
@@ -276,7 +281,7 @@ mod component {
             if let Some((diameter, depth)) = hole {
                 for &(axis, at) in &planes {
                     tick("dowel holes")?;
-                    for cell in split::cells(&bbox, &plan, axis, depth) {
+                    for cell in split::cells(&bbox, &plan, axis, split::keep(depth)) {
                         let mut chosen = Vec::new();
                         for grid in split::GRIDS {
                             let candidates =
@@ -329,6 +334,7 @@ mod component {
                 faces_without,
                 hole,
                 &request,
+                no_dowels,
             );
             log::log(
                 Level::Info,

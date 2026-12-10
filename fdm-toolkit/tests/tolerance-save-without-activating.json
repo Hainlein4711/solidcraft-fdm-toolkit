@@ -1,0 +1,20 @@
+{
+  "entry": "tolerance-save",
+  "design": "block.sc",
+  "params": {
+    "profile": "PETG",
+    "clearance": 0.3,
+    "make_active": false
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "saved": {
+          "profile": "PETG",
+          "clearance": 0.3
+        },
+        "active": null
+      }
+    }
+  }
+}

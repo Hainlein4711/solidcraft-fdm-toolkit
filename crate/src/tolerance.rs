@@ -76,8 +76,16 @@ fn round(x: f64) -> f64 {
     (x * 1000.0).round() / 1000.0
 }
 
-/// The test piece for `tolerance-test`.
-pub fn coupon(params: &Value) -> Result<Coupon, PlanError> {
+/// Where the test piece goes: 10 mm to the +X side of every body already in the design, so that
+/// it never overlaps the user's part. `max_x` is the largest X of the design's bounding boxes.
+pub fn origin(max_x: Option<f64>) -> f64 {
+    max_x
+        .filter(|x| x.is_finite())
+        .map_or(0.0, |x| round(x + 10.0))
+}
+
+/// The test piece for `tolerance-test`, starting at X = `at`.
+pub fn coupon(params: &Value, at: f64) -> Result<Coupon, PlanError> {
     if !params.is_object() {
         return Err(field("params", "must be an object"));
     }
@@ -105,7 +113,7 @@ pub fn coupon(params: &Value) -> Result<Coupon, PlanError> {
         "length": round(pitch * count as f64),
         "width": round(pitch + 5.0),
         "height": thickness,
-        "corner": [0, 0, 0],
+        "corner": [at, 0, 0],
         "body_name": PLATE,
         "name": "Tolerance plate",
     });
@@ -114,7 +122,7 @@ pub fn coupon(params: &Value) -> Result<Coupon, PlanError> {
     for i in 0..count {
         let clearance = round(first + step * i as f64);
         let diameter = round(d + clearance);
-        let x = round(pitch / 2.0 + pitch * i as f64);
+        let x = round(at + pitch / 2.0 + pitch * i as f64);
         let y = round(pitch / 2.0);
         cuts.push(json!({
             "base": [x, y, -1.0],
@@ -135,7 +143,7 @@ pub fn coupon(params: &Value) -> Result<Coupon, PlanError> {
         holes.push(json!({ "marks": marks, "hole_diameter": diameter, "clearance": clearance }));
     }
     let pin = json!({
-        "base": [round(pitch / 2.0), round(-(d / 2.0 + 5.0)), 0],
+        "base": [round(at + pitch / 2.0), round(-(d / 2.0 + 5.0)), 0],
         "diameter": d,
         "height": thickness + 5.0,
         "body_name": PIN,
@@ -375,7 +383,7 @@ mod tests {
 
     #[test]
     fn default_coupon() {
-        let c = coupon(&json!({})).expect("coupon");
+        let c = coupon(&json!({}), 0.0).expect("coupon");
         // pitch = 8 + 0.5 + 6 = 14.5
         assert_eq!(c.plate["length"], json!(72.5));
         assert_eq!(c.plate["width"], json!(19.5));
@@ -401,8 +409,19 @@ mod tests {
     }
 
     #[test]
+    fn coupon_beside_the_design() {
+        assert_eq!(origin(None), 0.0);
+        assert_eq!(origin(Some(20.0)), 30.0);
+        let c = coupon(&json!({}), 30.0).expect("coupon");
+        assert_eq!(c.plate["corner"], json!([30.0, 0, 0]));
+        assert_eq!(c.cuts[0]["base"], json!([37.25, 7.25, -1.0]));
+        assert_eq!(c.cuts[1]["base"][0], json!(37.25));
+        assert_eq!(c.pin["base"], json!([37.25, -9.0, 0]));
+    }
+
+    #[test]
     fn dots_fit_between_small_holes() {
-        let c = coupon(&json!({"pin_diameter": 3, "count": 8, "step": 0.05})).expect("coupon");
+        let c = coupon(&json!({"pin_diameter": 3, "count": 8, "step": 0.05}), 0.0).expect("coupon");
         // pitch from the dots: 2.4 * 8 + 2 = 21.2
         assert_eq!(c.plate["length"], json!(169.6));
         let last = c.cuts.last().expect("dot");
@@ -420,7 +439,7 @@ mod tests {
             json!({"first_clearance": 1, "step": 0.5, "count": 8}),
             json!({"thickness": 1e300}),
         ] {
-            assert!(coupon(&p).is_err(), "{p}");
+            assert!(coupon(&p, 0.0).is_err(), "{p}");
         }
     }
 
