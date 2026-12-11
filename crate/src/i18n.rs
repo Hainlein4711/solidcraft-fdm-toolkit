@@ -515,6 +515,35 @@ const DE: &[(&str, &str)] = &[
         "The lid is a press fit: print a short piece first and adjust Fit if it is too tight or too loose.",
         "Der Deckel ist eine Presspassung: erst ein kurzes Stück drucken und die Passung anpassen, falls er zu fest oder zu locker sitzt.",
     ),
+    // hose barb
+    (
+        "must be 0 (same as the first end) or at least 2",
+        "muss 0 (wie das erste Ende) oder mindestens 2 sein",
+    ),
+    (
+        "leaves no bore: the smaller hose diameter must be at least two walls plus 1 mm",
+        "lässt keine Bohrung: der kleinere Schlauchdurchmesser muss mindestens zwei Wände plus 1 mm sein",
+    ),
+    (
+        "must be at least {0} mm: 2 mm wider than the largest barb",
+        "muss mindestens {0} mm sein: 2 mm breiter als der größte Widerhaken",
+    ),
+    (
+        "too low for the hex's 45° underside: at least {0} mm",
+        "zu niedrig für die 45°-Unterseite des Sechskants: mindestens {0} mm",
+    ),
+    (
+        "Print upright as built, the larger end down: no supports needed.",
+        "Stehend wie angelegt drucken, das größere Ende unten: keine Stützen nötig.",
+    ),
+    (
+        "Set enough walls in your slicer that the barbs print solid, without infill; otherwise it can leak.",
+        "Im Slicer so viele Wände einstellen, dass die Widerhaken massiv ohne Füllung drucken; sonst kann es undicht sein.",
+    ),
+    (
+        "The ends were swapped so the larger one is at the bottom.",
+        "Die Enden wurden getauscht, damit das größere unten ist.",
+    ),
     // language
     ("Plugin language: English", "Plugin-Sprache: Deutsch"),
     ("must be `en` or `de`", "muss `en` oder `de` sein"),

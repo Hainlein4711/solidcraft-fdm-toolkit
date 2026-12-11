@@ -1,0 +1,10 @@
+{
+  "entry": "hose-barb",
+  "params": {
+    "hose_diameter": 4,
+    "wall": 1.6
+  },
+  "expect": {
+    "error": "invalid_input"
+  }
+}

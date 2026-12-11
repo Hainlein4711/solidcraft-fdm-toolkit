@@ -1,0 +1,25 @@
+{
+  "entry": "preflight-refresh",
+  "design": "hose-barb.sc",
+  "params": {},
+  "expect": {
+    "reply": {
+      "result": {
+        "bodies": [
+          {
+            "body": "Hose barb",
+            "status": "OK",
+            "orientation": "as modelled (+Z)",
+            "fit": "fits",
+            "overhang_mm2": 0.0,
+            "volume_cm3": 1.7,
+            "filament_g": 2.1,
+            "filament_m": 0.71,
+            "cost": 0.04,
+            "gap": null
+          }
+        ]
+      }
+    }
+  }
+}
