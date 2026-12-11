@@ -1,0 +1,35 @@
+{
+  "entry": "hose-barb",
+  "params": {
+    "hose_diameter": 6,
+    "second_diameter": 10,
+    "barbs": 2,
+    "hex": false
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "body": "Hose barb",
+        "lower_end": 10.0,
+        "upper_end": 6.0,
+        "barb_diameter_lower": 12.0,
+        "barb_diameter_upper": 7.2,
+        "bore": 3.6,
+        "hex": null,
+        "height": 25.2,
+        "notes": [
+          "Print upright as built, the larger end down: no supports needed.",
+          "Set enough walls in your slicer that the barbs print solid, without infill; otherwise it can leak.",
+          "The ends were swapped so the larger one is at the bottom."
+        ]
+      }
+    },
+    "model": {
+      "body_count": 1,
+      "total": {
+        "volume_mm3": 1366.5174
+      }
+    },
+    "tolerance": 0.001
+  }
+}

@@ -1,7 +1,7 @@
 {
   "id": "fdm-toolkit",
   "name": "FDM Toolkit",
-  "version": "0.19.0",
+  "version": "0.20.0",
   "description": "Design helpers for FDM 3D printing: heat-set insert holes, print orientation, a Preflight panel for build volume, overhang and filament, tolerance calibration and splitting parts too big for the printer.",
   "capabilities": [
     "commands@0.2",
@@ -36,7 +36,11 @@
       "solid.pattern.circular",
       "sketch.project",
       "solid.cell_grid",
-      "plastic.snap_fit"
+      "plastic.snap_fit",
+      "solid.cone",
+      "sketch.polygon.circumscribed",
+      "solid.extrude",
+      "solid.combine"
     ],
     "entries": [
       {
@@ -1443,6 +1447,101 @@
             "kind": "ribbon",
             "name": "Model",
             "label": "Cable channel"
+          }
+        ]
+      },
+      {
+        "name": "hose-barb",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "title": "Hose barb",
+          "x-solidcraft-field-order": "declared",
+          "properties": {
+            "hose_diameter": {
+              "type": "number",
+              "title": "Hose inside diameter",
+              "default": 8,
+              "minimum": 2,
+              "maximum": 60,
+              "unit": "mm",
+              "description": "The hose's inside diameter: the shaft is this wide, the barbs a little wider."
+            },
+            "second_diameter": {
+              "type": "number",
+              "title": "Second end diameter",
+              "default": 0,
+              "minimum": 0,
+              "maximum": 60,
+              "unit": "mm",
+              "description": "0: same as the first end (coupler). Else the other hose's inside diameter (reducer); the larger end goes down."
+            },
+            "barbs": {
+              "type": "integer",
+              "title": "Barbs per end",
+              "default": 3,
+              "minimum": 1,
+              "maximum": 6,
+              "description": "Ramps on each end. More hold tighter but are harder to push on."
+            },
+            "grip": {
+              "type": "number",
+              "title": "Grip",
+              "default": 0,
+              "minimum": 0,
+              "maximum": 5,
+              "unit": "mm",
+              "description": "0: automatic, a tenth of the diameter (at least 0.5 mm). How far each barb stands out from the shaft."
+            },
+            "wall": {
+              "type": "number",
+              "title": "Wall",
+              "default": 1.2,
+              "minimum": 0.8,
+              "maximum": 10,
+              "unit": "mm",
+              "description": "Wall between the bore and the smaller shaft."
+            },
+            "hex": {
+              "type": "boolean",
+              "title": "Hex grip",
+              "default": true,
+              "description": "A hex in the middle to hold with a spanner. Its underside is chamfered at 45°, so it prints without supports."
+            },
+            "hex_size": {
+              "type": "number",
+              "title": "Hex across flats",
+              "default": 0,
+              "minimum": 0,
+              "maximum": 100,
+              "unit": "mm",
+              "description": "0: automatic, the largest barb plus 4 mm rounded up. Set your spanner size."
+            },
+            "hex_height": {
+              "type": "number",
+              "title": "Hex height",
+              "default": 6,
+              "minimum": 2,
+              "maximum": 50,
+              "unit": "mm",
+              "description": "Height of the hex."
+            },
+            "collar": {
+              "type": "number",
+              "title": "Collar",
+              "default": 3,
+              "minimum": 0,
+              "maximum": 50,
+              "unit": "mm",
+              "description": "Plain shaft between the middle and the first barb, where the hose ends."
+            }
+          }
+        },
+        "slots": [
+          {
+            "kind": "ribbon",
+            "name": "Model",
+            "label": "Hose barb"
           }
         ]
       },

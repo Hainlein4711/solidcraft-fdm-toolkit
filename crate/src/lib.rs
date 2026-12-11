@@ -21,6 +21,7 @@
 //! - `snap-fit`: a snap arm on one part and the matching window in the other (see `snap`).
 //! - `flexure`: a printed meander spring or parallel-blade guide (see `flexure`).
 //! - `cable-channel`: a cable channel with a press-on lid, exits and screw holes (see `cable`).
+//! - `hose-barb`: a barbed hose coupler or reducer with a hex grip, printable upright (see `hose`).
 
 mod arrange;
 mod bottom;
@@ -29,6 +30,7 @@ mod flex;
 mod flexure;
 mod heat_set;
 mod hinge;
+mod hose;
 mod i18n;
 mod knurl;
 mod label;
@@ -60,6 +62,7 @@ mod component {
     use crate::flexure;
     use crate::heat_set::{self, PlanError};
     use crate::hinge;
+    use crate::hose;
     use crate::i18n::{self, Lang, t, tf};
     use crate::knurl;
     use crate::label;
@@ -120,6 +123,7 @@ mod component {
                 "snap-fit" => snap_fit(&params),
                 "flexure" => flexure_part(&params),
                 "cable-channel" => cable_channel(&params),
+                "hose-barb" => hose_barb(&params),
                 "tolerance-test" => tolerance_test(&params),
                 "split-for-printer" => split_for_printer(&params),
                 "tolerance-save" => {
@@ -578,6 +582,43 @@ mod component {
         let p = profile()?;
         let bed = p.bed_x.max(p.bed_y);
         Ok(cable::reply(&r, &channel, lid.as_deref(), bed).to_string())
+    }
+
+    fn hose_barb(params: &Value) -> Result<String, PluginError> {
+        let r = hose::request(params).map_err(from_plan)?;
+        let boxes = split::bboxes(&parse(&commands::run("inspect.measure", "{}")?)?);
+        let max_x = boxes.iter().map(|(_, b)| b.max[0]).reduce(f64::max);
+        let (mut barb, mut hex, mut sketch) = (String::new(), String::new(), Value::Null);
+        for step in hose::steps(&r, tolerance::origin(max_x)) {
+            let mut call = step.params.clone();
+            let own = match step.part {
+                hose::Part::Barb => barb.clone(),
+                hose::Part::Hex => hex.clone(),
+            };
+            match step.command {
+                "solid.chamfer" => call["body"] = json!(own),
+                "solid.combine" => {
+                    call["target"] = json!(barb);
+                    call["tools"] = json!([hex]);
+                }
+                c if !step.creates && c.starts_with("solid.") => call["targets"] = json!([own]),
+                _ => {}
+            }
+            if call.get("sketch").is_some_and(Value::is_null) {
+                call["sketch"] = sketch.clone();
+            }
+            let reply = commands::run(step.command, &call.to_string())?;
+            if step.creates {
+                match step.part {
+                    hose::Part::Barb => barb = created(&reply, hose::BODY),
+                    hose::Part::Hex => hex = created(&reply, hose::HEX_BODY),
+                }
+            }
+            if step.command == "sketch.create" {
+                sketch = parse(&reply)?.get("sketch").cloned().unwrap_or(Value::Null);
+            }
+        }
+        Ok(hose::reply(&r, &barb).to_string())
     }
 
     fn part_label(params: &Value) -> Result<String, PluginError> {
