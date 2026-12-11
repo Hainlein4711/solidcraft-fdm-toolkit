@@ -1,0 +1,12 @@
+{
+  "entry": "print-notes",
+  "design": "hose-barb.sc",
+  "params": {},
+  "expect": {
+    "reply": {
+      "result": {
+        "text": "Print notes for 220 × 220 × 250 mm at 100% material (FDM Toolkit):\n\nHose barb: Print as modelled, bottom down. No supports needed. Size: 16.2 × 14.0 × 38.4 mm. Filament: about 2.1 g (0.71 m), cost about 0.04."
+      }
+    }
+  }
+}

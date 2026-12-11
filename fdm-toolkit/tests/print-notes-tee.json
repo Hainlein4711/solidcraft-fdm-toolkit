@@ -1,0 +1,26 @@
+{
+  "entry": "print-notes",
+  "design": "tee.sc",
+  "params": {},
+  "expect": {
+    "reply": {
+      "result": {
+        "text": "Print notes for 220 × 220 × 250 mm at 100% material (FDM Toolkit):\n\nTee: Print as modelled, bottom down. Needs supports: about 600 mm² overhang steeper than 45°. Size: 40.0 × 20.0 × 40.0 mm. Filament: about 17.4 g (5.82 m), cost about 0.35.",
+        "bodies": [
+          {
+            "body": "Tee",
+            "status": "Needs supports",
+            "orientation": "as modelled (+Z)",
+            "fit": "fits",
+            "notes": [
+              "Print as modelled, bottom down.",
+              "Needs supports: about 600 mm² overhang steeper than 45°.",
+              "Size: 40.0 × 20.0 × 40.0 mm.",
+              "Filament: about 17.4 g (5.82 m), cost about 0.35."
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

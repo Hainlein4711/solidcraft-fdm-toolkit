@@ -1,7 +1,7 @@
 {
   "id": "fdm-toolkit",
   "name": "FDM Toolkit",
-  "version": "0.20.0",
+  "version": "0.21.0",
   "description": "Design helpers for FDM 3D printing: heat-set insert holes, print orientation, a Preflight panel for build volume, overhang and filament, tolerance calibration and splitting parts too big for the printer.",
   "capabilities": [
     "commands@0.2",
@@ -396,6 +396,37 @@
             "kind": "ribbon",
             "name": "Model",
             "label": "Printer profile"
+          }
+        ]
+      },
+      {
+        "name": "print-notes",
+        "effect": "read",
+        "input_schema": {
+          "type": "object",
+          "title": "Print notes",
+          "x-solidcraft-preview": false,
+          "x-solidcraft-field-order": "declared",
+          "properties": {
+            "bodies": {
+              "type": "array",
+              "title": "Bodies",
+              "description": "The bodies to describe. None picked: every body in the design.",
+              "maxItems": 64,
+              "x-solidcraft-selection": {
+                "version": 1,
+                "accept": [
+                  "body"
+                ]
+              }
+            }
+          }
+        },
+        "slots": [
+          {
+            "kind": "ribbon",
+            "name": "Model",
+            "label": "Print notes"
           }
         ]
       },

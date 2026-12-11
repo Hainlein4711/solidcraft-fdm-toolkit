@@ -62,7 +62,7 @@ pub const STALE: &str = "design changed: press Refresh";
 const TOUCHING_MM: f64 = 1e-3;
 
 /// Overhang below this counts as none, in mm².
-const OVERHANG_NONE_MM2: f64 = 1.0;
+pub const OVERHANG_NONE_MM2: f64 = 1.0;
 /// Bodies with more overhang reports than this are left out of the overhang check.
 pub const MAX_BODIES: usize = 64;
 

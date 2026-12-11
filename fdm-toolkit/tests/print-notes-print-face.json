@@ -1,0 +1,12 @@
+{
+  "entry": "print-notes",
+  "design": "tee-print-face.sc",
+  "params": {},
+  "expect": {
+    "reply": {
+      "result": {
+        "text": "Print notes for 220 × 220 × 250 mm at 100% material (FDM Toolkit):\n\nTee: Print on face F2:+z (set as print face; Send to Slicer and STL or 3MF export lay it down). No supports needed. Size: height 40.0 mm. Filament: about 17.4 g (5.82 m), cost about 0.35."
+      }
+    }
+  }
+}

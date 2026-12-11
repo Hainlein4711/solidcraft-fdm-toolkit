@@ -85,6 +85,12 @@ When the design changes, the panel's **Checked** line says so; **Refresh** measu
 
 The filament figures are estimates from the solid volume, not a slicer result.
 
+### Print notes (`fdm-toolkit.print-notes`)
+
+Writes what the Preflight check finds as plain sentences, one paragraph per body, ready to paste into a model's description or a print log: how to place it (its print face, or as modelled), whether it needs supports, whether it fits the printer profile, its size and the filament and cost estimate; with several bodies also the total. Pick bodies, or none for every body. The text is in the reply (`text`) and in the plugin log; it follows the plugin language.
+
+Example: `Hose barb: Print as modelled, bottom down. No supports needed. Size: 16.2 × 14.0 × 38.4 mm. Filament: about 2.1 g (0.71 m), cost about 0.04.`
+
 ### Tolerance calibration (`fdm-toolkit.tolerance-test`, `tolerance-save`, `apply-clearance`)
 
 Every printer and material prints holes a little small and pins a little large. These three tools measure that once and apply it to your designs.
