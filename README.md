@@ -103,6 +103,16 @@ Clearance here is the difference in diameter between hole and pin. A fit that sl
 
 ![Tolerance test piece](images/tolerance-test.png)
 
+### Fit pocket (`fdm-toolkit.fit-pocket`)
+
+Cuts a part (a servo, a battery holder, a phone dummy…) out of a holder so the printed part fits: place the part where the pocket goes, pick holder and part. The cut uses SolidCraft's Combine › Cut with the part grown by the **clearance**: 0 takes your saved clearance from the tolerance test, else 0.3 mm. Options:
+
+- **Keep part** (on): the part body stays; hide it or leave it out of the export.
+- **Round edges**: rounds the pocket's edges by the clearance, so the gap is the same everywhere.
+- **Opening**: opens the pocket upwards (+Z) over the part's footprint grown by the clearance, from **Opening from** above the part's bottom (0: half its height), so a part with a wider top, like a servo's mounting flange, drops in.
+
+A part enclosed on every side gets a note: split the holder or turn on Opening.
+
 ### Split for printer (`fdm-toolkit.split-for-printer`)
 
 Cuts bodies that are too big for your printer into equal pieces that fit the build volume of the printer profile (see Preflight). Pieces are meant to be printed as modelled, +Z up. The footprint keeps a margin (default 5 mm) on each side of the build plate, and the pieces may be turned 90° on the plate when that needs fewer cuts; the reply says so. "Split the height too" also cuts bodies taller than the build height.
@@ -214,7 +224,7 @@ Exactly one zip per release, otherwise “Install from URL” refuses it.
 
 ## Discovery
 
-`solidcraft-workshop.json` describes the plugin for the SolidCraft Workshop and plugin directories: name, summary, licence, category, tags, package asset and preview image. The images `images/heat-set-holes.png` and `images/tolerance-test.png` are made from the `.json` script of the same name with `solidcraft-cli snapshot images/<name>.json --out images/<name>.png --width 1280 --height 800 --no-axes`. The other images show the result of a test case: `solidcraft-cli plugin test fdm-toolkit --out out` keeps each case's design, and `solidcraft-cli snapshot --in out/<case>.sc --out images/<name>.png --width 1280 --height 800 --view iso --quality fine --no-axes` draws it. The cases are `printable-edges-rounded-block` (printable-edges), `pip-hinge-on-empty-design` (print-in-place-hinge), `part-label-body-name-raised` (part-label), `living-hinge-across-block` (living-hinge), `knurl-knob` (knurl), `split-plate-in-four` (split-for-printer) `lightweight-pattern-wall-hexagons` (lightweight-pattern), `flexure-meander-spring` (flexure), `cable-channel-exits-and-holes` (cable-channel), `hose-barb-coupler-with-hex` (hose-barb) and `snap-fit-lid-to-tray` (snap-fit, drawn with `--section y=15 --camera {"target":[25,15,11],"yaw":2.4,"pitch":0.35,"distance":75}` instead of `--view iso`). The repository also needs the topic `solidcraft-plugin`.
+`solidcraft-workshop.json` describes the plugin for the SolidCraft Workshop and plugin directories: name, summary, licence, category, tags, package asset and preview image. The images `images/heat-set-holes.png` and `images/tolerance-test.png` are made from the `.json` script of the same name with `solidcraft-cli snapshot images/<name>.json --out images/<name>.png --width 1280 --height 800 --no-axes`. The other images show the result of a test case: `solidcraft-cli plugin test fdm-toolkit --out out` keeps each case's design, and `solidcraft-cli snapshot --in out/<case>.sc --out images/<name>.png --width 1280 --height 800 --view iso --quality fine --no-axes` draws it. The cases are `printable-edges-rounded-block` (printable-edges), `pip-hinge-on-empty-design` (print-in-place-hinge), `part-label-body-name-raised` (part-label), `living-hinge-across-block` (living-hinge), `knurl-knob` (knurl), `split-plate-in-four` (split-for-printer) `lightweight-pattern-wall-hexagons` (lightweight-pattern), `flexure-meander-spring` (flexure), `cable-channel-exits-and-holes` (cable-channel), `hose-barb-coupler-with-hex` (hose-barb), `fit-pocket-round-without-part` (fit-pocket) and `snap-fit-lid-to-tray` (snap-fit, drawn with `--section y=15 --camera {"target":[25,15,11],"yaw":2.4,"pitch":0.35,"distance":75}` instead of `--view iso`). The repository also needs the topic `solidcraft-plugin`.
 
 ## Layout
 

@@ -1,0 +1,9 @@
+{
+  "entry": "fit-pocket",
+  "design": "servo-in-holder.sc",
+  "params": { "holder": ["Holder"], "part": ["Servo"], "clearance": 0.2, "keep_part": false, "round_edges": true },
+  "expect": {
+    "reply": { "result": { "clearance": 0.2, "clearance_from": "typed", "opening": false, "notes": [] } },
+    "model": { "body_count": 1 }
+  }
+}

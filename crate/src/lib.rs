@@ -21,6 +21,7 @@
 //! - `snap-fit`: a snap arm on one part and the matching window in the other (see `snap`).
 //! - `flexure`: a printed meander spring or parallel-blade guide (see `flexure`).
 //! - `cable-channel`: a cable channel with a press-on lid, exits and screw holes (see `cable`).
+//! - `fit-pocket`: cuts a part out of a holder with the saved clearance (see `pocket`).
 //! - `hose-barb`: a barbed hose coupler or reducer with a hex grip, printable upright (see `hose`).
 
 mod arrange;
@@ -37,6 +38,7 @@ mod label;
 mod notes;
 mod orient;
 mod pattern;
+mod pocket;
 mod preflight;
 mod rounds;
 mod snap;
@@ -70,6 +72,7 @@ mod component {
     use crate::notes;
     use crate::orient;
     use crate::pattern;
+    use crate::pocket;
     use crate::preflight::{self, Profile};
     use crate::rounds;
     use crate::snap;
@@ -127,6 +130,7 @@ mod component {
                 "flexure" => flexure_part(&params),
                 "cable-channel" => cable_channel(&params),
                 "hose-barb" => hose_barb(&params),
+                "fit-pocket" => fit_pocket(&params),
                 "tolerance-test" => tolerance_test(&params),
                 "split-for-printer" => split_for_printer(&params),
                 "tolerance-save" => {
@@ -172,6 +176,10 @@ mod component {
                 "snap-fit" => Ok(hinge::patches(
                     tolerance::active_clearance(&stored_tolerances()?),
                 )
+                .to_string()),
+                "fit-pocket" => Ok(pocket::patches(tolerance::active_clearance(
+                    &stored_tolerances()?,
+                ))
                 .to_string()),
                 "pip-hinge" => Ok(hinge::patches(tolerance::active_clearance(
                     &stored_tolerances()?
@@ -585,6 +593,24 @@ mod component {
         let p = profile()?;
         let bed = p.bed_x.max(p.bed_y);
         Ok(cable::reply(&r, &channel, lid.as_deref(), bed).to_string())
+    }
+
+    fn fit_pocket(params: &Value) -> Result<String, PluginError> {
+        let r = pocket::request(params).map_err(from_plan)?;
+        let before = parse(&commands::run("inspect.measure", "{}")?)?;
+        let (holder, part) = pocket::boxes(&r, &split::bboxes(&before)).map_err(from_plan)?;
+        let (c, source) = pocket::clearance(&r, tolerance::active_clearance(&stored_tolerances()?));
+        commands::run("solid.combine", &pocket::combine_call(&r, c).to_string())?;
+        let opening = pocket::opening_call(&r, c, &holder, &part);
+        if let Some(call) = &opening {
+            commands::run("solid.box", &call.to_string())?;
+        }
+        let after = parse(&commands::run("inspect.measure", "{}")?)?;
+        let removed = pattern::volume(&before, &r.holder)
+            .zip(pattern::volume(&after, &r.holder))
+            .map(|(b, a)| b - a);
+        let enclosed = opening.is_none() && pocket::enclosed(&holder, &part, c);
+        Ok(pocket::reply(&r, c, source, opening.is_some(), enclosed, removed).to_string())
     }
 
     fn hose_barb(params: &Value) -> Result<String, PluginError> {
