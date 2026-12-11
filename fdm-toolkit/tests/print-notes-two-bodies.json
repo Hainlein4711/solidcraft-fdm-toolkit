@@ -1,0 +1,20 @@
+{
+  "entry": "print-notes",
+  "design": "gaps.sc",
+  "params": {
+    "bodies": [
+      "C",
+      {
+        "type": "body",
+        "name": "A"
+      }
+    ]
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "text": "Print notes for 220 × 220 × 250 mm at 100% material (FDM Toolkit):\n\nA: Print as modelled, bottom down. No supports needed. Size: 10.0 × 10.0 × 10.0 mm. Filament: about 1.2 g (0.42 m), cost about 0.02.\n\nC: Print as modelled, bottom down. No supports needed. Size: 10.0 × 10.0 × 10.0 mm. Filament: about 1.2 g (0.42 m), cost about 0.02.\n\nTogether: about 2.4 g filament, cost about 0.04."
+      }
+    }
+  }
+}

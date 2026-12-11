@@ -34,6 +34,7 @@ mod hose;
 mod i18n;
 mod knurl;
 mod label;
+mod notes;
 mod orient;
 mod pattern;
 mod preflight;
@@ -66,6 +67,7 @@ mod component {
     use crate::i18n::{self, Lang, t, tf};
     use crate::knurl;
     use crate::label;
+    use crate::notes;
     use crate::orient;
     use crate::pattern;
     use crate::preflight::{self, Profile};
@@ -111,6 +113,7 @@ mod component {
                     Ok("{}".into())
                 }
                 "printer-profile" => printer_profile(&params),
+                "print-notes" => print_notes(&params),
                 "language" => language(&params),
                 "elephant-foot" => elephant_foot(&params),
                 "printable-edges" => printable_edges(&params),
@@ -856,8 +859,43 @@ mod component {
 
     /// Measures every body and fills the Preflight panel.
     /// Measures every body for the panel; `with_gaps` also finds each body's nearest other.
+    fn print_notes(params: &Value) -> Result<String, PluginError> {
+        let wanted = notes::request(params).map_err(from_plan)?;
+        let p = profile()?;
+        let (rows, _) = measure_rows(&p)?;
+        let picked = notes::pick(&rows, &wanted).map_err(from_plan)?;
+        let reply = notes::reply(&picked, &p);
+        if let Some(text) = reply.get("text").and_then(Value::as_str) {
+            log::log(Level::Info, text);
+        }
+        Ok(reply.to_string())
+    }
+
     fn refresh(with_gaps: bool) -> Result<String, PluginError> {
         let p = profile()?;
+        let (mut rows, closed) = measure_rows(&p)?;
+        let clearance = tolerance::active_clearance(&stored_tolerances()?);
+        if with_gaps && (2..=preflight::MAX_BODIES).contains(&closed.len()) {
+            let call =
+                json!({ "bodies": closed, "nearest": 1, "clearance": clearance.unwrap_or(0.0) });
+            if let Some(reply) = commands::run("inspect.clearance", &call.to_string())
+                .ok()
+                .and_then(|t| serde_json::from_str::<Value>(&t).ok())
+            {
+                for (name, gap) in preflight::gaps(&reply) {
+                    if let Some(row) = rows.iter_mut().find(|r| r.body == name) {
+                        preflight::add_gap(row, gap, clearance);
+                    }
+                }
+            }
+        }
+        ui::clear_data(PANEL)?;
+        ui::set_data(PANEL, &to_data(preflight::panel_data(&rows, &p, clearance)))?;
+        Ok(preflight::reply(&rows).to_string())
+    }
+
+    /// One Preflight row per body, without the gap check, and the names of the closed bodies.
+    fn measure_rows(p: &Profile) -> Result<(Vec<preflight::Row>, Vec<String>), PluginError> {
         let measure = parse(&commands::run("inspect.measure", "{}")?)?;
         let bodies = preflight::bodies(&measure);
         let print_faces = if bodies.is_empty() {
@@ -868,7 +906,7 @@ mod component {
         let mut rows = Vec::with_capacity(bodies.len());
         for body in &bodies {
             if !body.closed {
-                rows.push(preflight::row(body, None, [0.0, 0.0, 1.0], None, &p));
+                rows.push(preflight::row(body, None, [0.0, 0.0, 1.0], None, p));
                 continue;
             }
             let face = preflight::print_face(&print_faces, &body.name);
@@ -902,31 +940,14 @@ mod component {
             let overhang = along
                 .as_ref()
                 .and_then(|a| preflight::overhang(a, against.as_ref()));
-            rows.push(preflight::row(body, face.as_deref(), up, overhang, &p));
+            rows.push(preflight::row(body, face.as_deref(), up, overhang, p));
         }
-        let clearance = tolerance::active_clearance(&stored_tolerances()?);
-        let closed: Vec<&str> = bodies
+        let closed = bodies
             .iter()
             .filter(|b| b.closed)
-            .map(|b| b.name.as_str())
+            .map(|b| b.name.clone())
             .collect();
-        if with_gaps && (2..=preflight::MAX_BODIES).contains(&closed.len()) {
-            let call =
-                json!({ "bodies": closed, "nearest": 1, "clearance": clearance.unwrap_or(0.0) });
-            if let Some(reply) = commands::run("inspect.clearance", &call.to_string())
-                .ok()
-                .and_then(|t| serde_json::from_str::<Value>(&t).ok())
-            {
-                for (name, gap) in preflight::gaps(&reply) {
-                    if let Some(row) = rows.iter_mut().find(|r| r.body == name) {
-                        preflight::add_gap(row, gap, clearance);
-                    }
-                }
-            }
-        }
-        ui::clear_data(PANEL)?;
-        ui::set_data(PANEL, &to_data(preflight::panel_data(&rows, &p, clearance)))?;
-        Ok(preflight::reply(&rows).to_string())
+        Ok((rows, closed))
     }
 
     fn to_data(cells: Vec<(String, preflight::Cell)>) -> Vec<craft::plugin::types::Datum> {

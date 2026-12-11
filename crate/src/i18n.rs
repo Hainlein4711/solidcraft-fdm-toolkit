@@ -544,6 +544,54 @@ const DE: &[(&str, &str)] = &[
         "The ends were swapped so the larger one is at the bottom.",
         "Die Enden wurden getauscht, damit das größere unten ist.",
     ),
+    // print notes
+    (
+        "no body named `{0}` in the design",
+        "kein Körper namens `{0}` in der Konstruktion",
+    ),
+    (
+        "the design has no bodies",
+        "die Konstruktion hat keine Körper",
+    ),
+    (
+        "Print on face {0} (set as print face; Send to Slicer and STL or 3MF export lay it down).",
+        "Auf Fläche {0} drucken (als Druckfläche gesetzt; Send to Slicer sowie STL- und 3MF-Export legen den Körper darauf).",
+    ),
+    (
+        "Print as modelled, bottom down.",
+        "Wie modelliert drucken, Unterseite nach unten.",
+    ),
+    (
+        "Not a closed body: repair it before slicing.",
+        "Kein geschlossener Körper: vor dem Slicen reparieren.",
+    ),
+    ("Overhang not measured.", "Überhang nicht gemessen."),
+    (
+        "Needs supports: about {0} mm² overhang steeper than 45°.",
+        "Braucht Stützen: etwa {0} mm² Überhang flacher als 45°.",
+    ),
+    ("No supports needed.", "Keine Stützen nötig."),
+    (
+        "Turn it 90° on the bed to fit.",
+        "Um 90° gedreht passt er aufs Druckbett.",
+    ),
+    (
+        "Too big for your printer ({0} mm): split it with Split for printer.",
+        "Zu groß für deinen Drucker ({0} mm): mit „Split for printer“ teilen.",
+    ),
+    ("Size: {0} mm.", "Größe: {0} mm."),
+    (
+        "Filament: about {0} g ({1} m), cost about {2}.",
+        "Filament: etwa {0} g ({1} m), Kosten etwa {2}.",
+    ),
+    (
+        "Print notes for {0} at {1}% material (FDM Toolkit):",
+        "Druckhinweise für {0} bei {1} % Material (FDM Toolkit):",
+    ),
+    (
+        "Together: about {0} g filament, cost about {1}.",
+        "Zusammen: etwa {0} g Filament, Kosten etwa {1}.",
+    ),
     // language
     ("Plugin language: English", "Plugin-Sprache: Deutsch"),
     ("must be `en` or `de`", "muss `en` oder `de` sein"),

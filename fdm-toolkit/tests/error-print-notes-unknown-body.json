@@ -1,0 +1,10 @@
+{
+  "entry": "print-notes",
+  "design": "tee.sc",
+  "params": {
+    "bodies": ["Nope"]
+  },
+  "expect": {
+    "error": "invalid_input"
+  }
+}
