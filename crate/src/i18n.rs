@@ -592,6 +592,28 @@ const DE: &[(&str, &str)] = &[
         "Together: about {0} g filament, cost about {1}.",
         "Zusammen: etwa {0} g Filament, Kosten etwa {1}.",
     ),
+    // fit pocket
+    ("pick one body", "einen Körper wählen"),
+    (
+        "must be another body than the holder",
+        "muss ein anderer Körper als die Halterung sein",
+    ),
+    (
+        "does not reach into the holder: move it where the pocket goes",
+        "ragt nicht in die Halterung: dorthin schieben, wo die Aufnahme hin soll",
+    ),
+    (
+        "No clearance saved yet: 0.3 mm used. Print the tolerance test and save yours for a better fit.",
+        "Noch kein Spiel gespeichert: 0,3 mm verwendet. Für eine bessere Passung den Toleranztest drucken und dein Spiel speichern.",
+    ),
+    (
+        "The part is enclosed: print the holder in two halves (Split for printer) or turn on Opening, so the part can go in.",
+        "Das Teil ist ringsum eingeschlossen: die Halterung in zwei Hälften drucken (Split for printer) oder „Opening“ einschalten, damit das Teil hineinpasst.",
+    ),
+    (
+        "The part body is kept; hide it or leave it out of the export before printing.",
+        "Der Teilkörper bleibt erhalten; vor dem Druck ausblenden oder beim Export weglassen.",
+    ),
     // language
     ("Plugin language: English", "Plugin-Sprache: Deutsch"),
     ("must be `en` or `de`", "muss `en` oder `de` sein"),

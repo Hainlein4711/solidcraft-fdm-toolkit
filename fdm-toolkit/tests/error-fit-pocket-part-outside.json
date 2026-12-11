@@ -1,0 +1,6 @@
+{
+  "entry": "fit-pocket",
+  "design": "gaps.sc",
+  "params": { "holder": ["A"], "part": ["D"] },
+  "expect": { "error": "invalid_input" }
+}

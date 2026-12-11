@@ -1,0 +1,37 @@
+{
+  "entry": "fit-pocket",
+  "design": "servo-in-holder.sc",
+  "params": {
+    "holder": [
+      "Holder"
+    ],
+    "part": [
+      "Servo"
+    ],
+    "opening": true,
+    "opening_from": 5
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "holder": "Holder",
+        "part": "Servo",
+        "clearance": 0.3,
+        "clearance_from": "default",
+        "opening": true,
+        "removed_mm3": 3576.228,
+        "notes": [
+          "No clearance saved yet: 0.3 mm used. Print the tolerance test and save yours for a better fit.",
+          "The part body is kept; hide it or leave it out of the export before printing."
+        ]
+      }
+    },
+    "model": {
+      "body_count": 2,
+      "total": {
+        "volume_mm3": 23836.8693
+      }
+    },
+    "tolerance": 0.001
+  }
+}

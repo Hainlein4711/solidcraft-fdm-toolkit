@@ -1,7 +1,7 @@
 {
   "id": "fdm-toolkit",
   "name": "FDM Toolkit",
-  "version": "0.21.0",
+  "version": "0.22.0",
   "description": "Design helpers for FDM 3D printing: heat-set insert holes, print orientation, a Preflight panel for build volume, overhang and filament, tolerance calibration and splitting parts too big for the printer.",
   "capabilities": [
     "commands@0.2",
@@ -601,6 +601,90 @@
             "kind": "ribbon",
             "name": "Model",
             "label": "Apply clearance"
+          }
+        ]
+      },
+      {
+        "name": "fit-pocket",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "title": "Fit pocket",
+          "x-solidcraft-field-order": "declared",
+          "required": [
+            "holder",
+            "part"
+          ],
+          "properties": {
+            "holder": {
+              "type": "array",
+              "title": "Holder",
+              "description": "The body the pocket is cut into.",
+              "minItems": 1,
+              "maxItems": 1,
+              "x-solidcraft-selection": {
+                "version": 1,
+                "accept": [
+                  "body"
+                ]
+              }
+            },
+            "part": {
+              "type": "array",
+              "title": "Part",
+              "description": "The body that goes in, placed where the pocket goes, for example a servo, battery holder or phone dummy.",
+              "minItems": 1,
+              "maxItems": 1,
+              "x-solidcraft-selection": {
+                "version": 1,
+                "accept": [
+                  "body"
+                ]
+              }
+            },
+            "clearance": {
+              "type": "number",
+              "title": "Clearance",
+              "default": 0,
+              "minimum": 0,
+              "maximum": 2,
+              "unit": "mm",
+              "description": "Gap all round the part. 0: your saved clearance from the tolerance test, else 0.3 mm."
+            },
+            "keep_part": {
+              "type": "boolean",
+              "title": "Keep part",
+              "default": true,
+              "description": "Keeps the part body. Off: the part is used up by the cut."
+            },
+            "round_edges": {
+              "type": "boolean",
+              "title": "Round edges",
+              "default": false,
+              "description": "Rounds the pocket's edges by the clearance, so the gap is the same everywhere."
+            },
+            "opening": {
+              "type": "boolean",
+              "title": "Opening",
+              "default": false,
+              "description": "Opens the pocket upwards (+Z) over the part's footprint, so the part drops in."
+            },
+            "opening_from": {
+              "type": "number",
+              "title": "Opening from",
+              "default": 0,
+              "minimum": 0,
+              "maximum": 10000,
+              "unit": "mm",
+              "description": "Height above the part's bottom where the opening starts. 0: half the part's height."
+            }
+          }
+        },
+        "slots": [
+          {
+            "kind": "ribbon",
+            "name": "Model",
+            "label": "Fit pocket"
           }
         ]
       },
