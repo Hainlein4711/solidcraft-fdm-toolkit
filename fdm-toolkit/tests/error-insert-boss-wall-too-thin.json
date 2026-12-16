@@ -1,0 +1,20 @@
+{
+  "entry": "insert-boss",
+  "design": "block.sc",
+  "params": {
+    "size": "M3",
+    "wall_thickness": 0.4,
+    "faces": [
+      {
+        "type": "face",
+        "body": "Block",
+        "index": 0,
+        "point": [10, 10, 10]
+      }
+    ]
+  },
+  "expect": {
+    "error": "invalid_input",
+    "message": "at least 0.8"
+  }
+}

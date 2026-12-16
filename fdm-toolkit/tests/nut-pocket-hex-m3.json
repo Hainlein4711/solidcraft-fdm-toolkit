@@ -1,0 +1,33 @@
+{
+  "entry": "nut-pocket",
+  "design": "block.sc",
+  "params": {
+    "size": "M3",
+    "nut_type": "hex",
+    "screw_depth": 10.0,
+    "faces": [
+      {
+        "type": "face",
+        "body": "Block",
+        "index": 0,
+        "point": [10, 10, 10]
+      }
+    ]
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "pockets": 1,
+        "size": "M3",
+        "nut_type": "hex",
+        "across_flats": 5.5,
+        "pocket_depth": 2.8,
+        "screw_depth": 10.0,
+        "screw_diameter": 3.2
+      }
+    },
+    "model": {
+      "body_count": 1
+    }
+  }
+}

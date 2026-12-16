@@ -1,18 +1,29 @@
 # FDM Toolkit for SolidCraft
 
-[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-support-FFDD00.svg?logo=buy-me-a-coffee&logoColor=black)](https://www.buymeacoffee.com/spookyger0)
+![FDM Toolkit overview](images/workshop-card.png)
 
-A plugin for [SolidCraft](https://solidcraft.io/) with design helpers for FDM 3D printing. All tools ship in one plugin and install from one URL.
+A free, open-source plugin for [SolidCraft](https://solidcraft.io/) with 20+ parametric design helpers for FDM 3D printing — from heat-set inserts, bosses and captive nut pockets to print orientation, Preflight checks, tolerance calibration, hinges and snap-fits.
 
 ## Install
 
-In SolidCraft choose **Preferences › Plugins › Install from URL…** and enter:
+1. **SolidCraft Workshop (recommended):** Open **[FDM Toolkit on SolidCraft Workshop](https://workshop.solidcraft.io/plugin/hainlein/fdm-toolkit)** and click **Open in SolidCraft**.
+2. **Or Install from URL:** In SolidCraft choose **Preferences › Plugins › Install from URL…** and enter:
+   ```text
+   Hainlein4711/solidcraft-fdm-toolkit
+   ```
 
-```text
-Hainlein4711/solidcraft-fdm-toolkit
-```
+SolidCraft downloads the zip from the latest release, shows the permissions the plugin asks for and installs it once you confirm. SolidCraft offers new versions automatically after that. The plugin asks for no folders, no command groups and no network access.
 
-SolidCraft downloads the zip from the latest release, shows the permissions the plugin asks for and installs it once you confirm. SolidCraft offers new versions by itself after that. The plugin asks for no folders, no command groups and no network access.
+## Tools at a Glance
+
+| Category | Tools |
+|---|---|
+| **Fasteners & Inserts** | `heat-set-hole` (M2–M8 + optional screw bore), `insert-boss` (standoff boss + flare + insert hole), `nut-pocket` (DIN 934 hex & DIN 562 square + optional sacrificial bridge), `reset-sizes` |
+| **Print Prep & Preflight** | `preflight` (docked panel: build volume, overhang, filament, gaps), `printer-profile`, `orient-for-print`, `print-notes`, `elephant-foot`, `printable-edges` |
+| **Tolerances & Fit** | `tolerance-test`, `tolerance-save`, `apply-clearance`, `fit-pocket` |
+| **Mechanisms & Hinges** | `pip-hinge`, `living-hinge`, `snap-fit`, `flexure` |
+| **Functional & Weight** | `lightweight-pattern`, `knurl`, `cable-channel`, `hose-barb`, `part-label`, `split-for-printer`, `arrange` |
+| **Settings** | `language` (English / German) |
 
 ## Tools
 
@@ -23,11 +34,12 @@ Drills one hole for a brass heat-set insert at each picked point on a face. The 
 | Field | Meaning | Default |
 |---|---|---|
 | Positions | points on faces, one hole each | – |
-| Thread | M2, M3, M3.5, M4, M5, M6 or a custom size | M3 |
+| Thread | M2, M2.5, M3, M3.5, M4, M5, M6, M8 or a custom size | M3 |
 | Hole diameter | 0 = the size's value, otherwise your own value | saved default, else the table |
 | Insert length | from the insert's data sheet | saved default, else 6 mm (placeholder) |
 | Depth reserve | extra depth for displaced material | saved default, else 1 mm |
 | Lead-in chamfer | chamfer width at the rim, 90°, 0 = none | saved default, else 0.5 mm |
+| Screw bore depth | optional concentric screw clearance bore deeper than the insert hole (0 = insert hole only) | 0 mm |
 | Save as default for this size | remembers the four dimensions for the chosen size | off |
 
 ### Your own dimensions
@@ -40,13 +52,47 @@ Calls from scripts or MCP use the same saved values for fields they leave out.
 
 Hole diameters (starting values):
 
-| Thread | M2 | M3 | M3.5 | M4 | M5 | M6 |
-|---|---|---|---|---|---|---|
-| Ø mm | 3.2 | 4.0 | 4.8 | 5.6 | 6.4 | 8.0 |
+| Thread | M2 | M2.5 | M3 | M3.5 | M4 | M5 | M6 | M8 |
+|---|---|---|---|---|---|---|---|---|
+| Ø mm | 3.2 | 3.5 | 4.0 | 4.8 | 5.6 | 6.4 | 8.0 | 10.0 |
 
 Source: [Accu, Threaded insert hole size charts for 3D printing](https://accu-components.com/p/488-threaded-insert-hole-size-charts-for-3d-printing-pla-petg-resin), heat-set table (M3 to M6, tolerance −0/+0.1 mm); for M2 the same page gives 3.0 to 3.2 mm. Inserts from other makers differ. Check the values against your insert's data sheet and do a test print. The default length of 6 mm is a placeholder until you save your own length.
 
 Known limit: editing the feature in the timeline opens the hole's form, not the plugin's.
+
+### Heat-set insert boss (`fdm-toolkit.insert-boss`)
+
+![Heat-set insert boss](images/insert-boss.png)
+
+Adds a cylindrical standoff boss with a 45° base reinforcement flare on each picked flat face and drills the matching heat-set insert hole into the top of the boss. Reuses your saved dimensions from **Heat-set insert hole**.
+
+| Field | Meaning | Default |
+|---|---|---|
+| Positions | points on flat faces, one boss each | – |
+| Thread | M2, M2.5, M3, M3.5, M4, M5, M6, M8 or custom | M3 |
+| Wall thickness | radial wall around the insert hole (≥ 0.8 mm) | 2 mm |
+| Boss height | protrusion above the face (0 = insert length + reserve + 1 mm) | 0 (auto) |
+| Base flare | 45° reinforcement flare at the boss base (0 = straight cylinder) | 1 mm |
+| Hole diameter / Insert length / Depth reserve / Lead-in chamfer | same saved defaults or table values as `heat-set-hole` | from size |
+
+### Captive nut pocket (`fdm-toolkit.nut-pocket`)
+
+![Captive nut pocket](images/nut-pocket.png)
+
+Cuts a hexagonal (**DIN 934**) or square (**DIN 562**) nut pocket into flat faces at the picked points, using your saved tolerance clearance (or 0.2 mm fallback). Optionally adds a concentric screw clearance bore and a **sacrificial print-bridge layer** (e.g. `0.2` mm) between the pocket floor and the deeper screw bore so downward-facing pockets print cleanly without supports and can be drilled through after printing.
+
+| Field | Meaning | Default |
+|---|---|---|
+| Positions | points on flat faces, one nut pocket each | – |
+| Thread | M2, M2.5, M3, M4, M5, M6, M8 or custom | M3 |
+| Nut type | `hex` (DIN 934) or `square` (DIN 562) | hex |
+| Across flats | width across flats before clearance (0 = table value) | 0 (table) |
+| Nut height | nut thickness (0 = table value) | 0 (table) |
+| Extra depth | extra recess depth so the nut sits flush | 0.4 mm |
+| Fit clearance | radial clearance per side (0 = saved tolerance clearance or 0.2 mm) | 0 (auto) |
+| Rotation | rotation of the nut in the face plane | 0° |
+| Screw bore depth | optional concentric screw clearance bore from the face (0 = pocket only) | 0 mm |
+| Sacrificial bridge | solid bridge thickness between pocket and deeper screw bore (0 = none) | 0 mm |
 
 ### Print orientation (`fdm-toolkit.orient-for-print`)
 
@@ -238,7 +284,13 @@ solidcraft-workshop.json  listing for the Workshop and plugin directories
 
 `crate/wit/plugin.wit` comes from SolidCraft (`crates/craft-plugin/wit/plugin.wit`, WIT `craft:plugin@0.2.0`) and must match the target version.
 
+## Feedback & Tool Requests
+
+Found a bug, missing a metric/FDM helper, or printed something with FDM Toolkit? Leave a comment on the [SolidCraft Workshop page](https://workshop.solidcraft.io/plugin/hainlein/fdm-toolkit) or open an issue on [GitHub](https://github.com/Hainlein4711/solidcraft-fdm-toolkit/issues).
+
 ## Support
+
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-support-FFDD00.svg?logo=buy-me-a-coffee&logoColor=black)](https://www.buymeacoffee.com/spookyger0)
 
 FDM Toolkit is free and open-source (`MIT OR Apache-2.0`). If it saves you time or helps with your 3D printing projects, you can optionally support its development on [Buy Me a Coffee](https://www.buymeacoffee.com/spookyger0).
 

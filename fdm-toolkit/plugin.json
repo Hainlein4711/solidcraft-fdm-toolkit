@@ -1,8 +1,8 @@
 {
   "id": "fdm-toolkit",
   "name": "FDM Toolkit",
-  "version": "0.22.0",
-  "description": "Design helpers for FDM 3D printing: heat-set insert holes, print orientation, a Preflight panel for build volume, overhang and filament, tolerance calibration and splitting parts too big for the printer.",
+  "version": "0.23.0",
+  "description": "Design helpers for FDM 3D printing: heat-set inserts & bosses, nut pockets, print orientation, Preflight panel, tolerance calibration, hinges, snap-fits & more.",
   "capabilities": [
     "commands@0.2",
     "user-storage@0.1",
@@ -77,6 +77,10 @@
                   "title": "M2 (Ø 3.2 mm)"
                 },
                 {
+                  "const": "M2.5",
+                  "title": "M2.5 (Ø 3.5 mm)"
+                },
+                {
                   "const": "M3",
                   "title": "M3 (Ø 4.0 mm)"
                 },
@@ -95,6 +99,10 @@
                 {
                   "const": "M6",
                   "title": "M6 (Ø 8.0 mm)"
+                },
+                {
+                  "const": "M8",
+                  "title": "M8 (Ø 10.0 mm)"
                 },
                 {
                   "const": "custom",
@@ -138,6 +146,15 @@
               "maximum": 5,
               "unit": "mm"
             },
+            "through_depth": {
+              "type": "number",
+              "title": "Screw bore depth",
+              "description": "Optional concentric screw clearance bore deeper than the insert hole. 0 = insert hole only.",
+              "default": 0,
+              "minimum": 0,
+              "maximum": 200,
+              "unit": "mm"
+            },
             "save_as_default": {
               "type": "boolean",
               "title": "Save as default for this size",
@@ -155,6 +172,244 @@
           }
         ],
         "dialog_hook": true
+      },
+      {
+        "name": "nut-pocket",
+        "effect": "edit",
+        "dialog_hook": true,
+        "input_schema": {
+          "type": "object",
+          "x-solidcraft-field-order": "declared",
+          "required": [
+            "faces"
+          ],
+          "properties": {
+            "faces": {
+              "type": "array",
+              "title": "Positions",
+              "description": "Points on flat faces, one captive nut pocket each.",
+              "minItems": 1,
+              "maxItems": 64,
+              "x-solidcraft-selection": {
+                "version": 1,
+                "accept": [
+                  "face"
+                ]
+              }
+            },
+            "size": {
+              "type": "string",
+              "title": "Thread",
+              "default": "M3",
+              "description": "Metric nut size (DIN 934 hex / DIN 562 square).",
+              "oneOf": [
+                { "const": "M2", "title": "M2 (4.0 mm)" },
+                { "const": "M2.5", "title": "M2.5 (5.0 mm)" },
+                { "const": "M3", "title": "M3 (5.5 mm)" },
+                { "const": "M4", "title": "M4 (7.0 mm)" },
+                { "const": "M5", "title": "M5 (8.0 mm)" },
+                { "const": "M6", "title": "M6 (10.0 mm)" },
+                { "const": "M8", "title": "M8 (13.0 mm)" },
+                { "const": "custom", "title": "Custom size" }
+              ]
+            },
+            "nut_type": {
+              "type": "string",
+              "title": "Nut type",
+              "default": "hex",
+              "oneOf": [
+                { "const": "hex", "title": "Hex nut (DIN 934)" },
+                { "const": "square", "title": "Square nut (DIN 562)" }
+              ]
+            },
+            "across_flats": {
+              "type": "number",
+              "title": "Across flats",
+              "description": "Width across flats before clearance. 0 uses the table value.",
+              "default": 0,
+              "minimum": 0,
+              "maximum": 80,
+              "unit": "mm"
+            },
+            "nut_height": {
+              "type": "number",
+              "title": "Nut height",
+              "description": "Nut thickness. 0 uses the table value.",
+              "default": 0,
+              "minimum": 0,
+              "maximum": 40,
+              "unit": "mm"
+            },
+            "extra_depth": {
+              "type": "number",
+              "title": "Extra depth",
+              "description": "Extra pocket depth so the nut sits flush or recessed.",
+              "default": 0.4,
+              "minimum": 0,
+              "maximum": 40,
+              "unit": "mm"
+            },
+            "clearance": {
+              "type": "number",
+              "title": "Fit clearance",
+              "description": "Radial clearance per side. 0 uses your saved tolerance clearance (or 0.2 mm).",
+              "default": 0,
+              "minimum": 0,
+              "maximum": 2,
+              "unit": "mm"
+            },
+            "angle": {
+              "type": "number",
+              "title": "Rotation",
+              "description": "Rotation of the nut in the face plane.",
+              "default": 0,
+              "minimum": 0,
+              "maximum": 360,
+              "unit": "deg"
+            },
+            "screw_depth": {
+              "type": "number",
+              "title": "Screw bore depth",
+              "description": "Optional concentric screw clearance bore from the face. 0 = nut pocket only.",
+              "default": 0,
+              "minimum": 0,
+              "maximum": 200,
+              "unit": "mm"
+            },
+            "bridge_layer": {
+              "type": "number",
+              "title": "Sacrificial bridge",
+              "description": "Solid layer left between nut pocket and deeper screw bore for support-free printing (e.g. 0.2 mm). Drill out after printing.",
+              "default": 0,
+              "minimum": 0,
+              "maximum": 1,
+              "unit": "mm"
+            }
+          },
+          "title": "Nut pocket"
+        },
+        "slots": [
+          {
+            "kind": "ribbon",
+            "name": "Model",
+            "label": "Nut pocket"
+          }
+        ]
+      },
+      {
+        "name": "insert-boss",
+        "effect": "edit",
+        "dialog_hook": true,
+        "input_schema": {
+          "type": "object",
+          "x-solidcraft-field-order": "declared",
+          "required": [
+            "faces"
+          ],
+          "properties": {
+            "faces": {
+              "type": "array",
+              "title": "Positions",
+              "description": "Points on flat faces, one standoff boss with a heat-set insert hole each.",
+              "minItems": 1,
+              "maxItems": 64,
+              "x-solidcraft-selection": {
+                "version": 1,
+                "accept": [
+                  "face"
+                ]
+              }
+            },
+            "size": {
+              "type": "string",
+              "title": "Thread",
+              "default": "M3",
+              "description": "Metric insert size. Reuses your saved dimensions from Heat-set insert hole.",
+              "oneOf": [
+                { "const": "M2", "title": "M2 (Ø 3.2 mm)" },
+                { "const": "M2.5", "title": "M2.5 (Ø 3.5 mm)" },
+                { "const": "M3", "title": "M3 (Ø 4.0 mm)" },
+                { "const": "M3.5", "title": "M3.5 (Ø 4.8 mm)" },
+                { "const": "M4", "title": "M4 (Ø 5.6 mm)" },
+                { "const": "M5", "title": "M5 (Ø 6.4 mm)" },
+                { "const": "M6", "title": "M6 (Ø 8.0 mm)" },
+                { "const": "M8", "title": "M8 (Ø 10.0 mm)" },
+                { "const": "custom", "title": "Custom size" }
+              ]
+            },
+            "wall_thickness": {
+              "type": "number",
+              "title": "Wall thickness",
+              "description": "Radial wall around the insert hole. At least 1.6–2.0 mm recommended for FDM.",
+              "default": 2,
+              "minimum": 0.8,
+              "maximum": 15,
+              "unit": "mm"
+            },
+            "boss_height": {
+              "type": "number",
+              "title": "Boss height",
+              "description": "Height above the face. 0 = insert length + depth reserve + 1 mm.",
+              "default": 0,
+              "minimum": 0,
+              "maximum": 100,
+              "unit": "mm"
+            },
+            "base_chamfer": {
+              "type": "number",
+              "title": "Base flare",
+              "description": "45° reinforcement flare at the boss base. 0 = straight cylinder.",
+              "default": 1,
+              "minimum": 0,
+              "maximum": 10,
+              "unit": "mm"
+            },
+            "hole_diameter": {
+              "type": "number",
+              "title": "Hole diameter",
+              "description": "Prefilled with the saved default or table value. 0 uses that value.",
+              "default": 0,
+              "minimum": 0,
+              "maximum": 50,
+              "unit": "mm"
+            },
+            "insert_length": {
+              "type": "number",
+              "title": "Insert length",
+              "description": "From the insert's data sheet. Prefilled with the saved default for the size.",
+              "default": 6,
+              "minimum": 1,
+              "maximum": 60,
+              "unit": "mm"
+            },
+            "depth_reserve": {
+              "type": "number",
+              "title": "Depth reserve",
+              "description": "Extra depth below the insert for displaced material.",
+              "default": 1,
+              "minimum": 0,
+              "maximum": 20,
+              "unit": "mm"
+            },
+            "chamfer": {
+              "type": "number",
+              "title": "Lead-in chamfer",
+              "description": "90° chamfer at the top of the insert hole. 0 = none.",
+              "default": 0.5,
+              "minimum": 0,
+              "maximum": 5,
+              "unit": "mm"
+            }
+          },
+          "title": "Insert boss"
+        },
+        "slots": [
+          {
+            "kind": "ribbon",
+            "name": "Model",
+            "label": "Insert boss"
+          }
+        ]
       },
       {
         "name": "reset-sizes",
@@ -178,6 +433,10 @@
                   "title": "M2"
                 },
                 {
+                  "const": "M2.5",
+                  "title": "M2.5"
+                },
+                {
                   "const": "M3",
                   "title": "M3"
                 },
@@ -196,6 +455,10 @@
                 {
                   "const": "M6",
                   "title": "M6"
+                },
+                {
+                  "const": "M8",
+                  "title": "M8"
                 },
                 {
                   "const": "custom",

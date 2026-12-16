@@ -14,12 +14,29 @@ use serde_json::{Map, Value, json};
 /// Other makers differ: check against your insert's data sheet before printing.
 pub const SIZES: &[(&str, f64)] = &[
     ("M2", 3.2),
+    ("M2.5", 3.5),
     ("M3", 4.0),
     ("M3.5", 4.8),
     ("M4", 5.6),
     ("M5", 6.4),
     ("M6", 8.0),
+    ("M8", 10.0),
 ];
+
+/// Metric medium-fit screw clearance hole diameter (ISO 273) in mm.
+pub fn screw_clearance_diameter(size: &str, fallback_ref: f64) -> f64 {
+    match size {
+        "M2" => 2.2,
+        "M2.5" => 2.7,
+        "M3" => 3.2,
+        "M3.5" => 3.7,
+        "M4" => 4.3,
+        "M5" => 5.3,
+        "M6" => 6.4,
+        "M8" => 8.4,
+        _ => ((fallback_ref * 0.8).max(1.0) * 10.0).round() / 10.0,
+    }
+}
 
 /// The size without a table value: its diameter comes from the user.
 pub const CUSTOM: &str = "custom";
@@ -34,6 +51,7 @@ const DIAMETER: (f64, f64) = (1.0, 50.0);
 const LENGTH: (f64, f64) = (1.0, 60.0);
 const RESERVE: (f64, f64) = (0.0, 20.0);
 const CHAMFER: (f64, f64) = (0.0, 5.0);
+const THROUGH_DEPTH: (f64, f64) = (0.0, 200.0);
 
 #[derive(Debug, PartialEq)]
 pub enum PlanError {
@@ -151,6 +169,7 @@ pub fn plan(params: &Value, stored: &Value) -> Result<Plan, PlanError> {
     let length = number(params, "insert_length", LENGTH)?.unwrap_or(base.length);
     let reserve = number(params, "depth_reserve", RESERVE)?.unwrap_or(base.reserve);
     let chamfer = number(params, "chamfer", CHAMFER)?.unwrap_or(base.chamfer);
+    let through_depth = number(params, "through_depth", THROUGH_DEPTH)?.unwrap_or(0.0);
     let save_as_default = match params.get("save_as_default") {
         None | Some(Value::Null) => false,
         Some(v) => v
@@ -158,6 +177,16 @@ pub fn plan(params: &Value, stored: &Value) -> Result<Plan, PlanError> {
             .ok_or_else(|| field("save_as_default", "must be true or false"))?,
     };
     let depth = length + reserve;
+    if through_depth > 0.0 && through_depth <= depth {
+        return Err(field(
+            "through_depth",
+            tf(
+                "must be deeper than the insert hole ({0} mm)",
+                &[&decimal(depth, 2)],
+            ),
+        ));
+    }
+    let screw_d = (through_depth > 0.0).then(|| screw_clearance_diameter(size, diameter));
 
     let faces = params
         .get("faces")
@@ -169,7 +198,7 @@ pub fn plan(params: &Value, stored: &Value) -> Result<Plan, PlanError> {
     if faces.len() > 64 {
         return Err(field("faces", "at most 64 holes at once"));
     }
-    let mut calls = Vec::with_capacity(faces.len());
+    let mut calls = Vec::with_capacity(faces.len() * if screw_d.is_some() { 2 } else { 1 });
     for pick in faces {
         if pick.get("type").and_then(Value::as_str) != Some("face") {
             return Err(field("faces", "pick faces only"));
@@ -179,8 +208,9 @@ pub fn plan(params: &Value, stored: &Value) -> Result<Plan, PlanError> {
             .and_then(Value::as_array)
             .filter(|p| p.len() == 3 && p.iter().all(|c| c.as_f64().is_some_and(f64::is_finite)))
             .ok_or_else(|| field("faces", "the selection has no valid point"))?;
+        let body = pick.get("body").and_then(Value::as_str);
         let mut call = json!({ "position": point, "diameter": diameter, "depth": depth });
-        if let Some(body) = pick.get("body").and_then(Value::as_str) {
+        if let Some(body) = body {
             call["targets"] = json!([body]);
         }
         if chamfer > 0.0 {
@@ -189,6 +219,13 @@ pub fn plan(params: &Value, stored: &Value) -> Result<Plan, PlanError> {
             call["cs_angle"] = json!(90.0);
         }
         calls.push(call);
+        if let Some(sd) = screw_d {
+            let mut through = json!({ "position": point, "diameter": sd, "depth": through_depth });
+            if let Some(body) = body {
+                through["targets"] = json!([body]);
+            }
+            calls.push(through);
+        }
     }
     let save = save_as_default.then(|| {
         let mut all = stored.as_object().cloned().unwrap_or_default();
@@ -198,10 +235,14 @@ pub fn plan(params: &Value, stored: &Value) -> Result<Plan, PlanError> {
         );
         Value::Object(all)
     });
-    let reply = json!({
-        "holes": calls.len(), "size": size, "diameter": diameter, "depth": depth, "chamfer": chamfer,
+    let mut reply = json!({
+        "holes": faces.len(), "size": size, "diameter": diameter, "depth": depth, "chamfer": chamfer,
         "saved_as_default": save.is_some(),
     });
+    if let Some(sd) = screw_d {
+        reply["through_depth"] = json!(through_depth);
+        reply["screw_diameter"] = json!(sd);
+    }
     Ok(Plan { calls, reply, save })
 }
 
@@ -429,5 +470,31 @@ mod tests {
             let _ = dialog_patches(&v, &json!([1, 2]));
             let _ = reset(&v, &json!(null));
         }
+    }
+
+    #[test]
+    fn m25_m8_and_through_depth() {
+        let p25 = plan(&json!({"size": "M2.5", "faces": [pick(5.0)], "through_depth": 15.0}), &none())
+            .expect("m2.5 plan");
+        assert_eq!(p25.calls.len(), 2);
+        assert_eq!(p25.calls[0]["diameter"], 3.5);
+        assert_eq!(p25.calls[1]["diameter"], 2.7);
+        assert_eq!(p25.calls[1]["depth"], 15.0);
+        assert_eq!(p25.reply["holes"], 1);
+        assert_eq!(p25.reply["screw_diameter"], 2.7);
+
+        let p8 = plan(&json!({"size": "M8", "faces": [pick(5.0)]}), &none()).expect("m8 plan");
+        assert_eq!(p8.calls.len(), 1);
+        assert_eq!(p8.calls[0]["diameter"], 10.0);
+
+        let err = plan(&json!({"faces": [pick(5.0)], "through_depth": 5.0}), &none())
+            .expect_err("through_depth <= depth must fail");
+        assert_eq!(
+            err,
+            PlanError::Field {
+                field: "through_depth",
+                reason: "must be deeper than the insert hole (7 mm)".into(),
+            }
+        );
     }
 }
