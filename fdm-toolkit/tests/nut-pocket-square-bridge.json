@@ -1,0 +1,36 @@
+{
+  "entry": "nut-pocket",
+  "design": "block.sc",
+  "params": {
+    "size": "M4",
+    "nut_type": "square",
+    "clearance": 0.15,
+    "screw_depth": 10.0,
+    "bridge_layer": 0.2,
+    "faces": [
+      {
+        "type": "face",
+        "body": "Block",
+        "index": 0,
+        "point": [10, 10, 10]
+      }
+    ]
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "pockets": 1,
+        "size": "M4",
+        "nut_type": "square",
+        "across_flats": 7.0,
+        "effective_flats": 7.3,
+        "pocket_depth": 2.6,
+        "screw_depth": 10.0,
+        "bridge_layer": 0.2
+      }
+    },
+    "model": {
+      "body_count": 1
+    }
+  }
+}

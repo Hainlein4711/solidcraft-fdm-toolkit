@@ -153,7 +153,7 @@ pub fn frame(n: [f64; 3]) -> Option<([f64; 3], [f64; 3])> {
     Some((x, y))
 }
 
-fn rounded(a: [f64; 3]) -> [f64; 3] {
+pub fn rounded(a: [f64; 3]) -> [f64; 3] {
     a.map(|v| {
         let r = (v * 1e9).round() / 1e9;
         if r == 0.0 { 0.0 } else { r }

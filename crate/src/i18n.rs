@@ -153,6 +153,44 @@ const DE: &[(&str, &str)] = &[
         "Placeholder {0}: enter the length from the data sheet",
         "Platzhalter {0}: Länge aus dem Datenblatt eingeben",
     ),
+    (
+        "must be deeper than the insert hole ({0} mm)",
+        "muss tiefer als die Einsatzbohrung ({0} mm) sein",
+    ),
+    // nut pocket & insert boss
+    ("must be `hex` or `square`", "muss `hex` oder `square` sein"),
+    (
+        "a custom size needs an across-flats width above 0",
+        "eine eigene Größe braucht eine Schlüsselweite über 0",
+    ),
+    (
+        "a custom size needs a nut height above 0",
+        "eine eigene Größe braucht eine Mutternhöhe über 0",
+    ),
+    (
+        "pocket depth must be above 0",
+        "Taschentiefe muss über 0 liegen",
+    ),
+    (
+        "must be deeper than pocket plus bridge ({0} mm)",
+        "muss tiefer als Tasche plus Brückenschicht ({0} mm) sein",
+    ),
+    (
+        "at most 64 pockets at once",
+        "höchstens 64 Taschen auf einmal",
+    ),
+    (
+        "at most 64 bosses at once",
+        "höchstens 64 Dome auf einmal",
+    ),
+    ("the selection has no valid body", "die Auswahl hat keinen gültigen Körper"),
+    ("the selection has no valid face", "die Auswahl hat keine gültige Fläche"),
+    ("pick flat faces only", "nur ebene Flächen wählen"),
+    ("must be above 0", "muss über 0 liegen"),
+    (
+        "must be smaller than boss height ({0} mm)",
+        "muss kleiner als die Domhöhe ({0} mm) sein",
+    ),
     // print orientation
     (
         "no flat face to rest on",

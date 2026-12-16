@@ -1,0 +1,32 @@
+{
+  "entry": "insert-boss",
+  "design": "block.sc",
+  "params": {
+    "size": "M3",
+    "wall_thickness": 2.0,
+    "base_chamfer": 1.0,
+    "faces": [
+      {
+        "type": "face",
+        "body": "Block",
+        "index": 0,
+        "point": [10, 10, 10]
+      }
+    ]
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "bosses": 1,
+        "size": "M3",
+        "boss_diameter": 8.0,
+        "boss_height": 8.0,
+        "hole_diameter": 4.0,
+        "hole_depth": 7.0
+      }
+    },
+    "model": {
+      "body_count": 1
+    }
+  }
+}

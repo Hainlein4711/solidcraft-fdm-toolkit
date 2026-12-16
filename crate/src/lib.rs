@@ -25,6 +25,7 @@
 //! - `hose-barb`: a barbed hose coupler or reducer with a hex grip, printable upright (see `hose`).
 
 mod arrange;
+mod boss;
 mod bottom;
 mod cable;
 mod flex;
@@ -36,6 +37,7 @@ mod i18n;
 mod knurl;
 mod label;
 mod notes;
+mod nut;
 mod orient;
 mod pattern;
 mod pocket;
@@ -59,6 +61,7 @@ mod component {
     use serde_json::{Value, json};
 
     use crate::arrange;
+    use crate::boss;
     use crate::bottom;
     use crate::cable;
     use crate::flex;
@@ -70,6 +73,7 @@ mod component {
     use crate::knurl;
     use crate::label;
     use crate::notes;
+    use crate::nut;
     use crate::orient;
     use crate::pattern;
     use crate::pocket;
@@ -98,6 +102,8 @@ mod component {
                 serde_json::from_str(&params).map_err(|e| invalid("params", e.to_string()))?;
             match entry.as_str() {
                 "heat-set-hole" => heat_set_hole(&params),
+                "nut-pocket" => nut_pocket(&params),
+                "insert-boss" => insert_boss(&params),
                 "reset-sizes" => reset_sizes(&params),
                 "orient-for-print" => orient_for_print(&params),
                 "preflight" => {
@@ -159,11 +165,15 @@ mod component {
                 "language" => {
                     Ok(json!({ "language": { "default": i18n::current().code() } }).to_string())
                 }
-                "heat-set-hole" => {
+                "heat-set-hole" | "insert-boss" => {
                     let values: Value = serde_json::from_str(&values)
                         .map_err(|e| invalid("values", e.to_string()))?;
                     Ok(heat_set::dialog_patches(&values, &stored()?).to_string())
                 }
+                "nut-pocket" => Ok(hinge::patches(tolerance::active_clearance(
+                    &stored_tolerances()?,
+                ))
+                .to_string()),
                 "printer-profile" => Ok(profile()?.dialog_patches().to_string()),
                 "tolerance-save" => {
                     let values: Value = serde_json::from_str(&values)
@@ -206,6 +216,57 @@ mod component {
             user_storage::set(STORAGE_KEY, &save.to_string())?;
         }
         Ok(plan.reply.to_string())
+    }
+
+    fn nut_pocket(params: &Value) -> Result<String, PluginError> {
+        let saved = tolerance::active_clearance(&stored_tolerances()?);
+        let r = nut::request(params, saved).map_err(from_plan)?;
+        for pick in &r.picks {
+            let faces = parse(&commands::run(
+                "model.faces",
+                &json!({ "body": pick.body }).to_string(),
+            )?)?;
+            let n = label::face_normal(&faces, pick.index)
+                .ok_or_else(|| invalid("faces", t("pick flat faces only")))?;
+            let (x, y) =
+                label::frame(n).ok_or_else(|| invalid("faces", t("pick flat faces only")))?;
+            let sketch = parse(&commands::run(
+                "sketch.create",
+                &nut::sketch_call(pick, x, y).to_string(),
+            )?)?;
+            let id = sketch.get("sketch").cloned().unwrap_or(Value::Null);
+            commands::run(
+                "sketch.polygon.circumscribed",
+                &nut::polygon_call(&r, &id).to_string(),
+            )?;
+            commands::run("sketch.finish", "{}")?;
+            commands::run(
+                "solid.extrude",
+                &nut::extrude_call(&r, &pick.body, &id).to_string(),
+            )?;
+            if let Some(cut) = nut::screw_cut_call(&r, pick, n) {
+                commands::run("solid.cylinder", &cut.to_string())?;
+            }
+        }
+        Ok(nut::reply(&r).to_string())
+    }
+
+    fn insert_boss(params: &Value) -> Result<String, PluginError> {
+        let r = boss::request(params, &stored()?).map_err(from_plan)?;
+        for pick in &r.picks {
+            let faces = parse(&commands::run(
+                "model.faces",
+                &json!({ "body": pick.body }).to_string(),
+            )?)?;
+            let n = label::face_normal(&faces, pick.index)
+                .ok_or_else(|| invalid("faces", t("pick flat faces only")))?;
+            commands::run("solid.cylinder", &boss::cylinder_call(&r, pick, n).to_string())?;
+            if let Some(cone) = boss::cone_call(&r, pick, n) {
+                commands::run("solid.cone", &cone.to_string())?;
+            }
+            commands::run("solid.hole", &boss::hole_call(&r, pick, n).to_string())?;
+        }
+        Ok(boss::reply(&r).to_string())
     }
 
     fn reset_sizes(params: &Value) -> Result<String, PluginError> {

@@ -113,7 +113,7 @@ jobs:
           fi
           notes="release-notes/$tag.md"
           if [ -f "$notes" ]; then
-            gh release create "$tag" "${files[@]}" --target "$GITHUB_SHA" --title "FDM-Werkzeugkasten $VERSION" --notes-file "$notes"
+            gh release create "$tag" "${files[@]}" --target "$GITHUB_SHA" --title "FDM Toolkit $VERSION" --notes-file "$notes"
           else
-            gh release create "$tag" "${files[@]}" --target "$GITHUB_SHA" --title "FDM-Werkzeugkasten $VERSION" --generate-notes
+            gh release create "$tag" "${files[@]}" --target "$GITHUB_SHA" --title "FDM Toolkit $VERSION" --generate-notes
           fi
