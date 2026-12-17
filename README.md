@@ -18,7 +18,7 @@ SolidCraft downloads the zip from the latest release, shows the permissions the 
 
 | Category | Tools |
 |---|---|
-| **Fasteners & Inserts** | `heat-set-hole` (M2–M8 + optional screw bore), `insert-boss` (standoff boss + flare + insert hole), `nut-pocket` (DIN 934 hex & DIN 562 square + optional sacrificial bridge), `reset-sizes` |
+| **Fasteners & Inserts** | `heat-set-hole` (M2–M8 + optional screw bore), `insert-boss` (standoff boss + flare + insert hole), `nut-pocket` (DIN 934 hex & DIN 562 square + optional sacrificial bridge), `nut-slot` (side-insertion nut slot + optional screw bore & bridge), `reset-sizes` |
 | **Print Prep & Preflight** | `preflight` (docked panel: build volume, overhang, filament, gaps), `printer-profile`, `orient-for-print`, `print-notes`, `elephant-foot`, `printable-edges` |
 | **Tolerances & Fit** | `tolerance-test`, `tolerance-save`, `apply-clearance`, `fit-pocket` |
 | **Mechanisms & Hinges** | `pip-hinge`, `living-hinge`, `snap-fit`, `flexure` |
@@ -93,6 +93,25 @@ Cuts a hexagonal (**DIN 934**) or square (**DIN 562**) nut pocket into flat face
 | Rotation | rotation of the nut in the face plane | 0° |
 | Screw bore depth | optional concentric screw clearance bore from the face (0 = pocket only) | 0 mm |
 | Sacrificial bridge | solid bridge thickness between pocket and deeper screw bore (0 = none) | 0 mm |
+
+### Side nut slot (`fdm-toolkit.nut-slot`)
+
+![Side nut slot](images/nut-slot.png)
+
+Cuts a side-insertion slot for a **DIN 934 hex nut** (with 120° V-seat) or **DIN 562 square nut** parallel to the picked screw-entry face, exiting the side wall along **Slide direction** (`angle`). Uses your saved tolerance clearance (or 0.2 mm fallback) and optionally adds the concentric screw clearance bore and sacrificial print-bridge layer(s).
+
+| Field | Meaning | Default |
+|---|---|---|
+| Screw entry | points on flat screw-entry faces, one side slot each | – |
+| Thread | M2, M2.5, M3, M4, M5, M6, M8 or custom | M3 |
+| Nut type | `hex` (DIN 934) or `square` (DIN 562) | hex |
+| Slot offset | distance from the picked face to the start of the nut slot | 4 mm |
+| Slot length | distance from the screw axis along slide direction to exit the side wall | 15 mm |
+| Slide direction | slide-in angle in the picked face's plane (0° = +X on top face) | 0° |
+| Screw bore depth | concentric screw clearance bore depth from the picked face (0 = slot only) | 12 mm |
+| Across flats / Nut height | 0 = table value, otherwise your own value | 0 (table) |
+| Fit clearance | clearance per side (0 = saved tolerance clearance or 0.2 mm) | 0 (auto) |
+| Sacrificial bridge | solid layer between screw bore and nut slot for support-free printing (0 = none) | 0 mm |
 
 ### Print orientation (`fdm-toolkit.orient-for-print`)
 

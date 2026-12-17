@@ -103,6 +103,7 @@ mod component {
             match entry.as_str() {
                 "heat-set-hole" => heat_set_hole(&params),
                 "nut-pocket" => nut_pocket(&params),
+                "nut-slot" => nut_slot(&params),
                 "insert-boss" => insert_boss(&params),
                 "reset-sizes" => reset_sizes(&params),
                 "orient-for-print" => orient_for_print(&params),
@@ -170,7 +171,7 @@ mod component {
                         .map_err(|e| invalid("values", e.to_string()))?;
                     Ok(heat_set::dialog_patches(&values, &stored()?).to_string())
                 }
-                "nut-pocket" => Ok(hinge::patches(tolerance::active_clearance(
+                "nut-pocket" | "nut-slot" => Ok(hinge::patches(tolerance::active_clearance(
                     &stored_tolerances()?,
                 ))
                 .to_string()),
@@ -249,6 +250,37 @@ mod component {
             }
         }
         Ok(nut::reply(&r).to_string())
+    }
+
+    fn nut_slot(params: &Value) -> Result<String, PluginError> {
+        let saved = tolerance::active_clearance(&stored_tolerances()?);
+        let r = nut::slot_request(params, saved).map_err(from_plan)?;
+        for pick in &r.picks {
+            let faces = parse(&commands::run(
+                "model.faces",
+                &json!({ "body": pick.body }).to_string(),
+            )?)?;
+            let n = label::face_normal(&faces, pick.index)
+                .ok_or_else(|| invalid("faces", t("pick flat faces only")))?;
+            let (x, y) =
+                label::frame(n).ok_or_else(|| invalid("faces", t("pick flat faces only")))?;
+            let (u, v) = nut::rotated_frame(x, y, r.angle);
+            let sketch = parse(&commands::run(
+                "sketch.create",
+                &nut::slot_sketch_call(pick, n, u, v, r.slot_offset).to_string(),
+            )?)?;
+            let id = sketch.get("sketch").cloned().unwrap_or(Value::Null);
+            commands::run("sketch.line", &nut::slot_line_call(&r, &id).to_string())?;
+            commands::run("sketch.finish", "{}")?;
+            commands::run(
+                "solid.extrude",
+                &nut::slot_extrude_call(&r, &pick.body, &id).to_string(),
+            )?;
+            for (cmd, call) in nut::slot_screw_calls(&r, pick, n) {
+                commands::run(cmd, &call.to_string())?;
+            }
+        }
+        Ok(nut::slot_reply(&r).to_string())
     }
 
     fn insert_boss(params: &Value) -> Result<String, PluginError> {
