@@ -1,0 +1,36 @@
+{
+  "entry": "nut-slot",
+  "design": "block.sc",
+  "params": {
+    "size": "M3",
+    "nut_type": "square",
+    "slot_offset": 3.5,
+    "slot_length": 12.0,
+    "angle": 90,
+    "screw_depth": 10.0,
+    "bridge_layer": 0.2,
+    "faces": [
+      {
+        "type": "face",
+        "body": "Block",
+        "index": 0,
+        "point": [10, 10, 10]
+      }
+    ]
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "slots": 1,
+        "size": "M3",
+        "nut_type": "square",
+        "slot_offset": 3.5,
+        "screw_depth": 10.0,
+        "bridge_layer": 0.2
+      }
+    },
+    "model": {
+      "body_count": 1
+    }
+  }
+}

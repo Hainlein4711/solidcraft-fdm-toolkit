@@ -1,0 +1,21 @@
+{
+  "entry": "nut-slot",
+  "design": "block.sc",
+  "params": {
+    "size": "M3",
+    "slot_offset": 4.0,
+    "screw_depth": 2.0,
+    "faces": [
+      {
+        "type": "face",
+        "body": "Block",
+        "index": 0,
+        "point": [10, 10, 10]
+      }
+    ]
+  },
+  "expect": {
+    "error": "invalid_input",
+    "message": "at least to the nut slot"
+  }
+}

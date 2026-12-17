@@ -1,8 +1,8 @@
 {
   "id": "fdm-toolkit",
   "name": "FDM Toolkit",
-  "version": "0.23.0",
-  "description": "Design helpers for FDM 3D printing: heat-set inserts & bosses, nut pockets, print orientation, Preflight panel, tolerance calibration, hinges, snap-fits & more.",
+  "version": "0.24.0",
+  "description": "Design helpers for FDM 3D printing: heat-set inserts & bosses, nut pockets & side slots, print orientation, Preflight panel, tolerance calibration, hinges, snap-fits & more.",
   "capabilities": [
     "commands@0.2",
     "user-storage@0.1",
@@ -39,6 +39,7 @@
       "plastic.snap_fit",
       "solid.cone",
       "sketch.polygon.circumscribed",
+      "sketch.line",
       "solid.extrude",
       "solid.combine"
     ],
@@ -293,6 +294,138 @@
             "kind": "ribbon",
             "name": "Model",
             "label": "Nut pocket"
+          }
+        ]
+      },
+      {
+        "name": "nut-slot",
+        "effect": "edit",
+        "dialog_hook": true,
+        "input_schema": {
+          "type": "object",
+          "x-solidcraft-field-order": "declared",
+          "required": [
+            "faces"
+          ],
+          "properties": {
+            "faces": {
+              "type": "array",
+              "title": "Screw entry",
+              "description": "Points on flat screw-entry faces, one side-insertion nut slot each.",
+              "minItems": 1,
+              "maxItems": 64,
+              "x-solidcraft-selection": {
+                "version": 1,
+                "accept": [
+                  "face"
+                ]
+              }
+            },
+            "size": {
+              "type": "string",
+              "title": "Thread",
+              "default": "M3",
+              "description": "Metric nut size (DIN 934 hex / DIN 562 square).",
+              "oneOf": [
+                { "const": "M2", "title": "M2 (4.0 mm)" },
+                { "const": "M2.5", "title": "M2.5 (5.0 mm)" },
+                { "const": "M3", "title": "M3 (5.5 mm)" },
+                { "const": "M4", "title": "M4 (7.0 mm)" },
+                { "const": "M5", "title": "M5 (8.0 mm)" },
+                { "const": "M6", "title": "M6 (10.0 mm)" },
+                { "const": "M8", "title": "M8 (13.0 mm)" },
+                { "const": "custom", "title": "Custom size" }
+              ]
+            },
+            "nut_type": {
+              "type": "string",
+              "title": "Nut type",
+              "default": "hex",
+              "oneOf": [
+                { "const": "hex", "title": "Hex nut (DIN 934)" },
+                { "const": "square", "title": "Square nut (DIN 562)" }
+              ]
+            },
+            "slot_offset": {
+              "type": "number",
+              "title": "Slot offset",
+              "description": "Distance from the picked screw-entry face to the start of the nut slot.",
+              "default": 4,
+              "minimum": 0.5,
+              "maximum": 100,
+              "unit": "mm"
+            },
+            "slot_length": {
+              "type": "number",
+              "title": "Slot length",
+              "description": "Distance from the screw axis along the slide direction to exit the side wall.",
+              "default": 15,
+              "minimum": 2,
+              "maximum": 200,
+              "unit": "mm"
+            },
+            "angle": {
+              "type": "number",
+              "title": "Slide direction",
+              "description": "Slide-in direction in the picked face's plane (0° = +X on top face).",
+              "default": 0,
+              "minimum": 0,
+              "maximum": 360,
+              "unit": "deg"
+            },
+            "screw_depth": {
+              "type": "number",
+              "title": "Screw bore depth",
+              "description": "Concentric screw clearance bore depth from the picked face. 0 = nut slot only.",
+              "default": 12,
+              "minimum": 0,
+              "maximum": 200,
+              "unit": "mm"
+            },
+            "across_flats": {
+              "type": "number",
+              "title": "Across flats",
+              "description": "Width across flats before clearance. 0 uses the table value.",
+              "default": 0,
+              "minimum": 0,
+              "maximum": 80,
+              "unit": "mm"
+            },
+            "nut_height": {
+              "type": "number",
+              "title": "Nut height",
+              "description": "Nut thickness before clearance. 0 uses the table value.",
+              "default": 0,
+              "minimum": 0,
+              "maximum": 40,
+              "unit": "mm"
+            },
+            "clearance": {
+              "type": "number",
+              "title": "Fit clearance",
+              "description": "Clearance per side. 0 uses your saved tolerance clearance (or 0.2 mm).",
+              "default": 0,
+              "minimum": 0,
+              "maximum": 2,
+              "unit": "mm"
+            },
+            "bridge_layer": {
+              "type": "number",
+              "title": "Sacrificial bridge",
+              "description": "Solid layer left between screw bore and nut slot for support-free printing (e.g. 0.2 mm). Drill out after printing.",
+              "default": 0,
+              "minimum": 0,
+              "maximum": 1,
+              "unit": "mm"
+            }
+          },
+          "title": "Side nut slot"
+        },
+        "slots": [
+          {
+            "kind": "ribbon",
+            "name": "Model",
+            "label": "Nut slot"
           }
         ]
       },

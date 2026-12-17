@@ -191,6 +191,22 @@ const DE: &[(&str, &str)] = &[
         "must be smaller than boss height ({0} mm)",
         "muss kleiner als die Domhöhe ({0} mm) sein",
     ),
+    (
+        "must reach at least to the nut slot ({0} mm)",
+        "muss mindestens bis zum Mutternschlitz ({0} mm) reichen",
+    ),
+    (
+        "must be smaller than slot offset ({0} mm)",
+        "muss kleiner als der Schlitzabstand ({0} mm) sein",
+    ),
+    (
+        "must be longer than half the nut width ({0} mm)",
+        "muss länger als die halbe Mutternbreite ({0} mm) sein",
+    ),
+    (
+        "at most 64 slots at once",
+        "höchstens 64 Schlitze auf einmal",
+    ),
     // print orientation
     (
         "no flat face to rest on",
