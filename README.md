@@ -25,6 +25,8 @@ SolidCraft downloads the zip from the latest release, shows the permissions the 
 | **Functional & Weight** | `lightweight-pattern`, `knurl`, `cable-channel`, `hose-barb`, `part-label`, `split-for-printer`, `arrange` |
 | **Settings** | `language` (English / German) |
 
+> **Companion Plugin:** Need **magnet pockets**, **keyhole slots**, **zip-tie anchors**, **RPi/Arduino/fan/NEMA/VESA mount patterns**, **sliding dovetails**, **bearing seats & D-shafts**, or **electronics panel cutouts** (`USB-C`, `XT60`, `KCD1`, `OLED`, ...)? Check out **[FDM Mounts & Hardware](https://github.com/Hainlein4711/solidcraft-fdm-mounts)**!
+
 ## Tools
 
 ### Heat-set insert hole (`fdm-toolkit.heat-set-hole`)
