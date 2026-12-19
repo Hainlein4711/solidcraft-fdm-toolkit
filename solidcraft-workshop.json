@@ -98,6 +98,14 @@
     {
       "path": "images/fit-pocket.png",
       "role": "image"
+    },
+    {
+      "path": "images/teardrop-hole.png",
+      "role": "image"
+    },
+    {
+      "path": "images/counterbore-bridge.png",
+      "role": "image"
     }
   ]
 }

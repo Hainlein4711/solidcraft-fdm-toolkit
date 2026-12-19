@@ -115,6 +115,18 @@ Cuts a side-insertion slot for a **DIN 934 hex nut** (with 120° V-seat) or **DI
 | Fit clearance | clearance per side (0 = saved tolerance clearance or 0.2 mm) | 0 (auto) |
 | Sacrificial bridge | solid layer between screw bore and nut slot for support-free printing (0 = none) | 0 mm |
 
+### Teardrop hole (`fdm-toolkit.teardrop-hole`)
+
+![Teardrop hole](images/teardrop-hole.png)
+
+Cuts a 45° pointed teardrop horizontal hole (`M2`–`M8` or custom diameter) so side-facing bolt holes print cleanly without support material or top-arch sagging.
+
+### Counterbore bridge (`fdm-toolkit.counterbore-bridge`)
+
+![Counterbore with sacrificial bridge](images/counterbore-bridge.png)
+
+Cuts a DIN 912 socket-head counterbore (`M2`–`M8` or custom) with a 1-layer sacrificial print-bridge membrane between the counterbore floor and the deeper through-bore, allowing clean overhang bridging without supports.
+
 ### Print orientation (`fdm-toolkit.orient-for-print`)
 
 Finds the flat face each picked body should rest on so that it prints with the least overhang, and marks that face as the body's print face. Send to Slicer and STL or 3MF exports with "lay on print faces" then lay the body on it. The design itself only moves when **Rotate body** is on.
