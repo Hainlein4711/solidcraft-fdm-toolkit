@@ -1,0 +1,15 @@
+{
+  "entry": "preflight-fix",
+  "design": "rounded-side.sc",
+  "params": {"panel": "preflight", "event": "click", "path": "/bodies", "row": "b:Rounded", "value": null},
+  "expect": {
+    "reply": {
+      "result": {
+        "body": "Rounded",
+        "fix": "printable-edges",
+        "result": {"bodies": [{"body": "Rounded", "chamfered": 1}]}
+      }
+    },
+    "model": {"body_count": 1}
+  }
+}

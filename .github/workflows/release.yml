@@ -52,6 +52,10 @@ jobs:
             exit 1
           fi
 
+      - name: Check the README and release notes against the plugin
+        # What the documentation names (entries, ribbon groups, pictures, versions) must exist.
+        run: node scripts/check-docs.mjs
+
       - name: Install Rust toolchain
         working-directory: crate
         run: rustup show active-toolchain || rustup toolchain install

@@ -1,0 +1,15 @@
+{
+  "entry": "preflight-fix",
+  "design": "beam.sc",
+  "params": {"body": "Beam"},
+  "expect": {
+    "reply": {
+      "result": {
+        "body": "Beam",
+        "fix": "split",
+        "result": {"bodies": [{"body": "Beam", "pieces": 2}]}
+      }
+    },
+    "model": {"body_count": 2}
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "entry": "preflight-fix",
+  "design": "tee.sc",
+  "params": {"panel": "preflight", "event": "click", "path": "/bodies", "row": "b:Tee", "value": null},
+  "expect": {
+    "reply": {
+      "result": {
+        "body": "Tee",
+        "fix": "orient",
+        "result": {"bodies": [{"body": "Tee", "applied": true, "best": {"overhang_mm2": 0.0}}]},
+        "preflight": {"bodies": [{"body": "Tee", "status": "OK", "fix": "none"}]}
+      }
+    },
+    "model": {"body_count": 1, "total": {"volume_mm3": 14000.0}},
+    "tolerance": 0.0001
+  }
+}

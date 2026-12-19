@@ -1,0 +1,6 @@
+{
+  "entry": "preflight-fix",
+  "design": "block.sc",
+  "params": {"body": "Block"},
+  "expect": {"error": "invalid_input"}
+}

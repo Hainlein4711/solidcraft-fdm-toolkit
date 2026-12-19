@@ -1,7 +1,7 @@
 {
   "id": "fdm-toolkit",
   "name": "FDM Toolkit",
-  "version": "0.25.0",
+  "version": "0.26.0",
   "description": "Design helpers for FDM 3D printing: heat-set inserts & bosses, nut pockets & side slots, print orientation, Preflight panel, tolerance calibration, hinges, snap-fits & more.",
   "capabilities": [
     "commands@0.2",
@@ -691,21 +691,28 @@
         ]
       },
       {
-        "name": "preflight-refresh",
-        "effect": "read",
-        "input_schema": {
-          "type": "object",
-          "title": "Refresh Preflight",
-          "properties": {}
-        }
-      },
-      {
         "name": "preflight-gaps",
         "effect": "edit",
         "input_schema": {
           "type": "object",
           "title": "Check gaps between bodies",
           "properties": {}
+        }
+      },
+      {
+        "name": "preflight-fix",
+        "effect": "edit",
+        "job": true,
+        "input_schema": {
+          "type": "object",
+          "title": "Fix a Preflight finding",
+          "properties": {
+            "body": {
+              "type": "string",
+              "title": "Body",
+              "description": "The body to fix. From the Preflight panel, the row picked in the table. A body that is too big is split for the printer; one that needs supports is turned onto its best face, or, with a print face already set, gets its rounds that face down chamfered."
+            }
+          }
         }
       },
       {
@@ -2281,6 +2288,32 @@
         ]
       }
     ],
+    "ribbon_groups": [
+      {
+        "label": "FDM Fasteners",
+        "entries": ["heat-set-hole", "insert-boss", "nut-pocket", "nut-slot", "teardrop-hole", "counterbore-bridge", "reset-sizes"]
+      },
+      {
+        "label": "FDM Print Prep",
+        "entries": ["orient-for-print", "arrange", "split-for-printer", "elephant-foot", "printable-edges", "print-notes"]
+      },
+      {
+        "label": "FDM Fit",
+        "entries": ["tolerance-test", "tolerance-save", "apply-clearance", "fit-pocket"]
+      },
+      {
+        "label": "FDM Mechanisms",
+        "entries": ["pip-hinge", "living-hinge", "snap-fit", "flexure"]
+      },
+      {
+        "label": "FDM Functional",
+        "entries": ["lightweight-pattern", "knurl", "cable-channel", "hose-barb", "part-label"]
+      },
+      {
+        "label": "FDM Settings",
+        "entries": ["printer-profile", "language"]
+      }
+    ],
     "limits": {
       "fuel": 1000000000,
       "memory_mib": 32,
@@ -2323,12 +2356,17 @@
                     {
                       "label": "Refresh",
                       "icon": null,
-                      "entry": "preflight-refresh"
+                      "entry": "preflight"
                     },
                     {
                       "label": "Check gaps",
                       "icon": null,
                       "entry": "preflight-gaps"
+                    },
+                    {
+                      "label": "Fix selected",
+                      "icon": null,
+                      "entry": "preflight-fix"
                     }
                   ]
                 }
@@ -2347,6 +2385,11 @@
                       {
                         "key": "status",
                         "label": "Status",
+                        "unit": null
+                      },
+                      {
+                        "key": "fix",
+                        "label": "Suggested fix",
                         "unit": null
                       },
                       {
@@ -2395,7 +2438,7 @@
                         "unit": null
                       }
                     ],
-                    "select": "none",
+                    "select": "single",
                     "on_select": "preflight-changed",
                     "on_edit": null
                   }

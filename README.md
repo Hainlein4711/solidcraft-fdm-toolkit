@@ -16,14 +16,17 @@ SolidCraft downloads the zip from the latest release, shows the permissions the 
 
 ## Tools at a Glance
 
-| Category | Tools |
+In SolidCraft's Model tab every category below is one ribbon button with a drop-down; **Preflight** has its own button.
+
+| Ribbon group | Tools |
 |---|---|
-| **Fasteners & Inserts** | `heat-set-hole` (M2–M8 + optional screw bore), `insert-boss` (standoff boss + flare + insert hole), `nut-pocket` (DIN 934 hex & DIN 562 square + optional sacrificial bridge), `nut-slot` (side-insertion nut slot + optional screw bore & bridge), `teardrop-hole` (45° support-free horizontal hole), `counterbore-bridge` (DIN 912 counterbore with 1-layer sacrificial membrane), `reset-sizes` |
-| **Print Prep & Preflight** | `preflight` (docked panel: build volume, overhang, filament, gaps), `printer-profile`, `orient-for-print`, `print-notes`, `elephant-foot`, `printable-edges` |
-| **Tolerances & Fit** | `tolerance-test`, `tolerance-save`, `apply-clearance`, `fit-pocket` |
-| **Mechanisms & Hinges** | `pip-hinge`, `living-hinge`, `snap-fit`, `flexure` |
-| **Functional & Weight** | `lightweight-pattern`, `knurl`, `cable-channel`, `hose-barb`, `part-label`, `split-for-printer`, `arrange` |
-| **Settings** | `language` (English / German) |
+| **FDM Fasteners** | `heat-set-hole` (M2–M8 + optional screw bore), `insert-boss` (standoff boss + flare + insert hole), `nut-pocket` (DIN 934 hex & DIN 562 square + optional sacrificial bridge), `nut-slot` (side-insertion nut slot + optional screw bore & bridge), `teardrop-hole` (45° support-free horizontal hole), `counterbore-bridge` (DIN 912 counterbore with 1-layer sacrificial membrane), `reset-sizes` |
+| **Preflight** (own button) | `preflight` (docked panel: build volume, overhang, filament, gaps, and **Fix selected** for the picked body) |
+| **FDM Print Prep** | `orient-for-print`, `arrange`, `split-for-printer`, `elephant-foot`, `printable-edges`, `print-notes` |
+| **FDM Fit** | `tolerance-test`, `tolerance-save`, `apply-clearance`, `fit-pocket` |
+| **FDM Mechanisms** | `pip-hinge`, `living-hinge`, `snap-fit`, `flexure` |
+| **FDM Functional** | `lightweight-pattern`, `knurl`, `cable-channel`, `hose-barb`, `part-label` |
+| **FDM Settings** | `printer-profile`, `language` (English / German) |
 
 > **Companion Plugin:** Need **magnet pockets**, **keyhole slots**, **zip-tie anchors**, **RPi/Arduino/fan/NEMA/VESA mount patterns**, **sliding dovetails**, **bearing seats & D-shafts**, or **electronics panel cutouts** (`USB-C`, `XT60`, `KCD1`, `OLED`, ...)? Check out **[FDM Mounts & Hardware](https://github.com/Hainlein4711/solidcraft-fdm-mounts)**!
 
@@ -48,7 +51,7 @@ Drills one hole for a brass heat-set insert at each picked point on a face. The 
 
 If you use other inserts, enter their dimensions once and tick **Save as default for this size**. From then on the form prefills your values for that size, and each field says whether its value is saved or comes from the table. The values apply per user across all designs and are kept in SolidCraft's user storage (`plugin-user-data/fdm-toolkit.json` in the settings folder).
 
-**Reset saved dimensions** (`fdm-toolkit.reset-sizes`, ribbon label **Reset dimensions**) deletes your values for one size or for all sizes; the table values apply again afterwards. When you remove the plugin, SolidCraft asks whether to delete the saved values as well.
+**Reset saved dimensions** (`fdm-toolkit.reset-sizes`, in the **FDM Fasteners** drop-down) deletes your values for one size or for all sizes; the table values apply again afterwards. When you remove the plugin, SolidCraft asks whether to delete the saved values as well.
 
 Calls from scripts or MCP use the same saved values for fields they leave out.
 
@@ -150,6 +153,7 @@ The reply lists the best face and up to four alternatives with overhang area, co
 | Column | Meaning |
 |---|---|
 | Status | OK, Needs supports, Too big, Not closed, or after **Check gaps**: Overlaps another body, Touches another body, Gap below clearance |
+| Suggested fix | what **Fix selected** does for the body: Split for printer, Find best orientation, Chamfer rounds facing down, or – when there is nothing it can fix |
 | Orientation | the body's print face, or as modelled (+Z) |
 | Size, Build volume | bounding box against the printer's build volume; with a print face other than the bottom only the height is checked |
 | Overhang | overhanging area along the build direction, from SolidCraft's exact overhang check (45°) |
@@ -159,6 +163,15 @@ The reply lists the best face and up to four alternatives with overhang area, co
 **Check gaps** measures the exact gap from each body to its nearest other body (SolidCraft's clearance check). Bodies that overlap or touch print as one piece. A gap smaller than the clearance saved with the tolerance calibration may fuse, which matters for print-in-place parts and for parts placed side by side; without a saved clearance only overlapping and touching bodies are flagged. The panel's **Clearance** line shows which value is used. Check gaps is a separate button because SolidCraft lets only editing entries call its clearance check; it changes nothing in the design.
 
 When the design changes, the panel's **Checked** line says so; **Refresh** measures again. Measuring on every change is not done because a listener only gets a small budget, which complex designs exceed.
+
+**Fix selected** runs the suggested fix for the row you picked in the table, then measures again (one undo step):
+
+- **Too big** → the body is split for the printer, as **Split for printer** does with its defaults.
+- **Needs supports**, printed as modelled → the body is turned onto its best face, as **Print orientation** does (it sets the print face and does not move the body).
+- **Needs supports** with a print face already set → its rounded edges that face down become 45° chamfers, as **Printable edges** does.
+- Gaps, overlaps and open bodies are not fixed automatically: moving bodies apart would break a print-in-place part, and an open body needs modelling. The button then says why it did nothing.
+
+Scripts and agents call it as `fdm-toolkit.preflight-fix` with `{"body": "<name>"}`; every Preflight reply also carries each body's `fix` (`split`, `orient`, `printable-edges` or `none`). Since 0.26.0 the panel's **Refresh** runs `fdm-toolkit.preflight`; the former `fdm-toolkit.preflight-refresh` is gone, so scripts that called it call `fdm-toolkit.preflight` instead.
 
 **Printer profile** sets the build volume (X, Y, Z), filament diameter, density, price per kg and the material share (100 % = solid; lower it to approximate infill). It is saved per user. Defaults: 220 × 220 × 250 mm, 1.75 mm, 1.24 g/cm³ (PLA), 20 per kg, 100 %.
 
@@ -178,7 +191,7 @@ Every printer and material prints holes a little small and pins a little large. 
 2. Try the pin in each hole. Note the clearance of the first hole the pin slides into without force. **Save clearance** stores it under a name such as "Mk4 PLA", per user. "Use from now on" makes it the active profile.
 3. **Apply clearance** takes faces that touch another part. Hole walls grow and pin or tab faces shrink, each by half the clearance (SolidCraft's Offset face, so the change stays in the timeline). Pick faces on both parts and choose "Both parts" to give each side a quarter. A clearance typed in the dialog wins over the saved one.
 
-Clearance here is the difference in diameter between hole and pin. A fit that slides is not a press fit: for press fits use a smaller value than the test gives.
+Clearance here is the difference in diameter between hole and pin. A fit that slides is not a press fit: for press fits use a smaller value than the test gives. The companion plugin [FDM Mounts & Hardware](https://github.com/Hainlein4711/solidcraft-fdm-mounts) asks for its clearance per side, so enter half of the value saved here (SolidCraft keeps each plugin's settings apart, so it cannot read this one).
 
 ![Tolerance test piece](images/tolerance-test.png)
 

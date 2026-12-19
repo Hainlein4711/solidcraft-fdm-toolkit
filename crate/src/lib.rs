@@ -6,8 +6,11 @@
 //! - `reset-sizes`: deletes the user's saved dimensions again.
 //! - `orient-for-print`: finds the flat face to print a body on with the least overhang and sets
 //!   it as the body's print face (a long job with progress).
-//! - `preflight`, `preflight-refresh`: the Preflight panel, a per-body check of build volume,
-//!   overhang and filament, refreshed when the design changes.
+//! - `preflight`: the Preflight panel, a per-body check of build volume, overhang and filament,
+//!   marked outdated when the design changes (`preflight-changed`); its Refresh button runs
+//!   `preflight` again, Check gaps runs `preflight-gaps`.
+//! - `preflight-fix`: the panel's Fix selected button, the suggested fix for the picked body
+//!   (split, best orientation or chamfered rounds, see `preflight::suggested_fix`).
 //! - `printer-profile`: the printer and filament the Preflight panel checks against.
 //! - `tolerance-test`, `tolerance-save`, `apply-clearance`: a printable clearance test piece,
 //!   the measured clearance per printer and material, and applying it to mating faces.
@@ -116,16 +119,21 @@ mod component {
                     ui::show_panel(PANEL, true)?;
                     Ok(reply)
                 }
-                "preflight-refresh" => refresh(false),
                 // SolidCraft counts `inspect.clearance` as a changing command, which a read entry
                 // may not call: the gap check is its own (edit) entry and button.
                 "preflight-gaps" => refresh(true),
                 "preflight-changed" => {
+                    // Picking a row in the table names this entry too (it keeps the listener out
+                    // of the Plugins menu): a pick changes nothing, so the numbers stay.
+                    if preflight::is_ui_event(&params) {
+                        return Ok("{}".into());
+                    }
                     // Runs on every design change with a small budget: only mark the numbers as
                     // outdated. Measuring here could run out of the listener's fuel.
                     ui::set_data(PANEL, &to_data(preflight::stale_data()))?;
                     Ok("{}".into())
                 }
+                "preflight-fix" => preflight_fix(&params),
                 "printer-profile" => printer_profile(&params),
                 "print-notes" => print_notes(&params),
                 "language" => language(&params),
@@ -1071,6 +1079,50 @@ mod component {
         Ok(preflight::reply(&rows).to_string())
     }
 
+    /// Runs the suggested fix for one body, then refreshes the panel. The body's row is measured
+    /// again first, so the fix follows the design as it is now, not the last refresh.
+    fn preflight_fix(params: &Value) -> Result<String, PluginError> {
+        let body = preflight::fix_target(params).map_err(from_plan)?;
+        let p = profile()?;
+        let (rows, _) = measure_rows(&p)?;
+        let row = rows
+            .iter()
+            .find(|r| r.body == body)
+            .ok_or_else(|| invalid("body", tf("no body named `{0}`", &[&body])))?;
+        let fix = preflight::suggested_fix(row);
+        let bodies = json!({ "bodies": [{ "type": "body", "name": body }] });
+        let result = match fix {
+            preflight::Fix::Orient => {
+                let mut call = bodies;
+                call["apply"] = json!(true);
+                orient_for_print(&call)?
+            }
+            preflight::Fix::PrintableEdges => printable_edges(&bodies)?,
+            preflight::Fix::Split => split_for_printer(&bodies)?,
+            preflight::Fix::None => {
+                return Err(invalid(
+                    "row",
+                    tf(
+                        "{0}: nothing to fix automatically ({1})",
+                        &[&body, &t(row.status)],
+                    ),
+                ));
+            }
+        };
+        log::log(
+            Level::Info,
+            &tf("{0}: {1}", &[&body, &t(fix.label())]),
+        );
+        let after = refresh(false)?;
+        Ok(json!({
+            "body": body,
+            "fix": fix.code(),
+            "result": parse(&result)?,
+            "preflight": parse(&after)?,
+        })
+        .to_string())
+    }
+
     /// One Preflight row per body, without the gap check, and the names of the closed bodies.
     fn measure_rows(p: &Profile) -> Result<(Vec<preflight::Row>, Vec<String>), PluginError> {
         let measure = parse(&commands::run("inspect.measure", "{}")?)?;
@@ -1190,12 +1242,19 @@ mod component {
                                 ButtonSpec {
                                     label: "Refresh".into(),
                                     icon: None,
-                                    entry: "preflight-refresh".into(),
+                                    // `preflight` refreshes and keeps the panel shown; the
+                                    // plugin's 32 entries leave no room for a refresh-only one.
+                                    entry: "preflight".into(),
                                 },
                                 ButtonSpec {
                                     label: "Check gaps".into(),
                                     icon: None,
                                     entry: "preflight-gaps".into(),
+                                },
+                                ButtonSpec {
+                                    label: "Fix selected".into(),
+                                    icon: None,
+                                    entry: "preflight-fix".into(),
                                 },
                             ]),
                         },
@@ -1206,6 +1265,7 @@ mod component {
                                 columns: vec![
                                     column("body", "Body"),
                                     column("status", "Status"),
+                                    column("fix", "Suggested fix"),
                                     column("orientation", "Orientation"),
                                     column("size", "Size mm"),
                                     column("fit", "Build volume"),
@@ -1216,9 +1276,10 @@ mod component {
                                     column("filament_m", "Filament m"),
                                     column("cost", "Cost"),
                                 ],
-                                select: SelectionMode::None,
+                                // One row is picked for Fix selected, which gets it as `row`.
+                                select: SelectionMode::Single,
                                 // Names the listener's entry so it stays out of the Plugins menu;
-                                // with no selection it never fires from here.
+                                // the entry ignores a pick (`preflight::is_ui_event`).
                                 on_select: Some("preflight-changed".into()),
                                 on_edit: None,
                             }),

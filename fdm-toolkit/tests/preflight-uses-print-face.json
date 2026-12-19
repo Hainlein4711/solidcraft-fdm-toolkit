@@ -1,5 +1,5 @@
 {
-  "entry": "preflight-refresh",
+  "entry": "preflight",
   "design": "tee-print-face.sc",
   "params": {},
   "expect": {

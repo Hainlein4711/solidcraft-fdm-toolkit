@@ -248,6 +248,18 @@ const DE: &[(&str, &str)] = &[
     ("too tall", "zu hoch"),
     ("print face {0}", "Druckfläche {0}"),
     ("as modelled (+Z)", "wie modelliert (+Z)"),
+    ("Find best orientation", "Beste Ausrichtung suchen"),
+    ("Chamfer rounds facing down", "Rundungen nach unten fasen"),
+    ("Split for printer", "Für den Drucker teilen"),
+    (
+        "pick a body in the Preflight table first",
+        "zuerst einen Körper in der Preflight-Tabelle wählen",
+    ),
+    ("must be a body name", "muss ein Körpername sein"),
+    (
+        "{0}: nothing to fix automatically ({1})",
+        "{0}: nichts automatisch zu beheben ({1})",
+    ),
     ("height {0}", "Höhe {0}"),
     ("Total", "Summe"),
     ("up to date", "aktuell"),

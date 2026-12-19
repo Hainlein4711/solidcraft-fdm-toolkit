@@ -1,0 +1,6 @@
+{
+  "entry": "preflight-fix",
+  "design": "tee.sc",
+  "params": {"body": "Nope"},
+  "expect": {"error": "invalid_input"}
+}

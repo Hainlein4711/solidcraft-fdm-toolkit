@@ -1,5 +1,5 @@
 {
-  "entry": "preflight-refresh",
+  "entry": "preflight",
   "design": "hose-barb.sc",
   "params": {},
   "expect": {

@@ -1,0 +1,6 @@
+{
+  "entry": "preflight-changed",
+  "design": "tee.sc",
+  "params": {"panel": "preflight", "event": "select", "path": "/bodies", "row": "b:Tee", "value": null},
+  "expect": {"reply": {"result": {}}}
+}

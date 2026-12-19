@@ -1,0 +1,6 @@
+{
+  "entry": "preflight-fix",
+  "design": "tee.sc",
+  "params": {"panel": "preflight", "event": "click", "path": "/bodies", "value": null},
+  "expect": {"error": "invalid_input"}
+}

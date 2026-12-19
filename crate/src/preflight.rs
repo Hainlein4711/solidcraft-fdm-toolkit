@@ -497,9 +497,10 @@ pub fn panel_data(rows: &[Row], p: &Profile, clearance: Option<f64>) -> Vec<(Str
     let text = |s: &str| Cell::Text(s.to_string());
     for (i, r) in rows.iter().enumerate() {
         let base = format!("/bodies/{i}");
-        out.push((format!("{base}/id"), Cell::Text(format!("b{i}"))));
+        out.push((format!("{base}/id"), Cell::Text(row_id(&r.body))));
         out.push((format!("{base}/body"), text(&r.body)));
         out.push((format!("{base}/status"), text(&t(r.status))));
+        out.push((format!("{base}/fix"), text(&t(suggested_fix(r).label()))));
         out.push((
             format!("{base}/orientation"),
             text(&orientation(&r.orientation)),
@@ -582,6 +583,90 @@ pub fn panel_data(rows: &[Row], p: &Profile, clearance: Option<f64>) -> Vec<(Str
     out
 }
 
+/// What the panel's **Fix selected** button does for a body, from its row's status.
+///
+/// Only fixes that cannot spoil a design run on their own: a body that is too big is split, a
+/// body that needs supports is first turned onto its best face and, once it has a print face,
+/// gets its rounds that face down turned into chamfers. Gaps and overlaps are left to the user:
+/// moving bodies apart would break a print-in-place part, and an open body needs modelling.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Fix {
+    Orient,
+    PrintableEdges,
+    Split,
+    None,
+}
+
+impl Fix {
+    /// The machine-readable name in the reply.
+    pub fn code(self) -> &'static str {
+        match self {
+            Fix::Orient => "orient",
+            Fix::PrintableEdges => "printable-edges",
+            Fix::Split => "split",
+            Fix::None => "none",
+        }
+    }
+
+    /// The text in the panel's "Suggested fix" column, in English (translated with `t`).
+    pub fn label(self) -> &'static str {
+        match self {
+            Fix::Orient => "Find best orientation",
+            Fix::PrintableEdges => "Chamfer rounds facing down",
+            Fix::Split => "Split for printer",
+            Fix::None => "–",
+        }
+    }
+}
+
+pub fn suggested_fix(row: &Row) -> Fix {
+    match row.status {
+        "Too big" => Fix::Split,
+        "Needs supports" if row.orientation.starts_with("print face ") => Fix::PrintableEdges,
+        "Needs supports" => Fix::Orient,
+        _ => Fix::None,
+    }
+}
+
+/// Table row ids carry the body name, so a pick still names the right body after the design
+/// changed. The total row is `total`.
+const ROW_PREFIX: &str = "b:";
+
+fn row_id(body: &str) -> String {
+    format!("{ROW_PREFIX}{body}")
+}
+
+/// The body a table row id names; `None` for the total row or an id that is not a body's.
+pub fn body_from_row(id: &str) -> Option<&str> {
+    id.strip_prefix(ROW_PREFIX).filter(|b| !b.is_empty())
+}
+
+/// The body to fix: `body` from a script or agent, else the row picked in the panel, which a
+/// panel button sends as `row`.
+pub fn fix_target(params: &Value) -> Result<String, PlanError> {
+    if !params.is_object() {
+        return Err(field("params", "must be an object"));
+    }
+    if let Some(body) = params.get("body").filter(|b| !b.is_null()) {
+        return match body.as_str().map(str::trim) {
+            Some(b) if !b.is_empty() => Ok(b.to_string()),
+            _ => Err(field("body", "must be a body name")),
+        };
+    }
+    params
+        .get("row")
+        .and_then(Value::as_str)
+        .and_then(body_from_row)
+        .map(str::to_string)
+        .ok_or_else(|| field("row", "pick a body in the Preflight table first"))
+}
+
+/// Whether an entry's parameters are a panel event (a click or a table pick) rather than the
+/// `design.changed` listener's parameters.
+pub fn is_ui_event(params: &Value) -> bool {
+    params.get("panel").is_some_and(Value::is_string)
+}
+
 /// The panel data after the design changed: only the check line, marked outdated.
 pub fn stale_data() -> Vec<(String, Cell)> {
     vec![("/profile/state".into(), Cell::Text(t(STALE)))]
@@ -592,6 +677,7 @@ pub fn reply(rows: &[Row]) -> Value {
     json!({ "bodies": rows.iter().map(|r| json!({
         "body": r.body,
         "status": r.status,
+        "fix": suggested_fix(r).code(),
         "orientation": r.orientation,
         "fit": r.fit.label(),
         "overhang_mm2": r.overhang_mm2,
@@ -781,7 +867,8 @@ mod tests {
                 .iter()
                 .all(|(k, _)| !k.starts_with("/bodies/1/"))
         );
-        assert_eq!(reply(&[a])["bodies"][0]["fit"], "fits");
+        assert_eq!(reply(std::slice::from_ref(&a))["bodies"][0]["fit"], "fits");
+        assert_eq!(reply(&[a])["bodies"][0]["fix"], "none");
     }
 
     #[test]
@@ -873,6 +960,120 @@ mod tests {
     }
 
     #[test]
+    fn suggested_fix_follows_the_status() {
+        let p = DEFAULT_PROFILE;
+        let up = [0.0, 0.0, 1.0];
+        let overhang = |area: f64, height: Option<f64>| {
+            Some(Overhang {
+                area_mm2: area,
+                height_mm: height,
+            })
+        };
+        let tee = row(
+            &body([40.0, 20.0, 40.0], 14000.0),
+            None,
+            up,
+            overhang(600.0, None),
+            &p,
+        );
+        assert_eq!(tee.status, "Needs supports");
+        assert_eq!(suggested_fix(&tee), Fix::Orient);
+        let turned = row(
+            &body([40.0, 20.0, 40.0], 14000.0),
+            Some("F2"),
+            [0.0, 0.0, -1.0],
+            overhang(600.0, Some(40.0)),
+            &p,
+        );
+        assert_eq!(suggested_fix(&turned), Fix::PrintableEdges);
+        let big = row(&body([230.0, 200.0, 10.0], 1.0), None, up, None, &p);
+        assert_eq!(suggested_fix(&big), Fix::Split);
+        let ok = row(&body([1.0, 1.0, 1.0], 1.0), None, up, overhang(0.0, None), &p);
+        assert_eq!(suggested_fix(&ok), Fix::None);
+        let mut open = body([1.0, 1.0, 1.0], 1.0);
+        open.closed = false;
+        assert_eq!(suggested_fix(&row(&open, None, up, None, &p)), Fix::None);
+        let mut touching = ok.clone();
+        add_gap(
+            &mut touching,
+            Gap {
+                other: "C".into(),
+                distance_mm: 0.0,
+                overlap: false,
+            },
+            None,
+        );
+        assert_eq!(touching.status, "Touches another body");
+        assert_eq!(suggested_fix(&touching), Fix::None);
+        assert_eq!(
+            [Fix::Orient, Fix::PrintableEdges, Fix::Split, Fix::None].map(Fix::code),
+            ["orient", "printable-edges", "split", "none"]
+        );
+    }
+
+    #[test]
+    fn rows_are_named_by_body_and_show_their_fix() {
+        let p = DEFAULT_PROFILE;
+        let up = [0.0, 0.0, 1.0];
+        let mut tee = row(
+            &body([40.0, 20.0, 40.0], 14000.0),
+            None,
+            up,
+            Some(Overhang {
+                area_mm2: 600.0,
+                height_mm: None,
+            }),
+            &p,
+        );
+        tee.body = "Tee, left".into();
+        let ok = row(&body([1.0, 1.0, 1.0], 1.0), None, up, None, &p);
+        let data = panel_data(&[tee, ok], &p, None);
+        let get = |path: &str| data.iter().find(|(k, _)| k == path).map(|(_, v)| v.clone());
+        assert_eq!(get("/bodies/0/id"), Some(Cell::Text("b:Tee, left".into())));
+        assert_eq!(
+            get("/bodies/0/fix"),
+            Some(Cell::Text("Find best orientation".into()))
+        );
+        assert_eq!(get("/bodies/1/fix"), Some(Cell::Text("–".into())));
+        assert_eq!(get("/bodies/2/id"), Some(Cell::Text("total".into())));
+        assert_eq!(body_from_row("b:Tee, left"), Some("Tee, left"));
+        assert_eq!(body_from_row("total"), None);
+        assert_eq!(body_from_row("b:"), None);
+    }
+
+    #[test]
+    fn fix_target_comes_from_the_panel_or_a_body() {
+        let click = json!({"panel": "preflight", "event": "click", "path": "/bodies", "row": "b:Tee"});
+        assert_eq!(fix_target(&click), Ok("Tee".to_string()));
+        assert_eq!(fix_target(&json!({"body": "Tee"})), Ok("Tee".to_string()));
+        assert_eq!(
+            fix_target(&json!({"body": "Tee", "row": "b:Other"})),
+            Ok("Tee".to_string())
+        );
+        for bad in [
+            json!({}),
+            json!({"panel": "preflight", "event": "click"}),
+            json!({"row": "total"}),
+            json!({"row": 3}),
+            json!({"body": ""}),
+            json!([]),
+        ] {
+            assert!(fix_target(&bad).is_err(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn a_table_pick_is_not_a_design_change() {
+        assert!(is_ui_event(
+            &json!({"panel": "preflight", "event": "select", "path": "/bodies", "row": "b:A"})
+        ));
+        assert!(!is_ui_event(
+            &json!({"design": {"document_id": "d", "revision": "r"}})
+        ));
+        assert!(!is_ui_event(&json!(null)));
+    }
+
+    #[test]
     fn hostile_input_never_panics() {
         for v in [
             json!(null),
@@ -888,6 +1089,10 @@ mod tests {
             let _ = gaps(&v);
             let _ = Profile::from_stored(&v);
             let _ = Profile::with_params(&v, &v);
+            let _ = fix_target(&v);
+            let _ = is_ui_event(&v);
         }
+        let _ = body_from_row("");
+        let _ = body_from_row("b:\u{0}");
     }
 }
