@@ -28,6 +28,7 @@ mod arrange;
 mod boss;
 mod bottom;
 mod cable;
+mod counterbore;
 mod flex;
 mod flexure;
 mod heat_set;
@@ -45,6 +46,7 @@ mod preflight;
 mod rounds;
 mod snap;
 mod split;
+mod teardrop;
 mod tolerance;
 
 #[cfg(target_arch = "wasm32")]
@@ -64,6 +66,7 @@ mod component {
     use crate::boss;
     use crate::bottom;
     use crate::cable;
+    use crate::counterbore;
     use crate::flex;
     use crate::flexure;
     use crate::heat_set::{self, PlanError};
@@ -81,6 +84,7 @@ mod component {
     use crate::rounds;
     use crate::snap;
     use crate::split;
+    use crate::teardrop;
     use crate::tolerance;
 
     /// Key of the user's own dimensions in user storage.
@@ -140,6 +144,8 @@ mod component {
                 "fit-pocket" => fit_pocket(&params),
                 "tolerance-test" => tolerance_test(&params),
                 "split-for-printer" => split_for_printer(&params),
+                "teardrop-hole" => teardrop_hole(&params),
+                "counterbore-bridge" => counterbore_bridge(&params),
                 "tolerance-save" => {
                     let (save, reply) =
                         tolerance::save(&params, &stored_tolerances()?).map_err(from_plan)?;
@@ -195,6 +201,10 @@ mod component {
                 "pip-hinge" => Ok(hinge::patches(tolerance::active_clearance(
                     &stored_tolerances()?
                 ))
+                .to_string()),
+                "teardrop-hole" | "counterbore-bridge" => Ok(hinge::patches(
+                    tolerance::active_clearance(&stored_tolerances()?),
+                )
                 .to_string()),
                 _ => Ok("{}".into()),
             }
@@ -770,6 +780,54 @@ mod component {
         commands::run("solid.emboss", &label::emboss_call(&l, &id).to_string())?;
         let profiles = finished.get("profiles").and_then(Value::as_u64);
         Ok(label::reply(&l, &text, profiles).to_string())
+    }
+
+    fn teardrop_hole(params: &Value) -> Result<String, PluginError> {
+        let saved = tolerance::active_clearance(&stored_tolerances()?);
+        let r = teardrop::request(params, saved).map_err(from_plan)?;
+        for pick in &r.picks {
+            let faces = parse(&commands::run(
+                "model.faces",
+                &json!({ "body": pick.body }).to_string(),
+            )?)?;
+            let n = label::face_normal(&faces, pick.index)
+                .ok_or_else(|| invalid("faces", t("pick flat faces only")))?;
+            let (x, y) =
+                label::frame(n).ok_or_else(|| invalid("faces", t("pick flat faces only")))?;
+            let (u, v) = teardrop::rotate_frame(x, y, r.angle);
+            commands::run("solid.cylinder", &teardrop::cylinder_call(&r, pick, n).to_string())?;
+            if let Some(ch) = teardrop::chamfer_call(&r, pick, n) {
+                commands::run("solid.cone", &ch.to_string())?;
+            }
+            let sketch = parse(&commands::run(
+                "sketch.create",
+                &teardrop::roof_sketch_call(pick, u, v).to_string(),
+            )?)?;
+            let id = sketch.get("sketch").cloned().unwrap_or(Value::Null);
+            commands::run("sketch.line", &teardrop::roof_line_call(&r, &id).to_string())?;
+            commands::run("sketch.finish", "{}")?;
+            commands::run(
+                "solid.extrude",
+                &teardrop::roof_extrude_call(&r, &pick.body, &id).to_string(),
+            )?;
+        }
+        Ok(teardrop::reply(&r).to_string())
+    }
+
+    fn counterbore_bridge(params: &Value) -> Result<String, PluginError> {
+        let saved = tolerance::active_clearance(&stored_tolerances()?);
+        let r = counterbore::request(params, saved).map_err(from_plan)?;
+        for pick in &r.picks {
+            let faces = parse(&commands::run(
+                "model.faces",
+                &json!({ "body": pick.body }).to_string(),
+            )?)?;
+            let n = label::face_normal(&faces, pick.index)
+                .ok_or_else(|| invalid("faces", t("pick flat faces only")))?;
+            commands::run("solid.cylinder", &counterbore::head_cut_call(&r, pick, n).to_string())?;
+            commands::run("solid.cylinder", &counterbore::shank_cut_call(&r, pick, n).to_string())?;
+        }
+        Ok(counterbore::reply(&r).to_string())
     }
 
     fn pip_hinge(params: &Value) -> Result<String, PluginError> {

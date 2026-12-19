@@ -1,7 +1,7 @@
 {
   "id": "fdm-toolkit",
   "name": "FDM Toolkit",
-  "version": "0.24.0",
+  "version": "0.25.0",
   "description": "Design helpers for FDM 3D printing: heat-set inserts & bosses, nut pockets & side slots, print orientation, Preflight panel, tolerance calibration, hinges, snap-fits & more.",
   "capabilities": [
     "commands@0.2",
@@ -2165,6 +2165,118 @@
             "kind": "ribbon",
             "name": "Model",
             "label": "Printable edges"
+          }
+        ]
+      },
+      {
+        "name": "teardrop-hole",
+        "effect": "edit",
+        "dialog_hook": true,
+        "input_schema": {
+          "type": "object",
+          "title": "Teardrop hole",
+          "x-solidcraft-field-order": "declared",
+          "required": [
+            "faces"
+          ],
+          "properties": {
+            "faces": {
+              "type": "array",
+              "title": "Positions",
+              "description": "Points on flat faces, one teardrop hole each. Automatically aligns its 45° roof upward.",
+              "minItems": 1,
+              "maxItems": 64,
+              "x-solidcraft-selection": {
+                "version": 1,
+                "accept": [
+                  "face"
+                ]
+              }
+            },
+            "size": {
+              "type": "string",
+              "title": "Screw size",
+              "default": "M4",
+              "oneOf": [
+                { "const": "M2", "title": "M2 (Ø 2.2 mm)" },
+                { "const": "M2.5", "title": "M2.5 (Ø 2.7 mm)" },
+                { "const": "M3", "title": "M3 (Ø 3.2 mm)" },
+                { "const": "M3.5", "title": "M3.5 (Ø 3.7 mm)" },
+                { "const": "M4", "title": "M4 (Ø 4.3 mm)" },
+                { "const": "M5", "title": "M5 (Ø 5.3 mm)" },
+                { "const": "M6", "title": "M6 (Ø 6.4 mm)" },
+                { "const": "M8", "title": "M8 (Ø 8.4 mm)" },
+                { "const": "custom", "title": "Custom diameter" }
+              ]
+            },
+            "diameter": { "type": "number", "title": "Custom diameter (mm, 0 = preset)", "default": 0.0, "minimum": 0.0, "maximum": 60.0 },
+            "depth": { "type": "number", "title": "Hole depth (mm)", "default": 12.0, "minimum": 1.0, "maximum": 200.0 },
+            "chamfer": { "type": "number", "title": "Entry chamfer (mm)", "default": 0.4, "minimum": 0.0, "maximum": 4.0 },
+            "angle": { "type": "number", "title": "Roof rotation angle (°)", "default": 0.0, "minimum": 0.0, "maximum": 360.0 },
+            "clearance": { "type": "number", "title": "Clearance per side (mm)", "default": 0.2, "minimum": 0.0, "maximum": 2.0 }
+          }
+        },
+        "slots": [
+          {
+            "kind": "ribbon",
+            "name": "Model",
+            "label": "Teardrop hole"
+          }
+        ]
+      },
+      {
+        "name": "counterbore-bridge",
+        "effect": "edit",
+        "dialog_hook": true,
+        "input_schema": {
+          "type": "object",
+          "title": "Counterbore bridge",
+          "x-solidcraft-field-order": "declared",
+          "required": [
+            "faces"
+          ],
+          "properties": {
+            "faces": {
+              "type": "array",
+              "title": "Positions",
+              "description": "Points on flat faces, one sacrificial-bridge counterbore each.",
+              "minItems": 1,
+              "maxItems": 64,
+              "x-solidcraft-selection": {
+                "version": 1,
+                "accept": [
+                  "face"
+                ]
+              }
+            },
+            "size": {
+              "type": "string",
+              "title": "DIN 912 screw size",
+              "default": "M4",
+              "oneOf": [
+                { "const": "M2", "title": "M2 (head Ø 3.8 mm)" },
+                { "const": "M2.5", "title": "M2.5 (head Ø 4.5 mm)" },
+                { "const": "M3", "title": "M3 (head Ø 5.5 mm)" },
+                { "const": "M4", "title": "M4 (head Ø 7.0 mm)" },
+                { "const": "M5", "title": "M5 (head Ø 8.5 mm)" },
+                { "const": "M6", "title": "M6 (head Ø 10.0 mm)" },
+                { "const": "M8", "title": "M8 (head Ø 13.0 mm)" },
+                { "const": "custom", "title": "Custom" }
+              ]
+            },
+            "head_diameter": { "type": "number", "title": "Head diameter (mm, 0 = preset)", "default": 0.0, "minimum": 0.0, "maximum": 60.0 },
+            "shank_diameter": { "type": "number", "title": "Shank diameter (mm, 0 = preset)", "default": 0.0, "minimum": 0.0, "maximum": 50.0 },
+            "head_depth": { "type": "number", "title": "Head pocket depth (mm, 0 = preset)", "default": 0.0, "minimum": 0.0, "maximum": 40.0 },
+            "total_depth": { "type": "number", "title": "Total hole depth (mm)", "default": 20.0, "minimum": 2.0, "maximum": 200.0 },
+            "layer_height": { "type": "number", "title": "Sacrificial bridge thickness (mm)", "default": 0.2, "minimum": 0.1, "maximum": 0.6 },
+            "clearance": { "type": "number", "title": "Clearance per side (mm)", "default": 0.2, "minimum": 0.0, "maximum": 2.0 }
+          }
+        },
+        "slots": [
+          {
+            "kind": "ribbon",
+            "name": "Model",
+            "label": "Counterbore bridge"
           }
         ]
       }

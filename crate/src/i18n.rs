@@ -668,6 +668,27 @@ const DE: &[(&str, &str)] = &[
         "The part body is kept; hide it or leave it out of the export before printing.",
         "Der Teilkörper bleibt erhalten; vor dem Druck ausblenden oder beim Export weglassen.",
     ),
+    // teardrop & counterbore
+    ("at most {0} holes at once", "höchstens {0} Bohrungen auf einmal"),
+    ("a custom hole needs a diameter above 0", "eine eigene Bohrung braucht einen Durchmesser über 0"),
+    ("unknown screw size", "unbekannte Schraubengröße"),
+    (
+        "Teardrop hole Ø {0} mm ({1}×) with 45° support-free roof.",
+        "Tropfenbohrung Ø {0} mm ({1}×) mit 45°-Stützfrei-Dach.",
+    ),
+    (
+        "custom counterbore requires head_diameter, shank_diameter, and head_depth above 0",
+        "eigene Senkung braucht head_diameter, shank_diameter und head_depth über 0",
+    ),
+    ("must be larger than shank_diameter", "muss größer als shank_diameter sein"),
+    (
+        "must be deeper than head_depth + layer_height + 0.5 mm",
+        "muss tiefer sein als head_depth + layer_height + 0,5 mm",
+    ),
+    (
+        "Counterbore with {0} mm sacrificial bridge membrane ({1}×). Punch or drill through after printing.",
+        "Senkbohrung mit {0} mm Opferschicht-Membran ({1}×). Nach dem Druck durchstoßen oder aufbohren.",
+    ),
     // language
     ("Plugin language: English", "Plugin-Sprache: Deutsch"),
     ("must be `en` or `de`", "muss `en` oder `de` sein"),

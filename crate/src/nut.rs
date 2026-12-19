@@ -377,7 +377,7 @@ impl SlotRequest {
     }
 }
 
-fn parse_picks(params: &Value, max_err: &'static str) -> Result<Vec<Pick>, PlanError> {
+pub(crate) fn parse_picks(params: &Value, max_err: &'static str) -> Result<Vec<Pick>, PlanError> {
     let faces = params
         .get("faces")
         .and_then(Value::as_array)

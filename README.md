@@ -18,7 +18,7 @@ SolidCraft downloads the zip from the latest release, shows the permissions the 
 
 | Category | Tools |
 |---|---|
-| **Fasteners & Inserts** | `heat-set-hole` (M2–M8 + optional screw bore), `insert-boss` (standoff boss + flare + insert hole), `nut-pocket` (DIN 934 hex & DIN 562 square + optional sacrificial bridge), `nut-slot` (side-insertion nut slot + optional screw bore & bridge), `reset-sizes` |
+| **Fasteners & Inserts** | `heat-set-hole` (M2–M8 + optional screw bore), `insert-boss` (standoff boss + flare + insert hole), `nut-pocket` (DIN 934 hex & DIN 562 square + optional sacrificial bridge), `nut-slot` (side-insertion nut slot + optional screw bore & bridge), `teardrop-hole` (45° support-free horizontal hole), `counterbore-bridge` (DIN 912 counterbore with 1-layer sacrificial membrane), `reset-sizes` |
 | **Print Prep & Preflight** | `preflight` (docked panel: build volume, overhang, filament, gaps), `printer-profile`, `orient-for-print`, `print-notes`, `elephant-foot`, `printable-edges` |
 | **Tolerances & Fit** | `tolerance-test`, `tolerance-save`, `apply-clearance`, `fit-pocket` |
 | **Mechanisms & Hinges** | `pip-hinge`, `living-hinge`, `snap-fit`, `flexure` |

@@ -1,0 +1,19 @@
+{
+  "entry": "counterbore-bridge",
+  "design": "block.sc",
+  "params": {
+    "size": "M4",
+    "total_depth": 3.0,
+    "faces": [
+      {
+        "type": "face",
+        "body": "Block",
+        "index": 0,
+        "point": [10, 10, 10]
+      }
+    ]
+  },
+  "expect": {
+    "error": "invalid_input"
+  }
+}

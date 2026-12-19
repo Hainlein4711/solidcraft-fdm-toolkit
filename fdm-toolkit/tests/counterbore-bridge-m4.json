@@ -1,0 +1,29 @@
+{
+  "entry": "counterbore-bridge",
+  "design": "block.sc",
+  "params": {
+    "size": "M4",
+    "total_depth": 16.0,
+    "layer_height": 0.2,
+    "faces": [
+      {
+        "type": "face",
+        "body": "Block",
+        "index": 0,
+        "point": [10, 10, 10]
+      }
+    ]
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "count": 1,
+        "size": "M4",
+        "bridge_layer_mm": 0.2
+      }
+    },
+    "model": {
+      "body_count": 1
+    }
+  }
+}

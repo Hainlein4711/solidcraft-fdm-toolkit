@@ -1,0 +1,27 @@
+{
+  "entry": "teardrop-hole",
+  "design": "block.sc",
+  "params": {
+    "size": "M4",
+    "depth": 12.0,
+    "faces": [
+      {
+        "type": "face",
+        "body": "Block",
+        "index": 0,
+        "point": [10, 10, 10]
+      }
+    ]
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "count": 1,
+        "size": "M4"
+      }
+    },
+    "model": {
+      "body_count": 1
+    }
+  }
+}
