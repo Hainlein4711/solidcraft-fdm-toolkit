@@ -56,6 +56,10 @@ jobs:
         # What the documentation names (entries, ribbon groups, pictures, versions) must exist.
         run: node scripts/check-docs.mjs
 
+      - name: Check that SolidCraft can draw every command dialog
+        # A field key the app does not accept makes it show "needs to be run from the agent or CLI".
+        run: node scripts/check-dialogs.mjs "$(jq -r .id solidcraft-workshop.json)"
+
       - name: Install Rust toolchain
         working-directory: crate
         run: rustup show active-toolchain || rustup toolchain install
