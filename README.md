@@ -171,6 +171,8 @@ When the design changes, the panel's **Checked** line says so; **Refresh** measu
 - **Needs supports** with a print face already set → its rounded edges that face down become 45° chamfers, as **Printable edges** does.
 - Gaps, overlaps and open bodies are not fixed automatically: moving bodies apart would break a print-in-place part, and an open body needs modelling. The button then says why it did nothing.
 
+Right after a fix the panel's **Checked** line reads *design changed: press Refresh*, although the table already shows the numbers measured after the fix: SolidCraft reports the fix's own change to the panel only once the fix has finished, and a plugin cannot tell that report apart from a later edit. **Refresh** confirms them.
+
 Scripts and agents call it as `fdm-toolkit.preflight-fix` with `{"body": "<name>"}`; every Preflight reply also carries each body's `fix` (`split`, `orient`, `printable-edges` or `none`). Since 0.26.0 the panel's **Refresh** runs `fdm-toolkit.preflight`; the former `fdm-toolkit.preflight-refresh` is gone, so scripts that called it call `fdm-toolkit.preflight` instead.
 
 **Printer profile** sets the build volume (X, Y, Z), filament diameter, density, price per kg and the material share (100 % = solid; lower it to approximate infill). It is saved per user. Defaults: 220 × 220 × 250 mm, 1.75 mm, 1.24 g/cm³ (PLA), 20 per kg, 100 %.
