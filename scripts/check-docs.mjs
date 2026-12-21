@@ -146,6 +146,12 @@ function checkMarkdown(file) {
   }
 }
 
+// The README states the oldest SolidCraft the listing allows, in the words users look for.
+const minApp = listing.min_app_version;
+if (minApp && !readFileSync(join(root, "README.md"), "utf8").includes(`SolidCraft ${minApp} or newer`)) {
+  fail("README.md", `does not say "Requires SolidCraft ${minApp} or newer" (min_app_version in solidcraft-workshop.json)`);
+}
+
 checkMarkdown("README.md");
 if (existsSync(join(root, notesPath))) checkMarkdown(notesPath);
 

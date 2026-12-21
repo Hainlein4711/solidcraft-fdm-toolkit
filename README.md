@@ -4,6 +4,10 @@
 
 A free, open-source plugin for [SolidCraft](https://solidcraft.io/) with 20+ parametric design helpers for FDM 3D printing — from heat-set inserts, bosses and captive nut pockets to print orientation, Preflight checks, tolerance calibration, hinges and snap-fits.
 
+**Requires SolidCraft 0.57.0 or newer.** If the install fails, update SolidCraft first.
+
+Tools that change an existing part work on it as it is when you run them: if you change the part later, run the tool again (SolidCraft does not re-run plugin tools when earlier features change).
+
 ## Install
 
 1. **SolidCraft Workshop (recommended):** Open **[FDM Toolkit on SolidCraft Workshop](https://workshop.solidcraft.io/plugin/hainlein/fdm-toolkit)** and click **Open in SolidCraft**.
@@ -334,7 +338,7 @@ solidcraft-workshop.json  listing for the Workshop and plugin directories
 
 ## Feedback & Tool Requests
 
-Found a bug, missing a metric/FDM helper, or printed something with FDM Toolkit? Leave a comment on the [SolidCraft Workshop page](https://workshop.solidcraft.io/plugin/hainlein/fdm-toolkit) or open an issue on [GitHub](https://github.com/Hainlein4711/solidcraft-fdm-toolkit/issues).
+Found a bug, missing a metric/FDM helper, or printed something with FDM Toolkit? Leave a comment on the [SolidCraft Workshop page](https://workshop.solidcraft.io/plugin/hainlein/fdm-toolkit) or open an issue on [GitHub](https://github.com/Hainlein4711/solidcraft-fdm-toolkit/issues). Every comment is read and answered.
 
 ## Support
 

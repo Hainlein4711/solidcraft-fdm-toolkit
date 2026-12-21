@@ -3,10 +3,10 @@
   "id": "fdm-toolkit",
   "name": "FDM Toolkit",
   "kind": "plugin",
-  "version": "0.26.0",
+  "version": "0.26.1",
   "licence": "Apache-2.0",
   "min_app_version": "0.57.0",
-  "summary": "20+ design helpers for FDM 3D printing: heat-set inserts & bosses, nut pockets, preflight, orientation, tolerances, hinges, snap-fits & more.",
+  "summary": "Parts that print right first time: heat-set inserts, nut pockets, teardrop holes, snap-fits, hinges, and a Preflight check with filament and cost estimate.",
   "description": "README.md",
   "category": "tools",
   "tags": [
@@ -24,7 +24,7 @@
   "permissions": [],
   "files": [
     {
-      "asset": "fdm-toolkit-0.26.0.zip",
+      "asset": "fdm-toolkit-0.26.1.zip",
       "role": "package"
     },
     {
