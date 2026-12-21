@@ -336,6 +336,13 @@ solidcraft-workshop.json  listing for the Workshop and plugin directories
 
 `crate/wit/plugin.wit` comes from SolidCraft (`crates/craft-plugin/wit/plugin.wit`, WIT `craft:plugin@0.2.0`) and must match the target version.
 
+## Works well with
+
+- **[FDM Mounts & Hardware](https://workshop.solidcraft.io/plugin/hainlein/fdm-mounts)** — Add magnet pockets, keyhole slots, panel cutouts, and PCB snap clips.
+- **[Enclosures](https://workshop.solidcraft.io/plugin/hainlein/enclosures)** — Generate parametric electronics cases ready for heat-set inserts and preflight checks.
+- **[Rack Maker](https://workshop.solidcraft.io/plugin/hainlein/rack-maker)** — Create 10-inch and 19-inch homelab rack panels and trays sized for your printer bed.
+- **[Wall Mounts](https://workshop.solidcraft.io/plugin/hainlein/wall-mounts)** — Attach SKÅDIS, openGrid, HSW, and French cleat mounts to any flat face.
+
 ## Feedback & Tool Requests
 
 Found a bug, missing a metric/FDM helper, or printed something with FDM Toolkit? Leave a comment on the [SolidCraft Workshop page](https://workshop.solidcraft.io/plugin/hainlein/fdm-toolkit) or open an issue on [GitHub](https://github.com/Hainlein4711/solidcraft-fdm-toolkit/issues). Every comment is read and answered.
