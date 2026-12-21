@@ -4,7 +4,7 @@
 
 A free, open-source plugin for [SolidCraft](https://solidcraft.io/) with 20+ parametric design helpers for FDM 3D printing — from heat-set inserts, bosses and captive nut pockets to print orientation, Preflight checks, tolerance calibration, hinges and snap-fits.
 
-**Requires SolidCraft 0.57.0 or newer.** If the install fails, update SolidCraft first.
+**Requires SolidCraft 0.68.0 or newer.** If the install fails, update SolidCraft first.
 
 Tools that change an existing part work on it as it is when you run them: if you change the part later, run the tool again (SolidCraft does not re-run plugin tools when earlier features change).
 

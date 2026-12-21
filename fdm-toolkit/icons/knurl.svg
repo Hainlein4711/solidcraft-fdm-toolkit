@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>Knurl</title>
+  <path d="M18 12 L46 12 L46 52 L18 52 Z" fill="#328bd3" stroke="#34465b" stroke-width="2.55" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M18 22 L46 38" fill="none" stroke="#e2e8ef" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M18 36 L46 52" fill="none" stroke="#e2e8ef" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M46 22 L18 38" fill="none" stroke="#e2e8ef" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

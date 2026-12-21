@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>Printable Edges</title>
+  <path d="M12 16 L52 16 L52 48 L12 48 Z" fill="#b9ddf8" stroke="#34465b" stroke-width="2.55" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M12 16 L52 16" fill="none" stroke="#c06f00" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

@@ -82,7 +82,7 @@ jobs:
           (cd crate && cargo build --release --target wasm32-unknown-unknown)
           wasm-tools component new crate/target/wasm32-unknown-unknown/release/fdm_toolkit.wasm -o fdm-toolkit/fdm-toolkit.wasm
           zip_name="fdm-toolkit-$VERSION.zip"
-          (cd fdm-toolkit && zip -q "../$zip_name" plugin.json fdm-toolkit.wasm)
+          (cd fdm-toolkit && zip -rq "../$zip_name" plugin.json fdm-toolkit.wasm icons)
           unzip -l "$zip_name"
           sha256sum "$zip_name" > SHA256SUMS.txt
           cat SHA256SUMS.txt

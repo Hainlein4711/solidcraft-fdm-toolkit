@@ -1,7 +1,7 @@
 {
   "id": "fdm-toolkit",
   "name": "FDM Toolkit",
-  "version": "0.26.1",
+  "version": "0.26.2",
   "description": "Design helpers for FDM 3D printing: heat-set inserts & bosses, nut pockets & side slots, print orientation, Preflight panel, tolerance calibration, hinges, snap-fits & more.",
   "capabilities": [
     "commands@0.2",
@@ -41,7 +41,9 @@
       "sketch.polygon.circumscribed",
       "sketch.line",
       "solid.extrude",
-      "solid.combine"
+      "solid.combine",
+      "view.fit",
+      "plugin.preview"
     ],
     "entries": [
       {
@@ -65,7 +67,8 @@
                 "accept": [
                   "face"
                 ]
-              }
+              },
+              "x-solidcraft-section": "Setup & dimensions"
             },
             "size": {
               "type": "string",
@@ -145,7 +148,8 @@
               "default": 0.5,
               "minimum": 0,
               "maximum": 5,
-              "unit": "mm"
+              "unit": "mm",
+              "x-solidcraft-section": "Fit & options"
             },
             "through_depth": {
               "type": "number",
@@ -163,7 +167,10 @@
               "default": false
             }
           },
-          "title": "Heat-set insert hole"
+          "title": "Heat-set insert hole",
+          "x-solidcraft-icon": "icons/heat-set-hole.svg",
+          "x-solidcraft-sections": "collapsible",
+          "x-solidcraft-submit-label": "Add Heat-Set Holes"
         },
         "slots": [
           {
@@ -196,7 +203,8 @@
                 "accept": [
                   "face"
                 ]
-              }
+              },
+              "x-solidcraft-section": "Setup & dimensions"
             },
             "size": {
               "type": "string",
@@ -204,14 +212,38 @@
               "default": "M3",
               "description": "Metric nut size (DIN 934 hex / DIN 562 square).",
               "oneOf": [
-                { "const": "M2", "title": "M2 (4.0 mm)" },
-                { "const": "M2.5", "title": "M2.5 (5.0 mm)" },
-                { "const": "M3", "title": "M3 (5.5 mm)" },
-                { "const": "M4", "title": "M4 (7.0 mm)" },
-                { "const": "M5", "title": "M5 (8.0 mm)" },
-                { "const": "M6", "title": "M6 (10.0 mm)" },
-                { "const": "M8", "title": "M8 (13.0 mm)" },
-                { "const": "custom", "title": "Custom size" }
+                {
+                  "const": "M2",
+                  "title": "M2 (4.0 mm)"
+                },
+                {
+                  "const": "M2.5",
+                  "title": "M2.5 (5.0 mm)"
+                },
+                {
+                  "const": "M3",
+                  "title": "M3 (5.5 mm)"
+                },
+                {
+                  "const": "M4",
+                  "title": "M4 (7.0 mm)"
+                },
+                {
+                  "const": "M5",
+                  "title": "M5 (8.0 mm)"
+                },
+                {
+                  "const": "M6",
+                  "title": "M6 (10.0 mm)"
+                },
+                {
+                  "const": "M8",
+                  "title": "M8 (13.0 mm)"
+                },
+                {
+                  "const": "custom",
+                  "title": "Custom size"
+                }
               ]
             },
             "nut_type": {
@@ -219,8 +251,14 @@
               "title": "Nut type",
               "default": "hex",
               "oneOf": [
-                { "const": "hex", "title": "Hex nut (DIN 934)" },
-                { "const": "square", "title": "Square nut (DIN 562)" }
+                {
+                  "const": "hex",
+                  "title": "Hex nut (DIN 934)"
+                },
+                {
+                  "const": "square",
+                  "title": "Square nut (DIN 562)"
+                }
               ]
             },
             "across_flats": {
@@ -257,7 +295,8 @@
               "default": 0,
               "minimum": 0,
               "maximum": 2,
-              "unit": "mm"
+              "unit": "mm",
+              "x-solidcraft-section": "Fit & options"
             },
             "angle": {
               "type": "number",
@@ -287,7 +326,10 @@
               "unit": "mm"
             }
           },
-          "title": "Nut pocket"
+          "title": "Nut pocket",
+          "x-solidcraft-icon": "icons/nut-pocket.svg",
+          "x-solidcraft-sections": "collapsible",
+          "x-solidcraft-submit-label": "Cut Nut Pocket"
         },
         "slots": [
           {
@@ -319,7 +361,8 @@
                 "accept": [
                   "face"
                 ]
-              }
+              },
+              "x-solidcraft-section": "Setup & dimensions"
             },
             "size": {
               "type": "string",
@@ -327,14 +370,38 @@
               "default": "M3",
               "description": "Metric nut size (DIN 934 hex / DIN 562 square).",
               "oneOf": [
-                { "const": "M2", "title": "M2 (4.0 mm)" },
-                { "const": "M2.5", "title": "M2.5 (5.0 mm)" },
-                { "const": "M3", "title": "M3 (5.5 mm)" },
-                { "const": "M4", "title": "M4 (7.0 mm)" },
-                { "const": "M5", "title": "M5 (8.0 mm)" },
-                { "const": "M6", "title": "M6 (10.0 mm)" },
-                { "const": "M8", "title": "M8 (13.0 mm)" },
-                { "const": "custom", "title": "Custom size" }
+                {
+                  "const": "M2",
+                  "title": "M2 (4.0 mm)"
+                },
+                {
+                  "const": "M2.5",
+                  "title": "M2.5 (5.0 mm)"
+                },
+                {
+                  "const": "M3",
+                  "title": "M3 (5.5 mm)"
+                },
+                {
+                  "const": "M4",
+                  "title": "M4 (7.0 mm)"
+                },
+                {
+                  "const": "M5",
+                  "title": "M5 (8.0 mm)"
+                },
+                {
+                  "const": "M6",
+                  "title": "M6 (10.0 mm)"
+                },
+                {
+                  "const": "M8",
+                  "title": "M8 (13.0 mm)"
+                },
+                {
+                  "const": "custom",
+                  "title": "Custom size"
+                }
               ]
             },
             "nut_type": {
@@ -342,8 +409,14 @@
               "title": "Nut type",
               "default": "hex",
               "oneOf": [
-                { "const": "hex", "title": "Hex nut (DIN 934)" },
-                { "const": "square", "title": "Square nut (DIN 562)" }
+                {
+                  "const": "hex",
+                  "title": "Hex nut (DIN 934)"
+                },
+                {
+                  "const": "square",
+                  "title": "Square nut (DIN 562)"
+                }
               ]
             },
             "slot_offset": {
@@ -371,7 +444,8 @@
               "default": 0,
               "minimum": 0,
               "maximum": 360,
-              "unit": "deg"
+              "unit": "deg",
+              "x-solidcraft-section": "Fit & options"
             },
             "screw_depth": {
               "type": "number",
@@ -419,7 +493,10 @@
               "unit": "mm"
             }
           },
-          "title": "Side nut slot"
+          "title": "Side nut slot",
+          "x-solidcraft-icon": "icons/nut-slot.svg",
+          "x-solidcraft-sections": "collapsible",
+          "x-solidcraft-submit-label": "Cut Nut Slot"
         },
         "slots": [
           {
@@ -451,7 +528,8 @@
                 "accept": [
                   "face"
                 ]
-              }
+              },
+              "x-solidcraft-section": "Setup & dimensions"
             },
             "size": {
               "type": "string",
@@ -459,15 +537,42 @@
               "default": "M3",
               "description": "Metric insert size. Reuses your saved dimensions from Heat-set insert hole.",
               "oneOf": [
-                { "const": "M2", "title": "M2 (Ø 3.2 mm)" },
-                { "const": "M2.5", "title": "M2.5 (Ø 3.5 mm)" },
-                { "const": "M3", "title": "M3 (Ø 4.0 mm)" },
-                { "const": "M3.5", "title": "M3.5 (Ø 4.8 mm)" },
-                { "const": "M4", "title": "M4 (Ø 5.6 mm)" },
-                { "const": "M5", "title": "M5 (Ø 6.4 mm)" },
-                { "const": "M6", "title": "M6 (Ø 8.0 mm)" },
-                { "const": "M8", "title": "M8 (Ø 10.0 mm)" },
-                { "const": "custom", "title": "Custom size" }
+                {
+                  "const": "M2",
+                  "title": "M2 (Ø 3.2 mm)"
+                },
+                {
+                  "const": "M2.5",
+                  "title": "M2.5 (Ø 3.5 mm)"
+                },
+                {
+                  "const": "M3",
+                  "title": "M3 (Ø 4.0 mm)"
+                },
+                {
+                  "const": "M3.5",
+                  "title": "M3.5 (Ø 4.8 mm)"
+                },
+                {
+                  "const": "M4",
+                  "title": "M4 (Ø 5.6 mm)"
+                },
+                {
+                  "const": "M5",
+                  "title": "M5 (Ø 6.4 mm)"
+                },
+                {
+                  "const": "M6",
+                  "title": "M6 (Ø 8.0 mm)"
+                },
+                {
+                  "const": "M8",
+                  "title": "M8 (Ø 10.0 mm)"
+                },
+                {
+                  "const": "custom",
+                  "title": "Custom size"
+                }
               ]
             },
             "wall_thickness": {
@@ -495,7 +600,8 @@
               "default": 1,
               "minimum": 0,
               "maximum": 10,
-              "unit": "mm"
+              "unit": "mm",
+              "x-solidcraft-section": "Fit & options"
             },
             "hole_diameter": {
               "type": "number",
@@ -534,7 +640,10 @@
               "unit": "mm"
             }
           },
-          "title": "Insert boss"
+          "title": "Insert boss",
+          "x-solidcraft-icon": "icons/insert-boss.svg",
+          "x-solidcraft-sections": "collapsible",
+          "x-solidcraft-submit-label": "Add Insert Boss"
         },
         "slots": [
           {
@@ -600,7 +709,10 @@
               ]
             }
           },
-          "title": "Reset saved dimensions"
+          "title": "Reset saved dimensions",
+          "x-solidcraft-field-order": "declared",
+          "x-solidcraft-icon": "icons/reset-sizes.svg",
+          "x-solidcraft-submit-label": "Reset Saved Sizes"
         },
         "slots": [
           {
@@ -641,7 +753,8 @@
               "description": "Surfaces steeper than this from vertical count as overhang, in degrees. 45° suits most printers.",
               "default": 45,
               "minimum": 20,
-              "maximum": 80
+              "maximum": 80,
+              "unit": "deg"
             },
             "max_candidates": {
               "type": "integer",
@@ -663,7 +776,9 @@
               "description": "Turns the body in the design so the best face lies on the XY plane, facing down. Adds a Move step to the timeline.",
               "default": false
             }
-          }
+          },
+          "x-solidcraft-icon": "icons/orient-for-print.svg",
+          "x-solidcraft-submit-label": "Orient for Print"
         },
         "slots": [
           {
@@ -680,7 +795,9 @@
           "type": "object",
           "title": "Preflight",
           "x-solidcraft-preview": false,
-          "properties": {}
+          "properties": {},
+          "x-solidcraft-field-order": "declared",
+          "x-solidcraft-icon": "icons/preflight.svg"
         },
         "slots": [
           {
@@ -742,7 +859,9 @@
               "default": 220,
               "minimum": 10,
               "maximum": 2000,
-              "description": "Width of the build plate in mm."
+              "description": "Width of the build plate in mm.",
+              "unit": "mm",
+              "x-solidcraft-section": "Setup & dimensions"
             },
             "bed_y": {
               "type": "number",
@@ -750,7 +869,8 @@
               "default": 220,
               "minimum": 10,
               "maximum": 2000,
-              "description": "Depth of the build plate in mm."
+              "description": "Depth of the build plate in mm.",
+              "unit": "mm"
             },
             "bed_z": {
               "type": "number",
@@ -758,7 +878,8 @@
               "default": 250,
               "minimum": 10,
               "maximum": 2000,
-              "description": "Largest print height in mm."
+              "description": "Largest print height in mm.",
+              "unit": "mm"
             },
             "filament_diameter": {
               "type": "number",
@@ -766,7 +887,8 @@
               "default": 1.75,
               "minimum": 1,
               "maximum": 3.5,
-              "description": "In mm."
+              "description": "In mm.",
+              "unit": "mm"
             },
             "density": {
               "type": "number",
@@ -774,7 +896,8 @@
               "default": 1.24,
               "minimum": 0.5,
               "maximum": 3,
-              "description": "In g/cm³. PLA about 1.24, PETG 1.27, ABS 1.04."
+              "description": "In g/cm³. PLA about 1.24, PETG 1.27, ABS 1.04.",
+              "x-solidcraft-section": "Fit & options"
             },
             "price_per_kg": {
               "type": "number",
@@ -792,7 +915,10 @@
               "maximum": 100,
               "description": "Share of the solid volume that gets printed, in %. 100 = solid; lower it for infill."
             }
-          }
+          },
+          "x-solidcraft-icon": "icons/printer-profile.svg",
+          "x-solidcraft-sections": "collapsible",
+          "x-solidcraft-submit-label": "Save Printer Profile"
         },
         "slots": [
           {
@@ -823,7 +949,9 @@
                 ]
               }
             }
-          }
+          },
+          "x-solidcraft-icon": "icons/print-notes.svg",
+          "x-solidcraft-submit-label": "Show Print Notes"
         },
         "slots": [
           {
@@ -885,7 +1013,9 @@
               "unit": "mm",
               "description": "Thickness of the plate. The pin is 5 mm longer."
             }
-          }
+          },
+          "x-solidcraft-icon": "icons/tolerance-test.svg",
+          "x-solidcraft-submit-label": "Create Tolerance Test"
         },
         "slots": [
           {
@@ -930,7 +1060,9 @@
               "default": true,
               "description": "Apply clearance uses this profile when it names none."
             }
-          }
+          },
+          "x-solidcraft-icon": "icons/tolerance-save.svg",
+          "x-solidcraft-submit-label": "Save Tolerance"
         },
         "slots": [
           {
@@ -997,7 +1129,9 @@
                 }
               ]
             }
-          }
+          },
+          "x-solidcraft-icon": "icons/apply-clearance.svg",
+          "x-solidcraft-submit-label": "Apply Clearance"
         },
         "slots": [
           {
@@ -1030,7 +1164,8 @@
                 "accept": [
                   "body"
                 ]
-              }
+              },
+              "x-solidcraft-section": "Setup & dimensions"
             },
             "part": {
               "type": "array",
@@ -1058,7 +1193,8 @@
               "type": "boolean",
               "title": "Keep part",
               "default": true,
-              "description": "Keeps the part body. Off: the part is used up by the cut."
+              "description": "Keeps the part body. Off: the part is used up by the cut.",
+              "x-solidcraft-section": "Options"
             },
             "round_edges": {
               "type": "boolean",
@@ -1081,7 +1217,10 @@
               "unit": "mm",
               "description": "Height above the part's bottom where the opening starts. 0: half the part's height."
             }
-          }
+          },
+          "x-solidcraft-icon": "icons/fit-pocket.svg",
+          "x-solidcraft-sections": "collapsible",
+          "x-solidcraft-submit-label": "Cut Fit Pocket"
         },
         "slots": [
           {
@@ -1114,7 +1253,8 @@
                 "accept": [
                   "body"
                 ]
-              }
+              },
+              "x-solidcraft-section": "Setup & dimensions"
             },
             "margin": {
               "type": "number",
@@ -1149,7 +1289,8 @@
                   "const": "none",
                   "title": "No dowels"
                 }
-              ]
+              ],
+              "x-solidcraft-section": "Options"
             },
             "pin_diameter": {
               "type": "number",
@@ -1180,7 +1321,10 @@
                 ]
               }
             }
-          }
+          },
+          "x-solidcraft-icon": "icons/split-for-printer.svg",
+          "x-solidcraft-sections": "collapsible",
+          "x-solidcraft-submit-label": "Split for Printer"
         },
         "slots": [
           {
@@ -1206,7 +1350,8 @@
               "minimum": 6,
               "maximum": 300,
               "unit": "mm",
-              "description": "Along the hinge axis."
+              "description": "Along the hinge axis.",
+              "x-solidcraft-section": "Setup & dimensions"
             },
             "knuckles": {
               "type": "integer",
@@ -1259,9 +1404,13 @@
               "minimum": 0,
               "maximum": 1,
               "unit": "mm",
-              "description": "Gap between the moving parts. 0 uses the clearance saved with the tolerance test, or 0.3 mm."
+              "description": "Gap between the moving parts. 0 uses the clearance saved with the tolerance test, or 0.3 mm.",
+              "x-solidcraft-section": "Fit & options"
             }
-          }
+          },
+          "x-solidcraft-icon": "icons/pip-hinge.svg",
+          "x-solidcraft-sections": "collapsible",
+          "x-solidcraft-submit-label": "Create Hinge"
         },
         "slots": [
           {
@@ -1336,7 +1485,9 @@
               ],
               "description": "Sunk text also works on the face that lies on the plate."
             }
-          }
+          },
+          "x-solidcraft-icon": "icons/part-label.svg",
+          "x-solidcraft-submit-label": "Add Part Label"
         },
         "slots": [
           {
@@ -1404,7 +1555,9 @@
               "unit": "mm",
               "description": "What is left at the bottom. Two to three layers suit PP and PETG."
             }
-          }
+          },
+          "x-solidcraft-icon": "icons/living-hinge.svg",
+          "x-solidcraft-submit-label": "Cut Living Hinge"
         },
         "slots": [
           {
@@ -1456,7 +1609,9 @@
               "unit": "mm",
               "description": "How deep each groove is. At most 0.45 times the pitch."
             }
-          }
+          },
+          "x-solidcraft-icon": "icons/knurl.svg",
+          "x-solidcraft-submit-label": "Add Knurl"
         },
         "slots": [
           {
@@ -1499,7 +1654,9 @@
               "unit": "mm",
               "description": "Gap between bodies. What does not fit goes on a further plate, 20 mm to the right."
             }
-          }
+          },
+          "x-solidcraft-icon": "icons/arrange.svg",
+          "x-solidcraft-submit-label": "Arrange on Plate"
         },
         "slots": [
           {
@@ -1531,7 +1688,8 @@
                 "accept": [
                   "face"
                 ]
-              }
+              },
+              "x-solidcraft-section": "Setup & dimensions"
             },
             "shape": {
               "type": "string",
@@ -1590,7 +1748,8 @@
               "minimum": 0,
               "maximum": 50,
               "unit": "mm",
-              "description": "Kept solid along the face's edges and round its holes."
+              "description": "Kept solid along the face's edges and round its holes.",
+              "x-solidcraft-section": "Fit & options"
             },
             "depth": {
               "type": "number",
@@ -1601,7 +1760,10 @@
               "unit": "mm",
               "description": "0: through the wall at the picked point (not through the far side of a box). Above 0: pockets this deep."
             }
-          }
+          },
+          "x-solidcraft-icon": "icons/lightweight-pattern.svg",
+          "x-solidcraft-sections": "collapsible",
+          "x-solidcraft-submit-label": "Cut Pattern"
         },
         "slots": [
           {
@@ -1634,7 +1796,8 @@
                 "accept": [
                   "face"
                 ]
-              }
+              },
+              "x-solidcraft-section": "Setup & dimensions"
             },
             "wall_face": {
               "type": "array",
@@ -1701,7 +1864,8 @@
               "minimum": 0,
               "maximum": 1,
               "unit": "mm",
-              "description": "Gap round the catch and between arm and wall. 0: your saved clearance from the tolerance test, else 0.3 mm."
+              "description": "Gap round the catch and between arm and wall. 0: your saved clearance from the tolerance test, else 0.3 mm.",
+              "x-solidcraft-section": "Fit & options"
             },
             "max_strain": {
               "type": "number",
@@ -1712,7 +1876,10 @@
               "unit": "%",
               "description": "Strain at the arm's root the reply warns above. 2 % is a cautious value for PLA; check your filament's data sheet."
             }
-          }
+          },
+          "x-solidcraft-icon": "icons/snap-fit.svg",
+          "x-solidcraft-sections": "collapsible",
+          "x-solidcraft-submit-label": "Add Snap Fit"
         },
         "slots": [
           {
@@ -1744,7 +1911,8 @@
                   "title": "Parallel-blade guide"
                 }
               ],
-              "description": "Meander spring: pull the two pads apart along X. Guide: the moving pad slides along X and stays parallel, without play."
+              "description": "Meander spring: pull the two pads apart along X. Guide: the moving pad slides along X and stays parallel, without play.",
+              "x-solidcraft-section": "Setup & dimensions"
             },
             "blade_length": {
               "type": "number",
@@ -1824,9 +1992,13 @@
               "minimum": 0.5,
               "maximum": 10,
               "unit": "%",
-              "description": "For the travel estimate. 2 % is a cautious value for PLA."
+              "description": "For the travel estimate. 2 % is a cautious value for PLA.",
+              "x-solidcraft-section": "Fit & options"
             }
-          }
+          },
+          "x-solidcraft-icon": "icons/flexure.svg",
+          "x-solidcraft-sections": "collapsible",
+          "x-solidcraft-submit-label": "Create Flexure"
         },
         "slots": [
           {
@@ -1851,7 +2023,8 @@
               "minimum": 10,
               "maximum": 1000,
               "unit": "mm",
-              "description": "Along X. Longer than your bed: split it with Split for printer."
+              "description": "Along X. Longer than your bed: split it with Split for printer.",
+              "x-solidcraft-section": "Setup & dimensions"
             },
             "inner_width": {
               "type": "number",
@@ -1902,7 +2075,8 @@
               "minimum": 0.6,
               "maximum": 10,
               "unit": "mm",
-              "description": "The lid's plate."
+              "description": "The lid's plate.",
+              "x-solidcraft-section": "Fit & options"
             },
             "lip_height": {
               "type": "number",
@@ -1958,7 +2132,10 @@
               "unit": "mm",
               "description": "3.4 mm suits M3 screws."
             }
-          }
+          },
+          "x-solidcraft-icon": "icons/cable-channel.svg",
+          "x-solidcraft-sections": "collapsible",
+          "x-solidcraft-submit-label": "Create Cable Channel"
         },
         "slots": [
           {
@@ -1983,7 +2160,8 @@
               "minimum": 2,
               "maximum": 60,
               "unit": "mm",
-              "description": "The hose's inside diameter: the shaft is this wide, the barbs a little wider."
+              "description": "The hose's inside diameter: the shaft is this wide, the barbs a little wider.",
+              "x-solidcraft-section": "Setup & dimensions"
             },
             "second_diameter": {
               "type": "number",
@@ -2018,7 +2196,8 @@
               "minimum": 0.8,
               "maximum": 10,
               "unit": "mm",
-              "description": "Wall between the bore and the smaller shaft."
+              "description": "Wall between the bore and the smaller shaft.",
+              "x-solidcraft-section": "Fit & options"
             },
             "hex": {
               "type": "boolean",
@@ -2053,7 +2232,10 @@
               "unit": "mm",
               "description": "Plain shaft between the middle and the first barb, where the hose ends."
             }
-          }
+          },
+          "x-solidcraft-icon": "icons/hose-barb.svg",
+          "x-solidcraft-sections": "collapsible",
+          "x-solidcraft-submit-label": "Create Hose Barb"
         },
         "slots": [
           {
@@ -2088,7 +2270,10 @@
                 }
               ]
             }
-          }
+          },
+          "x-solidcraft-field-order": "declared",
+          "x-solidcraft-icon": "icons/language.svg",
+          "x-solidcraft-submit-label": "Set Language"
         },
         "slots": [
           {
@@ -2131,7 +2316,9 @@
               "unit": "mm",
               "description": "45° chamfer, about as wide as your first layer bulges. 0.3 to 0.5 mm suits most printers."
             }
-          }
+          },
+          "x-solidcraft-icon": "icons/elephant-foot.svg",
+          "x-solidcraft-submit-label": "Chamfer First Layer"
         },
         "slots": [
           {
@@ -2165,7 +2352,9 @@
                 ]
               }
             }
-          }
+          },
+          "x-solidcraft-icon": "icons/printable-edges.svg",
+          "x-solidcraft-submit-label": "Check Printable Edges"
         },
         "slots": [
           {
@@ -2198,30 +2387,97 @@
                 "accept": [
                   "face"
                 ]
-              }
+              },
+              "x-solidcraft-section": "Setup & dimensions"
             },
             "size": {
               "type": "string",
               "title": "Screw size",
               "default": "M4",
               "oneOf": [
-                { "const": "M2", "title": "M2 (Ø 2.2 mm)" },
-                { "const": "M2.5", "title": "M2.5 (Ø 2.7 mm)" },
-                { "const": "M3", "title": "M3 (Ø 3.2 mm)" },
-                { "const": "M3.5", "title": "M3.5 (Ø 3.7 mm)" },
-                { "const": "M4", "title": "M4 (Ø 4.3 mm)" },
-                { "const": "M5", "title": "M5 (Ø 5.3 mm)" },
-                { "const": "M6", "title": "M6 (Ø 6.4 mm)" },
-                { "const": "M8", "title": "M8 (Ø 8.4 mm)" },
-                { "const": "custom", "title": "Custom diameter" }
+                {
+                  "const": "M2",
+                  "title": "M2 (Ø 2.2 mm)"
+                },
+                {
+                  "const": "M2.5",
+                  "title": "M2.5 (Ø 2.7 mm)"
+                },
+                {
+                  "const": "M3",
+                  "title": "M3 (Ø 3.2 mm)"
+                },
+                {
+                  "const": "M3.5",
+                  "title": "M3.5 (Ø 3.7 mm)"
+                },
+                {
+                  "const": "M4",
+                  "title": "M4 (Ø 4.3 mm)"
+                },
+                {
+                  "const": "M5",
+                  "title": "M5 (Ø 5.3 mm)"
+                },
+                {
+                  "const": "M6",
+                  "title": "M6 (Ø 6.4 mm)"
+                },
+                {
+                  "const": "M8",
+                  "title": "M8 (Ø 8.4 mm)"
+                },
+                {
+                  "const": "custom",
+                  "title": "Custom diameter"
+                }
               ]
             },
-            "diameter": { "type": "number", "title": "Custom diameter (mm, 0 = preset)", "default": 0.0, "minimum": 0.0, "maximum": 60.0 },
-            "depth": { "type": "number", "title": "Hole depth (mm)", "default": 12.0, "minimum": 1.0, "maximum": 200.0 },
-            "chamfer": { "type": "number", "title": "Entry chamfer (mm)", "default": 0.4, "minimum": 0.0, "maximum": 4.0 },
-            "angle": { "type": "number", "title": "Roof rotation angle (°)", "default": 0.0, "minimum": 0.0, "maximum": 360.0 },
-            "clearance": { "type": "number", "title": "Clearance per side (mm)", "default": 0.2, "minimum": 0.0, "maximum": 2.0 }
-          }
+            "diameter": {
+              "type": "number",
+              "title": "Custom diameter (0 = preset)",
+              "default": 0.0,
+              "minimum": 0.0,
+              "maximum": 60.0,
+              "unit": "mm"
+            },
+            "depth": {
+              "type": "number",
+              "title": "Hole depth",
+              "default": 12.0,
+              "minimum": 1.0,
+              "maximum": 200.0,
+              "unit": "mm"
+            },
+            "chamfer": {
+              "type": "number",
+              "title": "Entry chamfer",
+              "default": 0.4,
+              "minimum": 0.0,
+              "maximum": 4.0,
+              "unit": "mm",
+              "x-solidcraft-section": "Fit & options"
+            },
+            "angle": {
+              "type": "number",
+              "title": "Roof rotation angle",
+              "default": 0.0,
+              "minimum": 0.0,
+              "maximum": 360.0,
+              "unit": "deg"
+            },
+            "clearance": {
+              "type": "number",
+              "title": "Clearance per side",
+              "default": 0.2,
+              "minimum": 0.0,
+              "maximum": 2.0,
+              "unit": "mm"
+            }
+          },
+          "x-solidcraft-icon": "icons/teardrop-hole.svg",
+          "x-solidcraft-sections": "collapsible",
+          "x-solidcraft-submit-label": "Cut Teardrop Hole"
         },
         "slots": [
           {
@@ -2254,30 +2510,101 @@
                 "accept": [
                   "face"
                 ]
-              }
+              },
+              "x-solidcraft-section": "Setup & dimensions"
             },
             "size": {
               "type": "string",
               "title": "DIN 912 screw size",
               "default": "M4",
               "oneOf": [
-                { "const": "M2", "title": "M2 (head Ø 3.8 mm)" },
-                { "const": "M2.5", "title": "M2.5 (head Ø 4.5 mm)" },
-                { "const": "M3", "title": "M3 (head Ø 5.5 mm)" },
-                { "const": "M4", "title": "M4 (head Ø 7.0 mm)" },
-                { "const": "M5", "title": "M5 (head Ø 8.5 mm)" },
-                { "const": "M6", "title": "M6 (head Ø 10.0 mm)" },
-                { "const": "M8", "title": "M8 (head Ø 13.0 mm)" },
-                { "const": "custom", "title": "Custom" }
+                {
+                  "const": "M2",
+                  "title": "M2 (head Ø 3.8 mm)"
+                },
+                {
+                  "const": "M2.5",
+                  "title": "M2.5 (head Ø 4.5 mm)"
+                },
+                {
+                  "const": "M3",
+                  "title": "M3 (head Ø 5.5 mm)"
+                },
+                {
+                  "const": "M4",
+                  "title": "M4 (head Ø 7.0 mm)"
+                },
+                {
+                  "const": "M5",
+                  "title": "M5 (head Ø 8.5 mm)"
+                },
+                {
+                  "const": "M6",
+                  "title": "M6 (head Ø 10.0 mm)"
+                },
+                {
+                  "const": "M8",
+                  "title": "M8 (head Ø 13.0 mm)"
+                },
+                {
+                  "const": "custom",
+                  "title": "Custom"
+                }
               ]
             },
-            "head_diameter": { "type": "number", "title": "Head diameter (mm, 0 = preset)", "default": 0.0, "minimum": 0.0, "maximum": 60.0 },
-            "shank_diameter": { "type": "number", "title": "Shank diameter (mm, 0 = preset)", "default": 0.0, "minimum": 0.0, "maximum": 50.0 },
-            "head_depth": { "type": "number", "title": "Head pocket depth (mm, 0 = preset)", "default": 0.0, "minimum": 0.0, "maximum": 40.0 },
-            "total_depth": { "type": "number", "title": "Total hole depth (mm)", "default": 20.0, "minimum": 2.0, "maximum": 200.0 },
-            "layer_height": { "type": "number", "title": "Sacrificial bridge thickness (mm)", "default": 0.2, "minimum": 0.1, "maximum": 0.6 },
-            "clearance": { "type": "number", "title": "Clearance per side (mm)", "default": 0.2, "minimum": 0.0, "maximum": 2.0 }
-          }
+            "head_diameter": {
+              "type": "number",
+              "title": "Head diameter (0 = preset)",
+              "default": 0.0,
+              "minimum": 0.0,
+              "maximum": 60.0,
+              "unit": "mm"
+            },
+            "shank_diameter": {
+              "type": "number",
+              "title": "Shank diameter (0 = preset)",
+              "default": 0.0,
+              "minimum": 0.0,
+              "maximum": 50.0,
+              "unit": "mm"
+            },
+            "head_depth": {
+              "type": "number",
+              "title": "Head pocket depth (0 = preset)",
+              "default": 0.0,
+              "minimum": 0.0,
+              "maximum": 40.0,
+              "unit": "mm"
+            },
+            "total_depth": {
+              "type": "number",
+              "title": "Total hole depth",
+              "default": 20.0,
+              "minimum": 2.0,
+              "maximum": 200.0,
+              "unit": "mm"
+            },
+            "layer_height": {
+              "type": "number",
+              "title": "Sacrificial bridge thickness",
+              "default": 0.2,
+              "minimum": 0.1,
+              "maximum": 0.6,
+              "unit": "mm"
+            },
+            "clearance": {
+              "type": "number",
+              "title": "Clearance per side",
+              "default": 0.2,
+              "minimum": 0.0,
+              "maximum": 2.0,
+              "unit": "mm",
+              "x-solidcraft-section": "Fit & options"
+            }
+          },
+          "x-solidcraft-icon": "icons/counterbore-bridge.svg",
+          "x-solidcraft-sections": "collapsible",
+          "x-solidcraft-submit-label": "Cut Counterbore"
         },
         "slots": [
           {
@@ -2291,27 +2618,67 @@
     "ribbon_groups": [
       {
         "label": "FDM Fasteners",
-        "entries": ["heat-set-hole", "insert-boss", "nut-pocket", "nut-slot", "teardrop-hole", "counterbore-bridge", "reset-sizes"]
+        "entries": [
+          "heat-set-hole",
+          "insert-boss",
+          "nut-pocket",
+          "nut-slot",
+          "teardrop-hole",
+          "counterbore-bridge",
+          "reset-sizes"
+        ],
+        "icon": "icons/group-fasteners.svg"
       },
       {
         "label": "FDM Print Prep",
-        "entries": ["orient-for-print", "arrange", "split-for-printer", "elephant-foot", "printable-edges", "print-notes"]
+        "entries": [
+          "orient-for-print",
+          "arrange",
+          "split-for-printer",
+          "elephant-foot",
+          "printable-edges",
+          "print-notes"
+        ],
+        "icon": "icons/group-print-prep.svg"
       },
       {
         "label": "FDM Fit",
-        "entries": ["tolerance-test", "tolerance-save", "apply-clearance", "fit-pocket"]
+        "entries": [
+          "tolerance-test",
+          "tolerance-save",
+          "apply-clearance",
+          "fit-pocket"
+        ],
+        "icon": "icons/group-fit.svg"
       },
       {
         "label": "FDM Mechanisms",
-        "entries": ["pip-hinge", "living-hinge", "snap-fit", "flexure"]
+        "entries": [
+          "pip-hinge",
+          "living-hinge",
+          "snap-fit",
+          "flexure"
+        ],
+        "icon": "icons/group-mechanisms.svg"
       },
       {
         "label": "FDM Functional",
-        "entries": ["lightweight-pattern", "knurl", "cable-channel", "hose-barb", "part-label"]
+        "entries": [
+          "lightweight-pattern",
+          "knurl",
+          "cable-channel",
+          "hose-barb",
+          "part-label"
+        ],
+        "icon": "icons/group-functional.svg"
       },
       {
         "label": "FDM Settings",
-        "entries": ["printer-profile", "language"]
+        "entries": [
+          "printer-profile",
+          "language"
+        ],
+        "icon": "icons/group-settings.svg"
       }
     ],
     "limits": {
@@ -2490,5 +2857,6 @@
   },
   "updates": {
     "github": "Hainlein4711/solidcraft-fdm-toolkit"
-  }
+  },
+  "min_host_version": "0.68.0"
 }

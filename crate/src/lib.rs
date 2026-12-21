@@ -139,18 +139,18 @@ mod component {
                 "language" => language(&params),
                 "elephant-foot" => elephant_foot(&params),
                 "printable-edges" => printable_edges(&params),
-                "pip-hinge" => pip_hinge(&params),
+                "pip-hinge" => fit_view(pip_hinge(&params)),
                 "part-label" => part_label(&params),
                 "living-hinge" => living_hinge(&params),
                 "knurl" => knurl_face(&params),
                 "arrange" => arrange_on_plate(&params),
                 "lightweight-pattern" => lightweight_pattern(&params),
                 "snap-fit" => snap_fit(&params),
-                "flexure" => flexure_part(&params),
-                "cable-channel" => cable_channel(&params),
-                "hose-barb" => hose_barb(&params),
+                "flexure" => fit_view(flexure_part(&params)),
+                "cable-channel" => fit_view(cable_channel(&params)),
+                "hose-barb" => fit_view(hose_barb(&params)),
                 "fit-pocket" => fit_pocket(&params),
-                "tolerance-test" => tolerance_test(&params),
+                "tolerance-test" => fit_view(tolerance_test(&params)),
                 "split-for-printer" => split_for_printer(&params),
                 "teardrop-hole" => teardrop_hole(&params),
                 "counterbore-bridge" => counterbore_bridge(&params),
@@ -171,6 +171,21 @@ mod component {
                 _ => Err(invalid("entry", tf("unknown entry `{0}`", &[&entry]))),
             }
         }
+    }
+
+    fn fit_view(result: Result<String, PluginError>) -> Result<String, PluginError> {
+        if result.is_ok() {
+            let _ = commands::run("view.fit", "{}");
+        }
+        result
+    }
+
+    fn is_preview() -> bool {
+        commands::run("plugin.preview", "{}")
+            .ok()
+            .and_then(|s| serde_json::from_str::<Value>(&s).ok())
+            .and_then(|v| v.get("preview")?.as_bool())
+            .unwrap_or(false)
     }
 
     impl dialog_provider::Guest for Plugin {
@@ -546,7 +561,13 @@ mod component {
         let edges = parse(&commands::run("model.edges", &body)?)?;
         let range = knurl::extent(&edges, &round)
             .ok_or_else(|| invalid("face", t("pick one point on a round outer face")))?;
-        let k = knurl::plan(&r, &round, range).map_err(from_plan)?;
+        let mut k_req = r.clone();
+        if is_preview() {
+            k_req.pitch = (r.pitch * 3.0).min(12.0);
+        }
+        let k = knurl::plan(&k_req, &round, range)
+            .or_else(|_| knurl::plan(&r, &round, range))
+            .map_err(from_plan)?;
         let groove = commands::run("solid.cylinder", &k.groove.to_string())?;
         let name = parse(&groove)?
             .get("name")
@@ -617,9 +638,13 @@ mod component {
         let id = sketch.get("sketch").cloned().unwrap_or(Value::Null);
         commands::run("sketch.project", &pattern::project_call(&r).to_string())?;
         commands::run("sketch.finish", "{}")?;
+        let mut grid_req = r.clone();
+        if is_preview() {
+            grid_req.size = (r.size * 2.0).min(60.0);
+        }
         commands::run(
             "solid.cell_grid",
-            &pattern::grid_call(&r, &id, lie, depth).to_string(),
+            &pattern::grid_call(&grid_req, &id, lie, depth).to_string(),
         )?;
         let after = pattern::volume(&parse(&commands::run("inspect.measure", "{}")?)?, &r.body);
         let density = profile()?.density;

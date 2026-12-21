@@ -9,5 +9,5 @@ wasm-tools component new crate/target/wasm32-unknown-unknown/release/fdm_toolkit
 "$CLI" plugin check fdm-toolkit
 "$CLI" plugin test fdm-toolkit --require-cases
 rm -f fdm-toolkit.zip
-(cd fdm-toolkit && zip -q ../fdm-toolkit.zip plugin.json fdm-toolkit.wasm)
+(cd fdm-toolkit && zip -rq ../fdm-toolkit.zip plugin.json fdm-toolkit.wasm icons)
 echo "done: fdm-toolkit.zip"

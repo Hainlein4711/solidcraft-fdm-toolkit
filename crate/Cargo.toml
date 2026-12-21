@@ -1,6 +1,6 @@
 [package]
 name = "fdm-toolkit"
-version = "0.26.1"
+version = "0.26.2"
 license = "MIT OR Apache-2.0"
 edition = "2024"
 publish = false

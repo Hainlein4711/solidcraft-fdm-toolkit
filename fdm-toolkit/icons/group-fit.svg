@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>FDM Fit</title>
+  <path d="M10 20 L28 20 L28 48 L10 48 Z" fill="#328bd3" stroke="#34465b" stroke-width="2.55" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M36 20 L54 20 L54 48 L36 48 Z" fill="#b9ddf8" stroke="#34465b" stroke-width="2.55" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M32 12 L32 52" fill="none" stroke="#c06f00" stroke-width="2.55" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>
