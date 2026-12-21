@@ -1,7 +1,7 @@
 {
   "id": "fdm-toolkit",
   "name": "FDM Toolkit",
-  "version": "0.26.2",
+  "version": "0.26.3",
   "description": "Design helpers for FDM 3D printing: heat-set inserts & bosses, nut pockets & side slots, print orientation, Preflight panel, tolerance calibration, hinges, snap-fits & more.",
   "capabilities": [
     "commands@0.2",
@@ -296,7 +296,8 @@
               "minimum": 0,
               "maximum": 2,
               "unit": "mm",
-              "x-solidcraft-section": "Fit & options"
+              "x-solidcraft-section": "Fit & options",
+              "x-solidcraft-help": "https://github.com/Hainlein4711/solidcraft-fdm-toolkit#readme"
             },
             "angle": {
               "type": "number",
@@ -481,7 +482,8 @@
               "default": 0,
               "minimum": 0,
               "maximum": 2,
-              "unit": "mm"
+              "unit": "mm",
+              "x-solidcraft-help": "https://github.com/Hainlein4711/solidcraft-fdm-toolkit#readme"
             },
             "bridge_layer": {
               "type": "number",
@@ -1052,7 +1054,8 @@
               "minimum": 0,
               "maximum": 2,
               "unit": "mm",
-              "description": "The clearance of the first hole the pin slides in, from the tolerance test."
+              "description": "The clearance of the first hole the pin slides in, from the tolerance test.",
+              "x-solidcraft-help": "https://github.com/Hainlein4711/solidcraft-fdm-toolkit#readme"
             },
             "make_active": {
               "type": "boolean",
@@ -1111,7 +1114,8 @@
               "minimum": 0,
               "maximum": 2,
               "unit": "mm",
-              "description": "0 uses the saved clearance; any other value is used instead."
+              "description": "0 uses the saved clearance; any other value is used instead.",
+              "x-solidcraft-help": "https://github.com/Hainlein4711/solidcraft-fdm-toolkit#readme"
             },
             "parts": {
               "type": "string",
@@ -1187,7 +1191,8 @@
               "minimum": 0,
               "maximum": 2,
               "unit": "mm",
-              "description": "Gap all round the part. 0: your saved clearance from the tolerance test, else 0.3 mm."
+              "description": "Gap all round the part. 0: your saved clearance from the tolerance test, else 0.3 mm.",
+              "x-solidcraft-help": "https://github.com/Hainlein4711/solidcraft-fdm-toolkit#readme"
             },
             "keep_part": {
               "type": "boolean",
@@ -1405,7 +1410,8 @@
               "maximum": 1,
               "unit": "mm",
               "description": "Gap between the moving parts. 0 uses the clearance saved with the tolerance test, or 0.3 mm.",
-              "x-solidcraft-section": "Fit & options"
+              "x-solidcraft-section": "Fit & options",
+              "x-solidcraft-help": "https://github.com/Hainlein4711/solidcraft-fdm-toolkit#readme"
             }
           },
           "x-solidcraft-icon": "icons/pip-hinge.svg",
@@ -1865,7 +1871,8 @@
               "maximum": 1,
               "unit": "mm",
               "description": "Gap round the catch and between arm and wall. 0: your saved clearance from the tolerance test, else 0.3 mm.",
-              "x-solidcraft-section": "Fit & options"
+              "x-solidcraft-section": "Fit & options",
+              "x-solidcraft-help": "https://github.com/Hainlein4711/solidcraft-fdm-toolkit#readme"
             },
             "max_strain": {
               "type": "number",
@@ -2472,7 +2479,8 @@
               "default": 0.2,
               "minimum": 0.0,
               "maximum": 2.0,
-              "unit": "mm"
+              "unit": "mm",
+              "x-solidcraft-help": "https://github.com/Hainlein4711/solidcraft-fdm-toolkit#readme"
             }
           },
           "x-solidcraft-icon": "icons/teardrop-hole.svg",
@@ -2590,7 +2598,8 @@
               "default": 0.2,
               "minimum": 0.1,
               "maximum": 0.6,
-              "unit": "mm"
+              "unit": "mm",
+              "x-solidcraft-help": "https://github.com/Hainlein4711/solidcraft-fdm-toolkit#readme"
             },
             "clearance": {
               "type": "number",
@@ -2599,7 +2608,8 @@
               "minimum": 0.0,
               "maximum": 2.0,
               "unit": "mm",
-              "x-solidcraft-section": "Fit & options"
+              "x-solidcraft-section": "Fit & options",
+              "x-solidcraft-help": "https://github.com/Hainlein4711/solidcraft-fdm-toolkit#readme"
             }
           },
           "x-solidcraft-icon": "icons/counterbore-bridge.svg",
