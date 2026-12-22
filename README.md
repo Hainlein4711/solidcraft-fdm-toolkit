@@ -300,6 +300,10 @@ Messages, dialog hints, notes and the values in the Preflight panel come in Engl
 
 The texts live in one table, `crate/src/i18n.rs`, with the English text as the key. To add a language, add its table there and its choice to the `language` entry.
 
+## In SolidCraft
+
+![FDM Toolkit in SolidCraft](images/in-app.png)
+
 ## Build
 
 Requirements: Rust (the version is in `crate/rust-toolchain.toml`, with the `wasm32-unknown-unknown` target), `wasm-tools` (`cargo install wasm-tools`) and `solidcraft-cli`.
