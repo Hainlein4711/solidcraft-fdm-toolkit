@@ -1,0 +1,36 @@
+{
+  "entry": "knurl",
+  "design": "knob.sc",
+  "params": {
+    "face": [
+      {
+        "type": "face",
+        "body": "Knob",
+        "index": 3,
+        "point": [
+          10,
+          0,
+          15
+        ]
+      }
+    ],
+    "style": "diamond"
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "body": "Knob",
+        "style": "diamond",
+        "diamonds": 147,
+        "depth": 0.6
+      }
+    },
+    "model": {
+      "body_count": 1,
+      "total": {
+        "volume_mm3": 9361.9719
+      }
+    },
+    "tolerance": 0.001
+  }
+}

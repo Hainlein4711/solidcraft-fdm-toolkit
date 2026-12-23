@@ -1,7 +1,7 @@
 {
   "id": "fdm-toolkit",
   "name": "FDM Toolkit",
-  "version": "0.26.3",
+  "version": "0.27.0",
   "description": "Design helpers for FDM 3D printing: heat-set inserts & bosses, nut pockets & side slots, print orientation, Preflight panel, tolerance calibration, hinges, snap-fits & more.",
   "capabilities": [
     "commands@0.2",
@@ -43,7 +43,8 @@
       "solid.extrude",
       "solid.combine",
       "view.fit",
-      "plugin.preview"
+      "plugin.preview",
+      "document.inspect"
     ],
     "entries": [
       {
@@ -1576,6 +1577,7 @@
       {
         "name": "knurl",
         "effect": "edit",
+        "dialog_hook": true,
         "input_schema": {
           "type": "object",
           "title": "Knurl",
@@ -1587,7 +1589,7 @@
             "face": {
               "type": "array",
               "title": "Round face",
-              "description": "A point on a round outer face, such as a knob's side. Grooves run along it, over its whole length.",
+              "description": "A point on a round outer face, such as a knob's side. The knurl covers its whole length.",
               "minItems": 1,
               "maxItems": 1,
               "x-solidcraft-selection": {
@@ -1597,6 +1599,22 @@
                 ]
               }
             },
+            "style": {
+              "type": "string",
+              "title": "Pattern",
+              "default": "straight",
+              "oneOf": [
+                {
+                  "const": "straight",
+                  "title": "Straight grooves"
+                },
+                {
+                  "const": "diamond",
+                  "title": "Diamonds"
+                }
+              ],
+              "description": "Diamonds need a face that is round all the way, without holes or flats. The preview shows the first two columns."
+            },
             "pitch": {
               "type": "number",
               "title": "Pitch",
@@ -1604,7 +1622,7 @@
               "minimum": 1,
               "maximum": 5,
               "unit": "mm",
-              "description": "Distance between grooves around the face; rounded so they go round evenly."
+              "description": "Distance between grooves or diamonds around the face; rounded so they go round evenly. Diamonds: at least 2 mm, prefilled with 3."
             },
             "depth": {
               "type": "number",
@@ -1613,7 +1631,7 @@
               "minimum": 0.2,
               "maximum": 2,
               "unit": "mm",
-              "description": "How deep each groove is. At most 0.45 times the pitch."
+              "description": "How deep the grooves are. At most 0.45 times the pitch."
             }
           },
           "x-solidcraft-icon": "icons/knurl.svg",

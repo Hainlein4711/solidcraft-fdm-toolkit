@@ -98,6 +98,8 @@ mod component {
     const TOLERANCE_KEY: &str = "tolerances";
     /// Key of the plugin's language in user storage.
     const LANGUAGE_KEY: &str = "language";
+    /// Key of the table a Preflight fix showed last, in user storage.
+    const FIXED_KEY: &str = "preflight-fixed";
     const PANEL: &str = "preflight";
 
     struct Plugin;
@@ -128,10 +130,19 @@ mod component {
                     if preflight::is_ui_event(&params) {
                         return Ok("{}".into());
                     }
-                    // Runs on every design change with a small budget: only mark the numbers as
-                    // outdated. Measuring here could run out of the listener's fuel.
-                    ui::set_data(PANEL, &to_data(preflight::stale_data()))?;
-                    Ok("{}".into())
+                    // Runs on every design change with a small budget: building a new table could
+                    // run out of the listener's fuel. It only recognises the design a fix left
+                    // behind; anything else marks the numbers as outdated.
+                    let fixed = fixed_table()?;
+                    let up_to_date = fixed.is_some();
+                    match fixed {
+                        Some(cells) => {
+                            ui::clear_data(PANEL)?;
+                            ui::set_data(PANEL, &to_data(cells))?;
+                        }
+                        None => ui::set_data(PANEL, &to_data(preflight::stale_data()))?,
+                    }
+                    Ok(json!({ "up_to_date": up_to_date }).to_string())
                 }
                 "preflight-fix" => preflight_fix(&params),
                 "printer-profile" => printer_profile(&params),
@@ -204,6 +215,11 @@ mod component {
                     &stored_tolerances()?,
                 ))
                 .to_string()),
+                "knurl" => {
+                    let values: Value = serde_json::from_str(&values)
+                        .map_err(|e| invalid("values", e.to_string()))?;
+                    Ok(knurl::dialog_patches(&values).to_string())
+                }
                 "printer-profile" => Ok(profile()?.dialog_patches().to_string()),
                 "tolerance-save" => {
                     let values: Value = serde_json::from_str(&values)
@@ -561,6 +577,9 @@ mod component {
         let edges = parse(&commands::run("model.edges", &body)?)?;
         let range = knurl::extent(&edges, &round)
             .ok_or_else(|| invalid("face", t("pick one point on a round outer face")))?;
+        if r.style == knurl::Style::Diamond {
+            return knurl_diamonds(&r, &round, range);
+        }
         let mut k_req = r.clone();
         if is_preview() {
             k_req.pitch = (r.pitch * 3.0).min(12.0);
@@ -579,6 +598,64 @@ mod component {
             &knurl::pattern_call(&k, &name).to_string(),
         )?;
         Ok(knurl::reply(&r, &k).to_string())
+    }
+
+    fn knurl_diamonds(
+        r: &knurl::Request,
+        round: &knurl::Round,
+        range: (f64, f64),
+    ) -> Result<String, PluginError> {
+        let d = knurl::plan_diamonds(r, round, range).map_err(from_plan)?;
+        // Diamonds need the whole face: one over a cross hole, a flat or a slot would hang in the
+        // air, and one under a neighbouring wall would run into it.
+        for (points, wanted) in [(&d.under, true), (&d.above, false)] {
+            for some in points.chunks(256) {
+                let classified = parse(&commands::run(
+                    "inspect.classify_points",
+                    &json!({ "body": r.body, "points": some }).to_string(),
+                )?)?;
+                let inside = split::inside(&classified);
+                if inside.len() != some.len() || inside.iter().any(|i| *i != wanted) {
+                    return Err(invalid(
+                        "face",
+                        t(
+                            "diamonds need a face that is round all the way, without holes, flats or slots",
+                        ),
+                    ));
+                }
+            }
+        }
+        commands::run("solid.offset_face", &d.offset.to_string())?;
+        let mut features = Vec::new();
+        for column in &d.columns {
+            let sketch = parse(&commands::run("sketch.create", &column.sketch.to_string())?)?;
+            let id = sketch.get("sketch").cloned().unwrap_or(Value::Null);
+            for corners in &column.outlines {
+                commands::run(
+                    "sketch.line",
+                    &knurl::outline_call(&id, corners).to_string(),
+                )?;
+            }
+            commands::run("sketch.finish", "{}")?;
+            let made = parse(&commands::run(
+                "solid.extrude",
+                &knurl::extrude_call(r, column, &id).to_string(),
+            )?)?;
+            features.push(
+                made.get("name")
+                    .and_then(Value::as_str)
+                    .unwrap_or("Knurl diamonds")
+                    .to_string(),
+            );
+        }
+        // The pattern takes most of the time, so a preview shows the first two columns only.
+        if !is_preview() {
+            commands::run(
+                "solid.pattern.circular",
+                &knurl::diamond_pattern_call(&d, &features).to_string(),
+            )?;
+        }
+        Ok(knurl::diamond_reply(r, &d).to_string())
     }
 
     fn living_hinge(params: &Value) -> Result<String, PluginError> {
@@ -1082,6 +1159,13 @@ mod component {
     }
 
     fn refresh(with_gaps: bool) -> Result<String, PluginError> {
+        Ok(show_table(with_gaps)?.0)
+    }
+
+    /// Measures, fills the panel and returns the reply and the cells shown.
+    fn show_table(
+        with_gaps: bool,
+    ) -> Result<(String, Vec<(String, preflight::Cell)>), PluginError> {
         let p = profile()?;
         let (mut rows, closed) = measure_rows(&p)?;
         let clearance = tolerance::active_clearance(&stored_tolerances()?);
@@ -1100,8 +1184,51 @@ mod component {
             }
         }
         ui::clear_data(PANEL)?;
-        ui::set_data(PANEL, &to_data(preflight::panel_data(&rows, &p, clearance)))?;
-        Ok(preflight::reply(&rows).to_string())
+        let cells = preflight::panel_data(&rows, &p, clearance);
+        ui::set_data(PANEL, &to_data(cells.clone()))?;
+        Ok((preflight::reply(&rows).to_string(), cells))
+    }
+
+    /// The design's history, parameters and print faces with the settings the table depends on,
+    /// as one number. Cheap: nothing is measured.
+    /// With it the length of the reply read; `None` for a design too large for the listener's fuel.
+    fn design_mark() -> Result<Option<(String, usize)>, PluginError> {
+        let design = commands::run(
+            "document.inspect",
+            r#"{"timeline":"summary","bodies":false}"#,
+        )?;
+        let Some([params, timeline, marker]) = preflight::authored(&design) else {
+            return Ok(None);
+        };
+        let print_faces = commands::run("body.print_faces", "{}")?;
+        let printer = user_storage::get(PRINTER_KEY)?.unwrap_or_default();
+        let tolerances = user_storage::get(TOLERANCE_KEY)?.unwrap_or_default();
+        let mark = preflight::mark(&[
+            env!("CARGO_PKG_VERSION"),
+            i18n::current().code(),
+            params,
+            timeline,
+            marker,
+            &print_faces,
+            &printer,
+            &tolerances,
+        ]);
+        Ok(Some((mark, design.len())))
+    }
+
+    /// The bodies' exact measurements as one number.
+    fn shape_mark() -> Result<String, PluginError> {
+        Ok(preflight::mark(&[&commands::run("inspect.measure", "{}")?]))
+    }
+
+    /// The table a fix showed, when the design is still exactly as that fix left it.
+    fn fixed_table() -> Result<Option<Vec<(String, preflight::Cell)>>, PluginError> {
+        let Some(stored) = user_storage::get(FIXED_KEY)? else {
+            return Ok(None);
+        };
+        preflight::Fixed::cells_if(&stored, |design, shape| {
+            Ok(design_mark()?.is_some_and(|(mark, _)| mark == design) && shape_mark()? == shape)
+        })
     }
 
     /// Runs the suggested fix for one body, then refreshes the panel. The body's row is measured
@@ -1138,7 +1265,24 @@ mod component {
             Level::Info,
             &tf("{0}: {1}", &[&body, &t(fix.label())]),
         );
-        let after = refresh(false)?;
+        let (after, cells) = show_table(false)?;
+        // SolidCraft reports this change to the panel's listener after the run: leave it the
+        // table with the marks of the design it belongs to.
+        let stored = match design_mark()? {
+            Some((design, bytes)) => preflight::Fixed {
+                design,
+                shape: shape_mark()?,
+                cells,
+            }
+            .to_stored(bytes),
+            None => None,
+        };
+        match stored {
+            Some(text) => user_storage::set(FIXED_KEY, &text)?,
+            None => {
+                user_storage::remove(FIXED_KEY)?;
+            }
+        }
         Ok(json!({
             "body": body,
             "fix": fix.code(),

@@ -672,6 +672,162 @@ pub fn stale_data() -> Vec<(String, Cell)> {
     vec![("/profile/state".into(), Cell::Text(t(STALE)))]
 }
 
+/// The most fuel the listener may need to recognise a design and show its stored table: under the
+/// host's limit of 1,000,000 for a listener. A design that needs more stays marked as outdated
+/// after a fix.
+const FUEL_BUDGET: usize = 850_000;
+/// Measured with SolidCraft's own fuel count: the call itself, then per byte of the design's
+/// `document.inspect` reply and of the stored table.
+const FUEL_BASE: usize = 50_000;
+const FUEL_PER_DESIGN_BYTE: usize = 50;
+const FUEL_PER_TABLE_BYTE: usize = 100;
+/// Between the fields of a stored table, and between a cell's path, kind and value.
+const FIELD: char = '\u{1e}';
+const PART: char = '\u{1f}';
+
+/// The table a fix showed, with the marks of the design it was measured on. The whole table is
+/// kept, not only "still up to date": the panel may show other numbers by the time an undo or
+/// redo brings that design back.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Fixed {
+    pub design: String,
+    pub shape: String,
+    pub cells: Vec<(String, Cell)>,
+}
+
+impl Fixed {
+    /// As JSON text for user storage: one string, since reading a list of cells as JSON costs the
+    /// listener several times the fuel. `None` when it is too large for the listener or a name
+    /// holds a separator. `design_bytes` is the length of the `document.inspect` reply.
+    pub fn to_stored(&self, design_bytes: usize) -> Option<String> {
+        let mut text = format!("{}{FIELD}{}", self.design, self.shape);
+        for (path, cell) in &self.cells {
+            let (kind, value) = match cell {
+                Cell::Text(t) => ('t', t.clone()),
+                Cell::Number(n) => ('n', n.to_string()),
+            };
+            if value.contains([FIELD, PART]) {
+                return None;
+            }
+            text.push_str(&format!("{FIELD}{path}{PART}{kind}{PART}{value}"));
+        }
+        let fuel =
+            FUEL_BASE + design_bytes * FUEL_PER_DESIGN_BYTE + text.len() * FUEL_PER_TABLE_BYTE;
+        (fuel <= FUEL_BUDGET).then(|| Value::String(text).to_string())
+    }
+
+    /// The stored cells, when `still` says that both marks, design and shape, still hold. The
+    /// cells are read only then.
+    pub fn cells_if<E>(
+        stored: &str,
+        still: impl FnOnce(&str, &str) -> Result<bool, E>,
+    ) -> Result<Option<Vec<(String, Cell)>>, E> {
+        let Ok(text) = serde_json::from_str::<String>(stored) else {
+            return Ok(None);
+        };
+        let mut fields = text.split(FIELD);
+        let (Some(design), Some(shape)) = (fields.next(), fields.next()) else {
+            return Ok(None);
+        };
+        if !still(design, shape)? {
+            return Ok(None);
+        }
+        Ok(fields
+            .map(|f| {
+                let mut parts = f.split(PART);
+                let (path, kind, value) = (parts.next()?, parts.next()?, parts.next()?);
+                let cell = match kind {
+                    "t" => Cell::Text(value.to_string()),
+                    _ => Cell::Number(value.parse().ok()?),
+                };
+                Some((path.to_string(), cell))
+            })
+            .collect())
+    }
+}
+
+/// The largest `document.inspect` reply the listener reads: it may have grown since the fix.
+const MAX_DESIGN_BYTES: usize = 12 * 1024;
+
+/// What a `document.inspect` reply says about the design itself: its parameters, its features and
+/// the history marker, as they stand in the reply. The undo count, the unsaved flag, the selection
+/// and the revision are left out, since they differ between a run and the listener's call after
+/// it. `None` when the reply is too large to read or lacks one of them.
+///
+/// Scans the text once instead of parsing it, which would cost about ten times the fuel.
+pub fn authored(inspect: &str) -> Option<[&str; 3]> {
+    if inspect.len() > MAX_DESIGN_BYTES {
+        return None;
+    }
+    let bytes = inspect.as_bytes();
+    let (mut depth, mut in_string, mut escaped) = (0u32, false, false);
+    // Where the top-level key or value being read starts, and the last key.
+    let (mut start, mut key) = (0, "");
+    let (mut params, mut timeline, mut marker) = (None, None, None);
+    for (i, b) in bytes.iter().enumerate() {
+        if in_string {
+            match b {
+                _ if escaped => escaped = false,
+                b'\\' => escaped = true,
+                b'"' => in_string = false,
+                _ => {}
+            }
+            continue;
+        }
+        match b {
+            b'"' => in_string = true,
+            b'{' | b'[' => {
+                depth += 1;
+                if depth == 1 {
+                    start = i + 1;
+                }
+            }
+            b':' if depth == 1 => {
+                key = inspect.get(start..i)?.trim();
+                start = i + 1;
+            }
+            b',' | b'}' | b']' => {
+                if depth == 1 {
+                    let value = inspect.get(start..i)?;
+                    match key {
+                        "\"params\"" => params = Some(value),
+                        "\"timeline\"" => timeline = Some(value),
+                        "\"marker\"" => marker = Some(value),
+                        _ => {}
+                    }
+                    start = i + 1;
+                }
+                if *b != b',' {
+                    depth = depth.checked_sub(1)?;
+                }
+            }
+            _ => {}
+        }
+    }
+    Some([params?, timeline?, marker?])
+}
+
+/// One mark for several texts: equal texts give equal marks. Reads eight bytes at a time, so a
+/// long reply costs the listener little fuel. Not cryptographic.
+pub fn mark(parts: &[&str]) -> String {
+    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+    let mut add = |w: u64| {
+        h = (h ^ w).wrapping_mul(0x9e37_79b9_7f4a_7c15);
+        h ^= h >> 32;
+    };
+    for part in parts {
+        add(part.len() as u64);
+        for chunk in part.as_bytes().chunks(8) {
+            let mut word = [0; 8];
+            for (w, b) in word.iter_mut().zip(chunk) {
+                *w = *b;
+            }
+            add(u64::from_le_bytes(word));
+        }
+    }
+    format!("{h:016x}")
+}
+
 /// The reply of a refresh: the rows as JSON, for scripts and tests.
 pub fn reply(rows: &[Row]) -> Value {
     json!({ "bodies": rows.iter().map(|r| json!({
@@ -957,6 +1113,73 @@ mod tests {
             stale_data(),
             vec![("/profile/state".into(), Cell::Text(t(STALE)))]
         );
+    }
+
+    #[test]
+    fn a_fixed_table_survives_storage() {
+        let cells = panel_data(
+            &[row(
+                &body([1.0, 1.0, 1.0], 1000.0),
+                None,
+                [0.0, 0.0, 1.0],
+                None,
+                &DEFAULT_PROFILE,
+            )],
+            &DEFAULT_PROFILE,
+            None,
+        );
+        let fixed = Fixed {
+            design: mark(&["a"]),
+            shape: mark(&["b"]),
+            cells,
+        };
+        let text = fixed.to_stored(400).expect("small");
+        let read = |stored: &str, still: bool| {
+            Fixed::cells_if(stored, |design, shape| {
+                assert_eq!((design, shape), (&*fixed.design, &*fixed.shape));
+                Ok::<_, ()>(still)
+            })
+        };
+        assert_eq!(read(&text, true), Ok(Some(fixed.cells.clone())));
+        assert_eq!(read(&text, false), Ok(None));
+        assert_eq!(read("{}", true), Ok(None));
+        assert_eq!(fixed.to_stored(16_000), None);
+        let many = Fixed {
+            cells: vec![("/bodies/0/body".into(), Cell::Text("x".into())); 1000],
+            ..fixed.clone()
+        };
+        assert_eq!(many.to_stored(400), None);
+        let odd = Fixed {
+            cells: vec![("/bodies/0/body".into(), Cell::Text("a\u{1e}b".into()))],
+            ..many
+        };
+        assert_eq!(odd.to_stored(400), None);
+    }
+
+    #[test]
+    fn only_the_design_itself_is_marked() {
+        let inspect = |undo: u32, width: &str| {
+            json!({
+                "undo": undo, "dirty": undo > 0, "revision": undo + 3, "marker": 1,
+                "params": [{"name": "w", "expression": width}],
+                "timeline": [{"id": 1, "name": "Box", "type": "BoxFeature"}],
+            })
+            .to_string()
+        };
+        assert_eq!(authored(&inspect(0, "5 mm")), authored(&inspect(1, "5 mm")));
+        assert_ne!(authored(&inspect(0, "5 mm")), authored(&inspect(0, "6 mm")));
+        assert_eq!(authored("{}"), None);
+        let tricky = r#"{"marker": 2, "name": "a\"}, \"params\": [", "params": [{"n": "]"}], "timeline": []}"#;
+        assert_eq!(authored(tricky), Some([r#" [{"n": "]"}]"#, " []", " 2"]));
+        assert_eq!(authored(&" ".repeat(MAX_DESIGN_BYTES + 1)), None);
+    }
+
+    #[test]
+    fn marks_tell_texts_apart() {
+        assert_eq!(mark(&["one text", "b"]), mark(&["one text", "b"]));
+        assert_ne!(mark(&["ab", "c"]), mark(&["a", "bc"]));
+        assert_ne!(mark(&["volume 1000.0"]), mark(&["volume 1000.1"]));
+        assert_ne!(mark(&["a"]), mark(&["a\0"]));
     }
 
     #[test]
