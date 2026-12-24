@@ -672,6 +672,26 @@ pub fn stale_data() -> Vec<(String, Cell)> {
     vec![("/profile/state".into(), Cell::Text(t(STALE)))]
 }
 
+/// The panel data when the design is still the one the last fix measured: only the check line.
+pub fn fresh_data() -> Vec<(String, Cell)> {
+    vec![("/profile/state".into(), Cell::Text(t(FRESH)))]
+}
+
+/// Whether `current`, the design's token as JSON, is the one a fix stored after measuring.
+/// SolidCraft never gives a token twice, not even when undo brings the same design back, so while
+/// it holds the table shows this design. No design (`null`) never matches.
+pub fn same_design(stored: Option<&str>, current: &str) -> bool {
+    let read = |text: &str| {
+        serde_json::from_str::<Value>(text)
+            .ok()
+            .filter(Value::is_object)
+    };
+    match (stored.and_then(read), read(current)) {
+        (Some(a), Some(b)) => a == b,
+        _ => false,
+    }
+}
+
 /// The reply of a refresh: the rows as JSON, for scripts and tests.
 pub fn reply(rows: &[Row]) -> Value {
     json!({ "bodies": rows.iter().map(|r| json!({
@@ -956,6 +976,19 @@ mod tests {
         assert_eq!(
             stale_data(),
             vec![("/profile/state".into(), Cell::Text(t(STALE)))]
+        );
+    }
+
+    #[test]
+    fn only_the_design_a_fix_left_is_up_to_date() {
+        let token = |revision: &str| json!({"document_id": "d", "revision": revision}).to_string();
+        assert!(same_design(Some(&token("a:1")), &token("a:1")));
+        assert!(!same_design(Some(&token("a:1")), &token("a:2")));
+        assert!(!same_design(None, &token("a:1")));
+        assert!(!same_design(Some("null"), "null"));
+        assert_eq!(
+            fresh_data(),
+            vec![("/profile/state".into(), Cell::Text(FRESH.into()))]
         );
     }
 

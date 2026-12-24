@@ -476,6 +476,34 @@ const DE: &[(&str, &str)] = &[
         "too deep for this pitch: the grooves would merge. At most {0} mm.",
         "zu tief für diese Teilung: Die Rillen würden verschmelzen. Höchstens {0} mm.",
     ),
+    (
+        "must be `straight` or `diamond`",
+        "muss `straight` oder `diamond` sein",
+    ),
+    (
+        "at least {0} mm for diamonds",
+        "mindestens {0} mm bei Rauten",
+    ),
+    (
+        "too deep for this pitch: at most {0} mm",
+        "zu tief für diese Teilung: höchstens {0} mm",
+    ),
+    (
+        "too coarse for a face {0} mm long: two rows of diamonds must fit",
+        "zu grob für eine {0} mm lange Fläche: Zwei Reihen Rauten müssen passen",
+    ),
+    (
+        "too coarse for this diameter at {0} mm depth: use a finer pitch or more depth",
+        "zu grob für diesen Durchmesser bei {0} mm Tiefe: feinere Teilung oder mehr Tiefe wählen",
+    ),
+    (
+        "gives {0} diamonds; at most {1} work. Use a coarser pitch.",
+        "ergibt {0} Rauten; höchstens {1} gehen. Gröbere Teilung wählen.",
+    ),
+    (
+        "diamonds need a face that is round all the way, without holes, flats or slots",
+        "Rauten brauchen eine rundum geschlossene runde Fläche ohne Löcher, Abflachungen oder Nuten",
+    ),
     // arrange on plate
     (
         "bigger than the bed: {0}. Split them with Split for printer.",

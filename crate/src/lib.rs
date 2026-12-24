@@ -59,7 +59,7 @@ mod component {
     use craft::plugin::log::Level;
     use craft::plugin::types::{FieldFailure, PluginError, Value as Cell};
     use craft::plugin::ui;
-    use craft::plugin::{commands, control, log, user_storage};
+    use craft::plugin::{commands, control, design_state, log, user_storage};
     use exports::craft::plugin::dialog_provider;
     use exports::craft::plugin::entry::Guest;
     use exports::craft::plugin::ui_provider;
@@ -98,6 +98,8 @@ mod component {
     const TOLERANCE_KEY: &str = "tolerances";
     /// Key of the plugin's language in user storage.
     const LANGUAGE_KEY: &str = "language";
+    /// Key of the design token a Preflight fix measured last, in user storage.
+    const FIXED_KEY: &str = "preflight-fixed";
     const PANEL: &str = "preflight";
 
     struct Plugin;
@@ -128,10 +130,21 @@ mod component {
                     if preflight::is_ui_event(&params) {
                         return Ok("{}".into());
                     }
-                    // Runs on every design change with a small budget: only mark the numbers as
-                    // outdated. Measuring here could run out of the listener's fuel.
-                    ui::set_data(PANEL, &to_data(preflight::stale_data()))?;
-                    Ok("{}".into())
+                    // Runs on every design change with a small budget: measuring here could run
+                    // out of the listener's fuel. It only sets the check line: "up to date" for
+                    // the design a fix just measured, else outdated. The rows stay as they are
+                    // (a listener may not call `clear-data`).
+                    let up_to_date = preflight::same_design(
+                        user_storage::get(FIXED_KEY)?.as_deref(),
+                        &design_state::get_token()?,
+                    );
+                    let line = if up_to_date {
+                        preflight::fresh_data()
+                    } else {
+                        preflight::stale_data()
+                    };
+                    ui::set_data(PANEL, &to_data(line))?;
+                    Ok(json!({ "up_to_date": up_to_date }).to_string())
                 }
                 "preflight-fix" => preflight_fix(&params),
                 "printer-profile" => printer_profile(&params),
@@ -204,6 +217,11 @@ mod component {
                     &stored_tolerances()?,
                 ))
                 .to_string()),
+                "knurl" => {
+                    let values: Value = serde_json::from_str(&values)
+                        .map_err(|e| invalid("values", e.to_string()))?;
+                    Ok(knurl::dialog_patches(&values).to_string())
+                }
                 "printer-profile" => Ok(profile()?.dialog_patches().to_string()),
                 "tolerance-save" => {
                     let values: Value = serde_json::from_str(&values)
@@ -561,6 +579,9 @@ mod component {
         let edges = parse(&commands::run("model.edges", &body)?)?;
         let range = knurl::extent(&edges, &round)
             .ok_or_else(|| invalid("face", t("pick one point on a round outer face")))?;
+        if r.style == knurl::Style::Diamond {
+            return knurl_diamonds(&r, &round, range);
+        }
         let mut k_req = r.clone();
         if is_preview() {
             k_req.pitch = (r.pitch * 3.0).min(12.0);
@@ -579,6 +600,64 @@ mod component {
             &knurl::pattern_call(&k, &name).to_string(),
         )?;
         Ok(knurl::reply(&r, &k).to_string())
+    }
+
+    fn knurl_diamonds(
+        r: &knurl::Request,
+        round: &knurl::Round,
+        range: (f64, f64),
+    ) -> Result<String, PluginError> {
+        let d = knurl::plan_diamonds(r, round, range).map_err(from_plan)?;
+        // Diamonds need the whole face: one over a cross hole, a flat or a slot would hang in the
+        // air, and one under a neighbouring wall would run into it.
+        for (points, wanted) in [(&d.under, true), (&d.above, false)] {
+            for some in points.chunks(256) {
+                let classified = parse(&commands::run(
+                    "inspect.classify_points",
+                    &json!({ "body": r.body, "points": some }).to_string(),
+                )?)?;
+                let inside = split::inside(&classified);
+                if inside.len() != some.len() || inside.iter().any(|i| *i != wanted) {
+                    return Err(invalid(
+                        "face",
+                        t(
+                            "diamonds need a face that is round all the way, without holes, flats or slots",
+                        ),
+                    ));
+                }
+            }
+        }
+        commands::run("solid.offset_face", &d.offset.to_string())?;
+        let mut features = Vec::new();
+        for column in &d.columns {
+            let sketch = parse(&commands::run("sketch.create", &column.sketch.to_string())?)?;
+            let id = sketch.get("sketch").cloned().unwrap_or(Value::Null);
+            for corners in &column.outlines {
+                commands::run(
+                    "sketch.line",
+                    &knurl::outline_call(&id, corners).to_string(),
+                )?;
+            }
+            commands::run("sketch.finish", "{}")?;
+            let made = parse(&commands::run(
+                "solid.extrude",
+                &knurl::extrude_call(r, column, &id).to_string(),
+            )?)?;
+            features.push(
+                made.get("name")
+                    .and_then(Value::as_str)
+                    .unwrap_or("Knurl diamonds")
+                    .to_string(),
+            );
+        }
+        // The pattern takes most of the time, so a preview shows the first two columns only.
+        if !is_preview() {
+            commands::run(
+                "solid.pattern.circular",
+                &knurl::diamond_pattern_call(&d, &features).to_string(),
+            )?;
+        }
+        Ok(knurl::diamond_reply(r, &d).to_string())
     }
 
     fn living_hinge(params: &Value) -> Result<String, PluginError> {
@@ -1139,6 +1218,9 @@ mod component {
             &tf("{0}: {1}", &[&body, &t(fix.label())]),
         );
         let after = refresh(false)?;
+        // SolidCraft reports this change to the panel's listener after the run, with the token the
+        // design has now.
+        user_storage::set(FIXED_KEY, &design_state::get_token()?)?;
         Ok(json!({
             "body": body,
             "fix": fix.code(),
