@@ -55,7 +55,7 @@ Drills one hole for a brass heat-set insert at each picked point on a face. The 
 
 If you use other inserts, enter their dimensions once and tick **Save as default for this size**. From then on the form prefills your values for that size, and each field says whether its value is saved or comes from the table. The values belong to the active [printer profile](#printer-profiles-fdm-toolkitprinter-profile), apply across all designs and are kept in SolidCraft's user storage (`plugin-user-data/fdm-toolkit.json` in the settings folder).
 
-**Reset saved dimensions** (`fdm-toolkit.reset-sizes`, in the **FDM Fasteners** drop-down) deletes your values for one size or for all sizes; the table values apply again afterwards. When you remove the plugin, SolidCraft asks whether to delete the saved values as well.
+**Reset saved dimensions** (`fdm-toolkit.reset-sizes`, in the **FDM Fasteners** drop-down) deletes the active profile's values for one size or for all sizes; the table values apply again afterwards. When you remove the plugin, SolidCraft asks whether to delete the saved values as well.
 
 Calls from scripts or MCP use the same saved values for fields they leave out.
 
