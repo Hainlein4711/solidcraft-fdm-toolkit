@@ -59,7 +59,7 @@ mod component {
     use craft::plugin::log::Level;
     use craft::plugin::types::{FieldFailure, PluginError, Value as Cell};
     use craft::plugin::ui;
-    use craft::plugin::{commands, control, log, user_storage};
+    use craft::plugin::{commands, control, design_state, log, user_storage};
     use exports::craft::plugin::dialog_provider;
     use exports::craft::plugin::entry::Guest;
     use exports::craft::plugin::ui_provider;
@@ -98,7 +98,7 @@ mod component {
     const TOLERANCE_KEY: &str = "tolerances";
     /// Key of the plugin's language in user storage.
     const LANGUAGE_KEY: &str = "language";
-    /// Key of the table a Preflight fix showed last, in user storage.
+    /// Key of the design token a Preflight fix measured last, in user storage.
     const FIXED_KEY: &str = "preflight-fixed";
     const PANEL: &str = "preflight";
 
@@ -130,18 +130,20 @@ mod component {
                     if preflight::is_ui_event(&params) {
                         return Ok("{}".into());
                     }
-                    // Runs on every design change with a small budget: building a new table could
-                    // run out of the listener's fuel. It only recognises the design a fix left
-                    // behind; anything else marks the numbers as outdated.
-                    let fixed = fixed_table()?;
-                    let up_to_date = fixed.is_some();
-                    match fixed {
-                        Some(cells) => {
-                            ui::clear_data(PANEL)?;
-                            ui::set_data(PANEL, &to_data(cells))?;
-                        }
-                        None => ui::set_data(PANEL, &to_data(preflight::stale_data()))?,
-                    }
+                    // Runs on every design change with a small budget: measuring here could run
+                    // out of the listener's fuel. It only sets the check line: "up to date" for
+                    // the design a fix just measured, else outdated. The rows stay as they are
+                    // (a listener may not call `clear-data`).
+                    let up_to_date = preflight::same_design(
+                        user_storage::get(FIXED_KEY)?.as_deref(),
+                        &design_state::get_token()?,
+                    );
+                    let line = if up_to_date {
+                        preflight::fresh_data()
+                    } else {
+                        preflight::stale_data()
+                    };
+                    ui::set_data(PANEL, &to_data(line))?;
                     Ok(json!({ "up_to_date": up_to_date }).to_string())
                 }
                 "preflight-fix" => preflight_fix(&params),
@@ -1159,13 +1161,6 @@ mod component {
     }
 
     fn refresh(with_gaps: bool) -> Result<String, PluginError> {
-        Ok(show_table(with_gaps)?.0)
-    }
-
-    /// Measures, fills the panel and returns the reply and the cells shown.
-    fn show_table(
-        with_gaps: bool,
-    ) -> Result<(String, Vec<(String, preflight::Cell)>), PluginError> {
         let p = profile()?;
         let (mut rows, closed) = measure_rows(&p)?;
         let clearance = tolerance::active_clearance(&stored_tolerances()?);
@@ -1184,51 +1179,8 @@ mod component {
             }
         }
         ui::clear_data(PANEL)?;
-        let cells = preflight::panel_data(&rows, &p, clearance);
-        ui::set_data(PANEL, &to_data(cells.clone()))?;
-        Ok((preflight::reply(&rows).to_string(), cells))
-    }
-
-    /// The design's history, parameters and print faces with the settings the table depends on,
-    /// as one number. Cheap: nothing is measured.
-    /// With it the length of the reply read; `None` for a design too large for the listener's fuel.
-    fn design_mark() -> Result<Option<(String, usize)>, PluginError> {
-        let design = commands::run(
-            "document.inspect",
-            r#"{"timeline":"summary","bodies":false}"#,
-        )?;
-        let Some([params, timeline, marker]) = preflight::authored(&design) else {
-            return Ok(None);
-        };
-        let print_faces = commands::run("body.print_faces", "{}")?;
-        let printer = user_storage::get(PRINTER_KEY)?.unwrap_or_default();
-        let tolerances = user_storage::get(TOLERANCE_KEY)?.unwrap_or_default();
-        let mark = preflight::mark(&[
-            env!("CARGO_PKG_VERSION"),
-            i18n::current().code(),
-            params,
-            timeline,
-            marker,
-            &print_faces,
-            &printer,
-            &tolerances,
-        ]);
-        Ok(Some((mark, design.len())))
-    }
-
-    /// The bodies' exact measurements as one number.
-    fn shape_mark() -> Result<String, PluginError> {
-        Ok(preflight::mark(&[&commands::run("inspect.measure", "{}")?]))
-    }
-
-    /// The table a fix showed, when the design is still exactly as that fix left it.
-    fn fixed_table() -> Result<Option<Vec<(String, preflight::Cell)>>, PluginError> {
-        let Some(stored) = user_storage::get(FIXED_KEY)? else {
-            return Ok(None);
-        };
-        preflight::Fixed::cells_if(&stored, |design, shape| {
-            Ok(design_mark()?.is_some_and(|(mark, _)| mark == design) && shape_mark()? == shape)
-        })
+        ui::set_data(PANEL, &to_data(preflight::panel_data(&rows, &p, clearance)))?;
+        Ok(preflight::reply(&rows).to_string())
     }
 
     /// Runs the suggested fix for one body, then refreshes the panel. The body's row is measured
@@ -1265,24 +1217,10 @@ mod component {
             Level::Info,
             &tf("{0}: {1}", &[&body, &t(fix.label())]),
         );
-        let (after, cells) = show_table(false)?;
-        // SolidCraft reports this change to the panel's listener after the run: leave it the
-        // table with the marks of the design it belongs to.
-        let stored = match design_mark()? {
-            Some((design, bytes)) => preflight::Fixed {
-                design,
-                shape: shape_mark()?,
-                cells,
-            }
-            .to_stored(bytes),
-            None => None,
-        };
-        match stored {
-            Some(text) => user_storage::set(FIXED_KEY, &text)?,
-            None => {
-                user_storage::remove(FIXED_KEY)?;
-            }
-        }
+        let after = refresh(false)?;
+        // SolidCraft reports this change to the panel's listener after the run, with the token the
+        // design has now.
+        user_storage::set(FIXED_KEY, &design_state::get_token()?)?;
         Ok(json!({
             "body": body,
             "fix": fix.code(),

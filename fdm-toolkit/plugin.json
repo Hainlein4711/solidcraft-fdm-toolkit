@@ -43,8 +43,7 @@
       "solid.extrude",
       "solid.combine",
       "view.fit",
-      "plugin.preview",
-      "document.inspect"
+      "plugin.preview"
     ],
     "entries": [
       {

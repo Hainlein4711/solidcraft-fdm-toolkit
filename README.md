@@ -175,7 +175,7 @@ When the design changes, the panel's **Checked** line says so; **Refresh** measu
 - **Needs supports** with a print face already set → its rounded edges that face down become 45° chamfers, as **Printable edges** does.
 - Gaps, overlaps and open bodies are not fixed automatically: moving bodies apart would break a print-in-place part, and an open body needs modelling. The button then says why it did nothing.
 
-The table stays up to date after a fix: it shows the numbers measured on the result, and the **Checked** line says *up to date* without a press of **Refresh**. SolidCraft reports the fix's own change to the panel afterwards, and the panel recognises it by comparing the design's history, parameters, print faces and exact measurements with those the fix left behind. Any other change still reads *design changed: press Refresh*, and so does a fix in a large design (roughly more than 12 bodies or 100 parameters), where the comparison would not fit the small budget SolidCraft gives a panel.
+The table stays up to date after a fix: it shows the numbers measured on the result, and the **Checked** line says *up to date* without a press of **Refresh**. SolidCraft reports the fix's own change to the panel afterwards, and the panel recognises it by the design's revision. Any other change, undo and redo included, reads *design changed: press Refresh*.
 
 Scripts and agents call it as `fdm-toolkit.preflight-fix` with `{"body": "<name>"}`; every Preflight reply also carries each body's `fix` (`split`, `orient`, `printable-edges` or `none`). Since 0.26.0 the panel's **Refresh** runs `fdm-toolkit.preflight`; the former `fdm-toolkit.preflight-refresh` is gone, so scripts that called it call `fdm-toolkit.preflight` instead.
 
