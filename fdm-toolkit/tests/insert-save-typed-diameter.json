@@ -1,0 +1,28 @@
+{
+  "entry": "tolerance-save",
+  "design": "block.sc",
+  "params": {
+    "save": "insert",
+    "size": "M4",
+    "hole_diameter": 5.7,
+    "profile": "Mk4 PLA"
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "saved": {
+          "profile": "Mk4 PLA",
+          "size": "M4",
+          "dimensions": {
+            "hole_diameter": 5.7,
+            "insert_length": 6.0
+          }
+        },
+        "active": "Mk4 PLA"
+      }
+    },
+    "model": {
+      "body_count": 1
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "entry": "tolerance-test",
+  "design": "block.sc",
+  "params": {
+    "test": "insert",
+    "size": "custom"
+  },
+  "expect": {
+    "error": "invalid_input"
+  }
+}

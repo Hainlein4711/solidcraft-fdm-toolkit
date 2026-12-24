@@ -49,7 +49,8 @@ pub struct Coupon {
     pub holes: Vec<Value>,
 }
 
-fn number(
+/// A number parameter in `range`, or `default` when missing.
+pub fn number(
     params: &Value,
     key: &'static str,
     default: f64,
@@ -72,7 +73,7 @@ fn number(
 }
 
 /// Rounds to 1 µm so that sums like 0.1 + 0.2 read as 0.3.
-fn round(x: f64) -> f64 {
+pub fn round(x: f64) -> f64 {
     (x * 1000.0).round() / 1000.0
 }
 
@@ -84,6 +85,71 @@ pub fn origin(max_x: Option<f64>) -> f64 {
         .map_or(0.0, |x| round(x + 10.0))
 }
 
+/// The `step` and `count` parameters of a test plate.
+pub fn steps(params: &Value) -> Result<(f64, usize), PlanError> {
+    let step = number(params, "step", 0.1, STEP)?;
+    let count = number(params, "count", 5.0, COUNT)?;
+    if count.fract() != 0.0 {
+        return Err(field("count", "must be a whole number"));
+    }
+    Ok((step, count as usize))
+}
+
+/// Where a test plate's holes and marking dots go: one row of holes along X, each with its dots
+/// behind it.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Layout {
+    pitch: f64,
+    count: usize,
+    at: f64,
+}
+
+impl Layout {
+    /// For `count` holes, the widest `widest` mm across, starting at X = `at`.
+    pub fn new(widest: f64, count: usize, at: f64) -> Layout {
+        Layout {
+            pitch: (widest + WALL).max(DOT_PITCH * count as f64 + 2.0),
+            count,
+            at,
+        }
+    }
+
+    /// The `solid.box` call.
+    pub fn plate(&self, height: f64, name: &str) -> Value {
+        json!({
+            "length": round(self.pitch * self.count as f64),
+            "width": round(self.pitch + 5.0),
+            "height": height,
+            "corner": [self.at, 0, 0],
+            "body_name": name,
+            "name": name,
+        })
+    }
+
+    /// The middle of hole `i`.
+    pub fn hole(&self, i: usize) -> [f64; 2] {
+        [
+            round(self.at + self.pitch / 2.0 + self.pitch * i as f64),
+            round(self.pitch / 2.0),
+        ]
+    }
+
+    /// The `i + 1` dots of hole `i`, cut into the top at Z = `top`.
+    pub fn dots(&self, i: usize, top: f64) -> Vec<Value> {
+        let start = self.hole(i)[0] - DOT_PITCH * i as f64 / 2.0;
+        (0..=i)
+            .map(|k| {
+                json!({
+                    "base": [round(start + DOT_PITCH * k as f64), round(self.pitch + 1.0), round(top - DOT_DEPTH)],
+                    "diameter": DOT,
+                    "height": 1.0,
+                    "operation": "cut",
+                })
+            })
+            .collect()
+    }
+}
+
 /// The test piece for `tolerance-test`, starting at X = `at`.
 pub fn coupon(params: &Value, at: f64) -> Result<Coupon, PlanError> {
     if !params.is_object() {
@@ -91,12 +157,7 @@ pub fn coupon(params: &Value, at: f64) -> Result<Coupon, PlanError> {
     }
     let d = number(params, "pin_diameter", 8.0, PIN_DIAMETER)?;
     let first = number(params, "first_clearance", 0.1, FIRST)?;
-    let step = number(params, "step", 0.1, STEP)?;
-    let count = number(params, "count", 5.0, COUNT)?;
-    if count.fract() != 0.0 {
-        return Err(field("count", "must be a whole number"));
-    }
-    let count = count as usize;
+    let (step, count) = steps(params)?;
     let thickness = number(params, "thickness", 5.0, THICKNESS)?;
     let last = round(first + step * (count - 1) as f64);
     if last > CLEARANCE.1 {
@@ -108,49 +169,31 @@ pub fn coupon(params: &Value, at: f64) -> Result<Coupon, PlanError> {
             ),
         ));
     }
-    let pitch = (d + last + WALL).max(DOT_PITCH * count as f64 + 2.0);
-    let plate = json!({
-        "length": round(pitch * count as f64),
-        "width": round(pitch + 5.0),
-        "height": thickness,
-        "corner": [at, 0, 0],
-        "body_name": PLATE,
-        "name": "Tolerance plate",
-    });
+    let layout = Layout::new(d + last, count, at);
     let mut cuts = Vec::new();
     let mut holes = Vec::with_capacity(count);
     for i in 0..count {
         let clearance = round(first + step * i as f64);
         let diameter = round(d + clearance);
-        let x = round(at + pitch / 2.0 + pitch * i as f64);
-        let y = round(pitch / 2.0);
+        let [x, y] = layout.hole(i);
         cuts.push(json!({
             "base": [x, y, -1.0],
             "diameter": diameter,
             "height": thickness + 2.0,
             "operation": "cut",
         }));
-        let marks = i + 1;
-        let start = x - DOT_PITCH * (marks - 1) as f64 / 2.0;
-        for k in 0..marks {
-            cuts.push(json!({
-                "base": [round(start + DOT_PITCH * k as f64), round(pitch + 1.0), round(thickness - DOT_DEPTH)],
-                "diameter": DOT,
-                "height": 1.0,
-                "operation": "cut",
-            }));
-        }
-        holes.push(json!({ "marks": marks, "hole_diameter": diameter, "clearance": clearance }));
+        cuts.extend(layout.dots(i, thickness));
+        holes.push(json!({ "marks": i + 1, "hole_diameter": diameter, "clearance": clearance }));
     }
     let pin = json!({
-        "base": [round(at + pitch / 2.0), round(-(d / 2.0 + 5.0)), 0],
+        "base": [layout.hole(0)[0], round(-(d / 2.0 + 5.0)), 0],
         "diameter": d,
         "height": thickness + 5.0,
         "body_name": PIN,
         "name": "Tolerance pin",
     });
     Ok(Coupon {
-        plate,
+        plate: layout.plate(thickness, PLATE),
         cuts,
         pin,
         holes,
@@ -163,7 +206,7 @@ pub fn coupon_reply(c: &Coupon, plate: &str, pin: &str) -> Value {
         "plate": plate,
         "pin": pin,
         "holes": c.holes,
-        "next": t("Print plate and pin, try the pin in each hole (hole 1 has one dot) and save the clearance of the first hole it slides in with Save clearance."),
+        "next": t("Print plate and pin, try the pin in each hole (hole 1 has one dot) and save the clearance of the first hole it slides in with Save test result."),
     })
 }
 
@@ -236,15 +279,19 @@ pub fn save_request(params: &Value) -> Result<Save, PlanError> {
         }
         Some(_) => round(number(params, "clearance", 0.0, CLEARANCE)?),
     };
-    let make_active = match params.get("make_active") {
-        None | Some(Value::Null) => true,
-        Some(Value::Bool(b)) => *b,
-        Some(_) => return Err(field("make_active", "must be true or false")),
-    };
     Ok(Save {
         clearance,
-        make_active,
+        make_active: make_active(params)?,
     })
+}
+
+/// The `make_active` parameter, on by default.
+pub fn make_active(params: &Value) -> Result<bool, PlanError> {
+    match params.get("make_active") {
+        None | Some(Value::Null) => Ok(true),
+        Some(Value::Bool(b)) => Ok(*b),
+        Some(_) => Err(field("make_active", "must be true or false")),
+    }
 }
 
 /// Dialog patches for `apply-clearance`: a hint naming the active profile and its clearance.
