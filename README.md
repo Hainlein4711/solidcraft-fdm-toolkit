@@ -53,7 +53,7 @@ Drills one hole for a brass heat-set insert at each picked point on a face. The 
 
 ### Your own dimensions
 
-If you use other inserts, enter their dimensions once and tick **Save as default for this size**. From then on the form prefills your values for that size, and each field says whether its value is saved or comes from the table. The values apply per user across all designs and are kept in SolidCraft's user storage (`plugin-user-data/fdm-toolkit.json` in the settings folder).
+If you use other inserts, enter their dimensions once and tick **Save as default for this size**. From then on the form prefills your values for that size, and each field says whether its value is saved or comes from the table. The values belong to the active [printer profile](#printer-profiles-fdm-toolkitprinter-profile), apply across all designs and are kept in SolidCraft's user storage (`plugin-user-data/fdm-toolkit.json` in the settings folder).
 
 **Reset saved dimensions** (`fdm-toolkit.reset-sizes`, in the **FDM Fasteners** drop-down) deletes your values for one size or for all sizes; the table values apply again afterwards. When you remove the plugin, SolidCraft asks whether to delete the saved values as well.
 
@@ -150,7 +150,7 @@ For each group of coplanar flat faces that touches the build plate, the tool ask
 
 The reply lists the best face and up to four alternatives with overhang area, contact area and height, and the Messages panel shows a one-line summary per body. Curved faces are never used as the resting face, and supports, bridging and print time are not considered.
 
-### Preflight panel (`fdm-toolkit.preflight`) and printer profile (`fdm-toolkit.printer-profile`)
+### Preflight panel (`fdm-toolkit.preflight`)
 
 **Preflight** opens a docked panel with one row per body (and a total row):
 
@@ -179,9 +179,25 @@ The table stays up to date after a fix: it shows the numbers measured on the res
 
 Scripts and agents call it as `fdm-toolkit.preflight-fix` with `{"body": "<name>"}`; every Preflight reply also carries each body's `fix` (`split`, `orient`, `printable-edges` or `none`). Since 0.26.0 the panel's **Refresh** runs `fdm-toolkit.preflight`; the former `fdm-toolkit.preflight-refresh` is gone, so scripts that called it call `fdm-toolkit.preflight` instead.
 
-**Printer profile** sets the build volume (X, Y, Z), filament diameter, density, price per kg and the material share (100 % = solid; lower it to approximate infill). It is saved per user. Defaults: 220 × 220 × 250 mm, 1.75 mm, 1.24 g/cm³ (PLA), 20 per kg, 100 %.
-
 The filament figures are estimates from the solid volume, not a slicer result.
+
+### Printer profiles (`fdm-toolkit.printer-profile`)
+
+A printer profile holds everything that depends on the printer and material, under a name such as "Mk4 PLA":
+
+- the build volume (X, Y, Z), filament diameter, density, price per kg and the material share (100 % = solid; lower it to approximate infill). Defaults: 220 × 220 × 250 mm, 1.75 mm, 1.24 g/cm³ (PLA), 20 per kg, 100 %;
+- the clearance saved with **Save clearance**;
+- the insert hole dimensions saved with **Save as default for this size**.
+
+One profile is active, and every tool uses it: Preflight, Split for printer, Arrange, Print notes, the clearances and the insert holes. The Preflight panel names it.
+
+- **Switch**: open **Printer profile**, choose it under Profile and press the button. The dialog shows the chosen profile's values, which you can change in the same step.
+- **Add**: enter a name in "Save as new profile". The new profile starts without a clearance and without insert holes of its own, because both are measured per printer and material.
+- **Delete**: choose the profile and set Action to Delete. The last profile stays.
+
+Scripts and agents pass `{"profile": "<name>"}` to switch, `{"new_name": "<name>", "bed_x": 180}` to add and `{"profile": "<name>", "action": "delete"}` to delete. Without `profile` the call changes the active one. Profiles are saved per user, up to 30.
+
+**Coming from 0.27.1 or older:** each name you saved a clearance under becomes a profile with the printer you had set. Insert dimensions saved before apply in every profile until you change or reset them there. The old settings stay stored unchanged.
 
 ### Print notes (`fdm-toolkit.print-notes`)
 
@@ -194,7 +210,7 @@ Example: `Hose barb: Print as modelled, bottom down. No supports needed. Size: 1
 Every printer and material prints holes a little small and pins a little large. These three tools measure that once and apply it to your designs.
 
 1. **Tolerance test** makes a test piece, placed 10 mm beside the bodies already in the design: a plate with one hole per clearance and a loose pin of the nominal diameter (default 8 mm, holes 8.1 to 8.5 mm). Hole 1 has one dot next to it, hole 2 two dots, and so on. Print plate and pin with your usual settings.
-2. Try the pin in each hole. Note the clearance of the first hole the pin slides into without force. **Save clearance** stores it under a name such as "Mk4 PLA", per user. "Use from now on" makes it the active profile.
+2. Try the pin in each hole. Note the clearance of the first hole the pin slides into without force. **Save clearance** stores it in a printer profile such as "Mk4 PLA"; a new name makes a new profile. "Use from now on" makes that profile the active one.
 3. **Apply clearance** takes faces that touch another part. Hole walls grow and pin or tab faces shrink, each by half the clearance (SolidCraft's Offset face, so the change stays in the timeline). Pick faces on both parts and choose "Both parts" to give each side a quarter. A clearance typed in the dialog wins over the saved one.
 
 Clearance here is the difference in diameter between hole and pin. A fit that slides is not a press fit: for press fits use a smaller value than the test gives. The companion plugin [FDM Mounts & Hardware](https://github.com/Hainlein4711/solidcraft-fdm-mounts) asks for its clearance per side, so enter half of the value saved here (SolidCraft keeps each plugin's settings apart, so it cannot read this one).

@@ -1,0 +1,23 @@
+{
+  "entry": "printer-profile",
+  "design": "tee.sc",
+  "params": {
+    "new_name": " Mini ",
+    "bed_x": 180
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "profile": "Mini",
+        "profiles": [
+          "Mini",
+          "default"
+        ],
+        "printer": {
+          "bed_x": 180.0,
+          "bed_y": 220.0
+        }
+      }
+    }
+  }
+}

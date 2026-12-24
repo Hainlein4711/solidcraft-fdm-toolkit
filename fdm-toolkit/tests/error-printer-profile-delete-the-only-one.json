@@ -1,0 +1,11 @@
+{
+  "entry": "printer-profile",
+  "design": "tee.sc",
+  "params": {
+    "action": "delete",
+    "bed_x": 180
+  },
+  "expect": {
+    "error": "invalid_input"
+  }
+}

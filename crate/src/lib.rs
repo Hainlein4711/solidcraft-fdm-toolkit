@@ -11,7 +11,8 @@
 //!   `preflight` again, Check gaps runs `preflight-gaps`.
 //! - `preflight-fix`: the panel's Fix selected button, the suggested fix for the picked body
 //!   (split, best orientation or chamfered rounds, see `preflight::suggested_fix`).
-//! - `printer-profile`: the printer and filament the Preflight panel checks against.
+//! - `printer-profile`: named printer profiles (printer, filament, saved clearance and insert holes):
+//!   edit, add, switch, delete (see `profiles`). The active one applies in every other tool.
 //! - `tolerance-test`, `tolerance-save`, `apply-clearance`: a printable clearance test piece,
 //!   the measured clearance per printer and material, and applying it to mating faces.
 //! - `elephant-foot`: chamfers the edges of the face each body is printed on against the
@@ -47,6 +48,7 @@ mod orient;
 mod pattern;
 mod pocket;
 mod preflight;
+mod profiles;
 mod rounds;
 mod snap;
 mod split;
@@ -86,17 +88,19 @@ mod component {
     use crate::pattern;
     use crate::pocket;
     use crate::preflight::{self, Profile};
+    use crate::profiles::Store;
     use crate::rounds;
     use crate::snap;
     use crate::split;
     use crate::teardrop;
     use crate::tolerance;
 
-    /// Key of the user's own dimensions in user storage.
-    const STORAGE_KEY: &str = "sizes";
-    /// Key of the printer profile in user storage.
+    /// Key of the printer profiles in user storage.
+    const PROFILES_KEY: &str = "profiles";
+    /// Keys used before 0.28.0, only read since (see `profiles`): the user's own insert
+    /// dimensions, the printer and the saved clearances.
+    const SIZES_KEY: &str = "sizes";
     const PRINTER_KEY: &str = "printer";
-    /// Key of the saved clearances in user storage.
     const TOLERANCE_KEY: &str = "tolerances";
     /// Key of the plugin's language in user storage.
     const LANGUAGE_KEY: &str = "language";
@@ -212,9 +216,9 @@ mod component {
                 "teardrop-hole" => teardrop_hole(&params),
                 "counterbore-bridge" => counterbore_bridge(&params),
                 "tolerance-save" => {
-                    let (save, reply) =
-                        tolerance::save(&params, &stored_tolerances()?).map_err(from_plan)?;
-                    user_storage::set(TOLERANCE_KEY, &save.to_string())?;
+                    let mut store = store()?;
+                    let reply = store.save_clearance(&params).map_err(from_plan)?;
+                    save_store(&store)?;
                     Ok(reply.to_string())
                 }
                 "apply-clearance" => {
@@ -267,11 +271,15 @@ mod component {
                         .map_err(|e| invalid("values", e.to_string()))?;
                     Ok(knurl::dialog_patches(&values).to_string())
                 }
-                "printer-profile" => Ok(profile()?.dialog_patches().to_string()),
+                "printer-profile" => {
+                    let values: Value = serde_json::from_str(&values)
+                        .map_err(|e| invalid("values", e.to_string()))?;
+                    Ok(store()?.edit_patches(&values).to_string())
+                }
                 "tolerance-save" => {
                     let values: Value = serde_json::from_str(&values)
                         .map_err(|e| invalid("values", e.to_string()))?;
-                    Ok(tolerance::save_patches(&values, &stored_tolerances()?).to_string())
+                    Ok(store()?.clearance_patches(&values).to_string())
                 }
                 "apply-clearance" => {
                     Ok(tolerance::apply_patches(&stored_tolerances()?).to_string())
@@ -297,11 +305,35 @@ mod component {
         }
     }
 
-    /// The saved dimensions; an empty object when nothing is stored.
-    fn stored() -> Result<Value, PluginError> {
-        Ok(user_storage::get(STORAGE_KEY)?
+    /// A stored value; null when the key is absent or holds no JSON.
+    fn stored_value(key: &str) -> Result<Value, PluginError> {
+        Ok(user_storage::get(key)?
             .and_then(|text| serde_json::from_str(&text).ok())
-            .unwrap_or_else(|| Value::Object(Default::default())))
+            .unwrap_or(Value::Null))
+    }
+
+    fn store() -> Result<Store, PluginError> {
+        Ok(Store::load(
+            &stored_value(PROFILES_KEY)?,
+            &stored_value(PRINTER_KEY)?,
+            &stored_value(TOLERANCE_KEY)?,
+            &stored_value(SIZES_KEY)?,
+        ))
+    }
+
+    fn save_store(store: &Store) -> Result<(), PluginError> {
+        user_storage::set(PROFILES_KEY, &store.to_json().to_string())
+    }
+
+    /// The active profile's saved insert dimensions.
+    fn stored() -> Result<Value, PluginError> {
+        Ok(store()?.sizes())
+    }
+
+    fn save_sizes(sizes: &Value) -> Result<(), PluginError> {
+        let mut store = store()?;
+        store.set_sizes(sizes);
+        save_store(&store)
     }
 
     fn heat_set_hole(params: &Value) -> Result<String, PluginError> {
@@ -310,7 +342,7 @@ mod component {
             commands::run("solid.hole", &call.to_string())?;
         }
         if let Some(save) = &plan.save {
-            user_storage::set(STORAGE_KEY, &save.to_string())?;
+            save_sizes(save)?;
         }
         Ok(plan.reply.to_string())
     }
@@ -399,11 +431,7 @@ mod component {
 
     fn reset_sizes(params: &Value) -> Result<String, PluginError> {
         let (left, reply) = heat_set::reset(params, &stored()?).map_err(from_plan)?;
-        if left.as_object().is_some_and(|m| m.is_empty()) {
-            user_storage::remove(STORAGE_KEY)?;
-        } else {
-            user_storage::set(STORAGE_KEY, &left.to_string())?;
-        }
+        save_sizes(&left)?;
         Ok(reply.to_string())
     }
 
@@ -492,10 +520,9 @@ mod component {
         )
     }
 
+    /// The profiles' saved clearances, in the shape `tolerance` reads.
     fn stored_tolerances() -> Result<Value, PluginError> {
-        Ok(user_storage::get(TOLERANCE_KEY)?
-            .and_then(|text| serde_json::from_str(&text).ok())
-            .unwrap_or(Value::Null))
+        Ok(store()?.clearances())
     }
 
     /// The name of the body a feature made, from its reply; `fallback` when it names none.
@@ -1173,22 +1200,17 @@ mod component {
         Ok(json!({ "bodies": replies }).to_string())
     }
 
-    fn stored_profile() -> Result<Value, PluginError> {
-        Ok(user_storage::get(PRINTER_KEY)?
-            .and_then(|text| serde_json::from_str(&text).ok())
-            .unwrap_or(Value::Null))
-    }
-
     fn profile() -> Result<Profile, PluginError> {
-        Ok(Profile::from_stored(&stored_profile()?))
+        Ok(store()?.printer())
     }
 
     fn printer_profile(params: &Value) -> Result<String, PluginError> {
-        let p = Profile::with_params(&stored_profile()?, params).map_err(from_plan)?;
-        user_storage::set(PRINTER_KEY, &p.to_json().to_string())?;
+        let mut store = store()?;
+        let reply = store.edit(params).map_err(from_plan)?;
+        save_store(&store)?;
         // Update an open panel; without one the profile is still saved.
         let _ = refresh(false);
-        Ok(json!({ "printer": p.to_json() }).to_string())
+        Ok(reply.to_string())
     }
 
     /// Measures every body and fills the Preflight panel.
@@ -1206,9 +1228,10 @@ mod component {
     }
 
     fn refresh(with_gaps: bool) -> Result<String, PluginError> {
-        let p = profile()?;
+        let store = store()?;
+        let p = store.printer();
         let (mut rows, closed) = measure_rows(&p)?;
-        let clearance = tolerance::active_clearance(&stored_tolerances()?);
+        let clearance = tolerance::active_clearance(&store.clearances());
         if with_gaps && (2..=preflight::MAX_BODIES).contains(&closed.len()) {
             let call =
                 json!({ "bodies": closed, "nearest": 1, "clearance": clearance.unwrap_or(0.0) });
@@ -1224,7 +1247,7 @@ mod component {
             }
         }
         ui::clear_data(PANEL)?;
-        ui::set_data(PANEL, &to_data(preflight::panel_data(&rows, &p, clearance)))?;
+        ui::set_data(PANEL, &to_data(preflight::panel_data(&rows, store.active(), &p, clearance)))?;
         Ok(preflight::reply(&rows).to_string())
     }
 
@@ -1441,6 +1464,7 @@ mod component {
                                 bind: "/profile".into(),
                                 fields: vec![
                                     text_field("state", "Checked"),
+                                    text_field("name", "Printer profile"),
                                     text_field("clearance", "Clearance"),
                                     text_field("printer", "Build volume"),
                                     text_field("filament", "Filament"),

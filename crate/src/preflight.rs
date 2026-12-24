@@ -1,8 +1,8 @@
 //! Preflight: per-body print checks for the docked panel, pure and testable without the host.
 //!
 //! For every body the panel shows whether it fits the printer's build volume, how much area
-//! overhangs, and how much filament it takes and costs. The printer profile is per user
-//! (user storage key `printer`).
+//! overhangs, and how much filament it takes and costs. The printer is the active
+//! profile's (see `profiles`).
 //!
 //! Orientation: when a body has a print face (`body.print_faces`), the build direction is the
 //! opposite of that face's normal; otherwise it is +Z as modelled. The overhang comes from the
@@ -492,7 +492,7 @@ pub enum Cell {
 }
 
 /// The panel data: one table row per body plus a total row, and the profile summary.
-pub fn panel_data(rows: &[Row], p: &Profile, clearance: Option<f64>) -> Vec<(String, Cell)> {
+pub fn panel_data(rows: &[Row], name: &str, p: &Profile, clearance: Option<f64>) -> Vec<(String, Cell)> {
     let mut out = Vec::new();
     let text = |s: &str| Cell::Text(s.to_string());
     for (i, r) in rows.iter().enumerate() {
@@ -554,6 +554,7 @@ pub fn panel_data(rows: &[Row], p: &Profile, clearance: Option<f64>) -> Vec<(Str
         ));
     }
     out.push(("/profile/state".into(), Cell::Text(t(FRESH))));
+    out.push(("/profile/name".into(), Cell::Text(name.to_string())));
     out.push((
         "/profile/clearance".into(),
         Cell::Text(match clearance {
@@ -872,18 +873,19 @@ mod tests {
         );
         let mut b = row(&body([1.0, 1.0, 1.0], 2000.0), None, up, None, &p);
         b.body = "C".into();
-        let data = panel_data(&[a.clone(), b], &p, None);
+        let data = panel_data(&[a.clone(), b], "Mk4", &p, None);
         let get = |path: &str| data.iter().find(|(k, _)| k == path).map(|(_, v)| v.clone());
         assert_eq!(get("/bodies/0/status"), Some(Cell::Text("OK".into())));
         assert_eq!(get("/bodies/1/overhang"), Some(Cell::Text("–".into())));
         assert_eq!(get("/bodies/2/body"), Some(Cell::Text("Total".into())));
         assert_eq!(get("/bodies/2/volume"), Some(Cell::Number(3.0)));
+        assert_eq!(get("/profile/name"), Some(Cell::Text("Mk4".into())));
         assert_eq!(
             get("/profile/printer"),
             Some(Cell::Text("220 × 220 × 250 mm".into()))
         );
         assert!(
-            panel_data(std::slice::from_ref(&a), &p, Some(0.3))
+            panel_data(std::slice::from_ref(&a), "Mk4", &p, Some(0.3))
                 .iter()
                 .all(|(k, _)| !k.starts_with("/bodies/1/"))
         );
@@ -947,7 +949,7 @@ mod tests {
 
         let a = with("A", Some(0.3));
         let d = with("D", None);
-        let data = panel_data(&[a.clone(), d], &p, Some(0.3));
+        let data = panel_data(&[a.clone(), d], "Mk4", &p, Some(0.3));
         let cell = |path: &str| data.iter().find(|(k, _)| k == path).map(|(_, v)| v.clone());
         assert_eq!(cell("/bodies/0/gap"), Some(Cell::Text("0.2 to B".into())));
         assert_eq!(cell("/bodies/1/gap"), Some(Cell::Text("overlaps C".into())));
@@ -971,7 +973,7 @@ mod tests {
 
     #[test]
     fn check_line_says_fresh_or_stale() {
-        let data = panel_data(&[], &DEFAULT_PROFILE, None);
+        let data = panel_data(&[], "Mk4", &DEFAULT_PROFILE, None);
         assert!(data.contains(&("/profile/state".into(), Cell::Text(FRESH.into()))));
         assert_eq!(
             stale_data(),
@@ -1060,7 +1062,7 @@ mod tests {
         );
         tee.body = "Tee, left".into();
         let ok = row(&body([1.0, 1.0, 1.0], 1.0), None, up, None, &p);
-        let data = panel_data(&[tee, ok], &p, None);
+        let data = panel_data(&[tee, ok], "Mk4", &p, None);
         let get = |path: &str| data.iter().find(|(k, _)| k == path).map(|(_, v)| v.clone());
         assert_eq!(get("/bodies/0/id"), Some(Cell::Text("b:Tee, left".into())));
         assert_eq!(

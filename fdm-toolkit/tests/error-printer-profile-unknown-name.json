@@ -1,0 +1,10 @@
+{
+  "entry": "printer-profile",
+  "design": "tee.sc",
+  "params": {
+    "profile": "missing"
+  },
+  "expect": {
+    "error": "invalid_input"
+  }
+}

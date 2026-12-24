@@ -10,15 +10,14 @@
 //! grows, a pin or tab shrinks. With `parts: "both"` each side takes a quarter, so that a hole
 //! and its pin picked together end with the whole clearance between them.
 //!
-//! Saved clearances are per user (user storage key `tolerances`):
-//! `{"active": "<profile>", "profiles": {"<profile>": <clearance mm>}}`.
+//! Saved clearances belong to the printer profiles (see `profiles`). The functions here read them
+//! as `{"active": "<profile>", "profiles": {"<profile>": <clearance mm>}}`.
 
 use crate::i18n::{t, tf};
 use serde_json::{Map, Value, json};
 
 use crate::heat_set::{PlanError, field};
 
-pub const DEFAULT_PROFILE: &str = "default";
 pub const PLATE: &str = "Tolerance plate";
 pub const PIN: &str = "Tolerance pin";
 
@@ -169,7 +168,7 @@ pub fn coupon_reply(c: &Coupon, plate: &str, pin: &str) -> Value {
 }
 
 /// The saved clearances, cleaned: only finite numbers in range.
-fn profiles(stored: &Value) -> Map<String, Value> {
+pub fn profiles(stored: &Value) -> Map<String, Value> {
     stored
         .get("profiles")
         .and_then(Value::as_object)
@@ -219,12 +218,18 @@ fn name_param(params: &Value) -> Result<Option<String>, PlanError> {
     }
 }
 
-/// `tolerance-save`: the new stored value and the reply.
-pub fn save(params: &Value, stored: &Value) -> Result<(Value, Value), PlanError> {
+/// A checked `tolerance-save` call, without the profile's name.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Save {
+    pub clearance: f64,
+    pub make_active: bool,
+}
+
+/// The parameters of `tolerance-save`; `profiles::Store::save_clearance` stores them.
+pub fn save_request(params: &Value) -> Result<Save, PlanError> {
     if !params.is_object() {
         return Err(field("params", "must be an object"));
     }
-    let name = name_param(params)?.unwrap_or_else(|| DEFAULT_PROFILE.to_string());
     let clearance = match params.get("clearance") {
         None | Some(Value::Null) => {
             return Err(field("clearance", "enter the clearance that fitted"));
@@ -236,49 +241,10 @@ pub fn save(params: &Value, stored: &Value) -> Result<(Value, Value), PlanError>
         Some(Value::Bool(b)) => *b,
         Some(_) => return Err(field("make_active", "must be true or false")),
     };
-    let mut all = profiles(stored);
-    all.insert(name.clone(), json!(clearance));
-    let active = if make_active {
-        Some(name.clone())
-    } else {
-        active(stored)
-    };
-    let mut out = Map::new();
-    if let Some(a) = &active {
-        out.insert("active".into(), json!(a));
-    }
-    out.insert("profiles".into(), Value::Object(all.clone()));
-    let reply = json!({
-        "saved": { "profile": name, "clearance": clearance },
-        "active": active,
-        "profiles": all,
-    });
-    Ok((Value::Object(out), reply))
-}
-
-/// Dialog patches for `tolerance-save`: the active profile and the clearance saved for the
-/// profile named in the dialog.
-pub fn save_patches(values: &Value, stored: &Value) -> Value {
-    let all = profiles(stored);
-    let typed = values
-        .get("profile")
-        .and_then(Value::as_str)
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-        .map(str::to_string);
-    let mut m = Map::new();
-    let name = match typed {
-        Some(t) => t,
-        None => {
-            let a = active(stored).unwrap_or_else(|| DEFAULT_PROFILE.to_string());
-            m.insert("profile".into(), json!({ "default": a }));
-            a
-        }
-    };
-    if let Some(c) = all.get(&name) {
-        m.insert("clearance".into(), json!({ "default": c }));
-    }
-    Value::Object(m)
+    Ok(Save {
+        clearance,
+        make_active,
+    })
 }
 
 /// Dialog patches for `apply-clearance`: a hint naming the active profile and its clearance.
@@ -295,7 +261,12 @@ pub fn apply_patches(stored: &Value) -> Value {
             "No clearance saved yet: print the tolerance test and save one, or enter a clearance below.",
         ),
     };
-    json!({ "profile": { "hint": hint } })
+    // The profiles with a clearance to choose from; without any, the field stays a text box.
+    let choices: Vec<Value> = std::iter::once(json!({ "const": "", "title": t("Active profile") }))
+        .chain(profiles(stored).keys().map(|n| json!({ "const": n, "title": n })))
+        .collect();
+    let choices = if choices.len() > 1 { choices } else { Vec::new() };
+    json!({ "profile": { "hint": hint, "choices": choices } })
 }
 
 /// `apply-clearance`: the `solid.offset_face` calls, one per body in the order first picked (none
@@ -453,27 +424,24 @@ mod tests {
     }
 
     #[test]
-    fn save_and_reuse() {
-        let (stored, reply) = save(
-            &json!({"profile": " PLA Mk3 ", "clearance": 0.25}),
-            &json!({}),
-        )
-        .expect("save");
+    fn save_request_is_checked() {
         assert_eq!(
-            stored,
-            json!({"active": "PLA Mk3", "profiles": {"PLA Mk3": 0.25}})
+            save_request(&json!({"clearance": 0.25})),
+            Ok(Save { clearance: 0.25, make_active: true })
         );
-        assert_eq!(
-            reply["saved"],
-            json!({"profile": "PLA Mk3", "clearance": 0.25})
-        );
-        let (stored, _) = save(
-            &json!({"profile": "PETG", "clearance": 0.3, "make_active": false}),
-            &stored,
-        )
-        .expect("save");
-        assert_eq!(active(&stored).as_deref(), Some("PLA Mk3"));
-        assert_eq!(active_clearance(&stored), Some(0.25));
+        for p in [
+            json!(null),
+            json!({}),
+            json!({"clearance": 3}),
+            json!({"clearance": 0.2, "make_active": "yes"}),
+        ] {
+            assert!(save_request(&p).is_err(), "{p}");
+        }
+    }
+
+    #[test]
+    fn apply_uses_the_active_or_named_profile() {
+        let stored = json!({"active": "PLA Mk3", "profiles": {"PLA Mk3": 0.25, "PETG": 0.3}});
         let (call, reply) =
             apply(&json!({"faces": [pick(1.0), pick(2.0)]}), &stored).expect("apply");
         assert_eq!(
@@ -541,31 +509,23 @@ mod tests {
     fn broken_storage_is_ignored() {
         let stored = json!({"active": "x", "profiles": {"x": "a", "y": 9, "": 0.1}});
         assert_eq!(active(&stored), None);
-        let (out, _) = save(&json!({"clearance": 0.2}), &stored).expect("save");
-        assert_eq!(
-            out,
-            json!({"active": "default", "profiles": {"default": 0.2}})
-        );
+        assert_eq!(active_clearance(&stored), None);
     }
 
     #[test]
     fn dialog_patches() {
         let stored = json!({"active": "PLA", "profiles": {"PLA": 0.2, "PETG": 0.3}});
         assert_eq!(
-            save_patches(&json!({}), &stored),
-            json!({"profile": {"default": "PLA"}, "clearance": {"default": 0.2}})
-        );
-        assert_eq!(
-            save_patches(&json!({"profile": "PETG"}), &stored),
-            json!({"clearance": {"default": 0.3}})
-        );
-        assert_eq!(
-            save_patches(&json!({}), &json!({})),
-            json!({"profile": {"default": "default"}})
-        );
-        assert_eq!(
             apply_patches(&stored),
-            json!({"profile": {"hint": "Empty: the active profile, PLA (0.2 mm)."}})
+            json!({"profile": {
+                "hint": "Empty: the active profile, PLA (0.2 mm).",
+                "choices": [
+                    {"const": "", "title": "Active profile"},
+                    {"const": "PETG", "title": "PETG"},
+                    {"const": "PLA", "title": "PLA"},
+                ],
+            }})
         );
+        assert_eq!(apply_patches(&json!({}))["profile"]["choices"], json!([]));
     }
 }

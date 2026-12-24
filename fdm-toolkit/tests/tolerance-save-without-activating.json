@@ -13,7 +13,7 @@
           "profile": "PETG",
           "clearance": 0.3
         },
-        "active": null
+        "active": "default"
       }
     }
   }
