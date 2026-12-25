@@ -137,6 +137,15 @@ fn size_param(params: &Value) -> Result<&str, PlanError> {
     Ok(size)
 }
 
+/// Gives a `solid.hole` call the 45° chamfer at its mouth, when there is one.
+pub fn add_chamfer(call: &mut Value, diameter: f64, chamfer: f64) {
+    if chamfer > 0.0 {
+        call["type"] = json!("countersink");
+        call["cs_diameter"] = json!(diameter + 2.0 * chamfer);
+        call["cs_angle"] = json!(90.0);
+    }
+}
+
 #[derive(Debug)]
 pub struct Plan {
     /// Parameters per `solid.hole` call, one per picked point.
@@ -213,11 +222,7 @@ pub fn plan(params: &Value, stored: &Value) -> Result<Plan, PlanError> {
         if let Some(body) = body {
             call["targets"] = json!([body]);
         }
-        if chamfer > 0.0 {
-            call["type"] = json!("countersink");
-            call["cs_diameter"] = json!(diameter + 2.0 * chamfer);
-            call["cs_angle"] = json!(90.0);
-        }
+        add_chamfer(&mut call, diameter, chamfer);
         calls.push(call);
         if let Some(sd) = screw_d {
             let mut through = json!({ "position": point, "diameter": sd, "depth": through_depth });

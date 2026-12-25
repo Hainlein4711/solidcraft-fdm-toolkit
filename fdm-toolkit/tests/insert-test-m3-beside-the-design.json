@@ -1,0 +1,34 @@
+{
+  "entry": "tolerance-test",
+  "design": "block.sc",
+  "params": {
+    "test": "insert",
+    "insert_length": 5.7,
+    "count": 3
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "size": "M3",
+        "depth": 6.7,
+        "holes": [
+          {
+            "marks": 1,
+            "hole_diameter": 3.9
+          },
+          {
+            "marks": 2,
+            "hole_diameter": 4.0
+          },
+          {
+            "marks": 3,
+            "hole_diameter": 4.1
+          }
+        ]
+      }
+    },
+    "model": {
+      "body_count": 2
+    }
+  }
+}

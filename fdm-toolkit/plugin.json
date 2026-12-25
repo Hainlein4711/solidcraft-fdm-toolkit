@@ -1,7 +1,7 @@
 {
   "id": "fdm-toolkit",
   "name": "FDM Toolkit",
-  "version": "0.28.0",
+  "version": "0.29.0",
   "description": "Design helpers for FDM 3D printing: heat-set inserts & bosses, nut pockets & side slots, print orientation, Preflight panel, tolerance calibration, hinges, snap-fits & more.",
   "capabilities": [
     "commands@0.2",
@@ -1035,6 +1035,96 @@
           "title": "Tolerance test",
           "x-solidcraft-field-order": "declared",
           "properties": {
+            "test": {
+              "type": "string",
+              "title": "Test for",
+              "default": "clearance",
+              "description": "Pin and clearance: how loose moving parts must be. Heat-set insert: which hole diameter holds an insert best.",
+              "oneOf": [
+                {
+                  "const": "clearance",
+                  "title": "Pin and clearance"
+                },
+                {
+                  "const": "insert",
+                  "title": "Heat-set insert"
+                }
+              ]
+            },
+            "size": {
+              "type": "string",
+              "title": "Insert size",
+              "default": "M3",
+              "description": "Thread size of the insert.",
+              "oneOf": [
+                {
+                  "const": "M2",
+                  "title": "M2"
+                },
+                {
+                  "const": "M2.5",
+                  "title": "M2.5"
+                },
+                {
+                  "const": "M3",
+                  "title": "M3"
+                },
+                {
+                  "const": "M3.5",
+                  "title": "M3.5"
+                },
+                {
+                  "const": "M4",
+                  "title": "M4"
+                },
+                {
+                  "const": "M5",
+                  "title": "M5"
+                },
+                {
+                  "const": "M6",
+                  "title": "M6"
+                },
+                {
+                  "const": "M8",
+                  "title": "M8"
+                },
+                {
+                  "const": "custom",
+                  "title": "Custom size"
+                }
+              ],
+              "x-solidcraft-visible-when": {
+                "field": "test",
+                "eq": "insert"
+              }
+            },
+            "insert_length": {
+              "type": "number",
+              "title": "Insert length",
+              "default": 6,
+              "minimum": 1,
+              "maximum": 60,
+              "unit": "mm",
+              "description": "Length of the insert from its data sheet. The holes are deeper by the reserve that Heat-set hole uses.",
+              "x-solidcraft-visible-when": {
+                "field": "test",
+                "eq": "insert"
+              }
+            },
+            "first_diameter": {
+              "type": "number",
+              "title": "First hole diameter (0 = automatic)",
+              "default": 0,
+              "minimum": 0,
+              "maximum": 50,
+              "unit": "mm",
+              "description": "Diameter of hole 1 (one dot). 0 puts the size's saved or table value in the middle.",
+              "x-solidcraft-visible-when": {
+                "field": "test",
+                "eq": "insert"
+              }
+            },
             "pin_diameter": {
               "type": "number",
               "title": "Pin diameter",
@@ -1042,7 +1132,11 @@
               "minimum": 3,
               "maximum": 30,
               "unit": "mm",
-              "description": "Nominal diameter of the pin. The holes are this much plus each clearance."
+              "description": "Nominal diameter of the pin. The holes are this much plus each clearance.",
+              "x-solidcraft-visible-when": {
+                "field": "test",
+                "eq": "clearance"
+              }
             },
             "first_clearance": {
               "type": "number",
@@ -1051,7 +1145,11 @@
               "minimum": 0,
               "maximum": 1,
               "unit": "mm",
-              "description": "Clearance of hole 1 (one dot), as the difference in diameter."
+              "description": "Clearance of hole 1 (one dot), as the difference in diameter.",
+              "x-solidcraft-visible-when": {
+                "field": "test",
+                "eq": "clearance"
+              }
             },
             "step": {
               "type": "number",
@@ -1077,7 +1175,11 @@
               "minimum": 2,
               "maximum": 20,
               "unit": "mm",
-              "description": "Thickness of the plate. The pin is 5 mm longer."
+              "description": "Thickness of the plate. The pin is 5 mm longer.",
+              "x-solidcraft-visible-when": {
+                "field": "test",
+                "eq": "clearance"
+              }
             }
           },
           "x-solidcraft-icon": "icons/tolerance-test.svg",
@@ -1089,7 +1191,8 @@
             "name": "Model",
             "label": "Tolerance test"
           }
-        ]
+        ],
+        "dialog_hook": true
       },
       {
         "name": "tolerance-save",
@@ -1097,19 +1200,28 @@
         "dialog_hook": true,
         "input_schema": {
           "type": "object",
-          "title": "Save clearance",
+          "title": "Save test result",
           "x-solidcraft-preview": false,
           "x-solidcraft-field-order": "declared",
           "required": [
             "clearance"
           ],
           "properties": {
-            "profile": {
+            "save": {
               "type": "string",
-              "title": "Printer profile",
-              "default": "",
-              "maxLength": 40,
-              "description": "The printer profile that gets the clearance, such as \"Mk4 PLA\". A new name makes a new profile. Empty: the active one."
+              "title": "Result of",
+              "default": "clearance",
+              "description": "Which of the two tests to save.",
+              "oneOf": [
+                {
+                  "const": "clearance",
+                  "title": "Pin and clearance"
+                },
+                {
+                  "const": "insert",
+                  "title": "Heat-set insert"
+                }
+              ]
             },
             "clearance": {
               "type": "number",
@@ -1119,7 +1231,107 @@
               "maximum": 2,
               "unit": "mm",
               "description": "The clearance of the first hole the pin slides in, from the tolerance test.",
-              "x-solidcraft-help": "https://github.com/Hainlein4711/solidcraft-fdm-toolkit#readme"
+              "x-solidcraft-help": "https://github.com/Hainlein4711/solidcraft-fdm-toolkit#readme",
+              "x-solidcraft-visible-when": {
+                "field": "save",
+                "eq": "clearance"
+              }
+            },
+            "hole": {
+              "type": "string",
+              "title": "Best hole",
+              "default": "",
+              "maxLength": 2,
+              "x-solidcraft-choices": "hook",
+              "description": "The hole the insert sat in best, by its number of dots.",
+              "x-solidcraft-visible-when": {
+                "field": "save",
+                "eq": "insert"
+              }
+            },
+            "size": {
+              "type": "string",
+              "title": "Insert size",
+              "default": "M3",
+              "description": "Thread size of the insert.",
+              "oneOf": [
+                {
+                  "const": "M2",
+                  "title": "M2"
+                },
+                {
+                  "const": "M2.5",
+                  "title": "M2.5"
+                },
+                {
+                  "const": "M3",
+                  "title": "M3"
+                },
+                {
+                  "const": "M3.5",
+                  "title": "M3.5"
+                },
+                {
+                  "const": "M4",
+                  "title": "M4"
+                },
+                {
+                  "const": "M5",
+                  "title": "M5"
+                },
+                {
+                  "const": "M6",
+                  "title": "M6"
+                },
+                {
+                  "const": "M8",
+                  "title": "M8"
+                },
+                {
+                  "const": "custom",
+                  "title": "Custom size"
+                }
+              ],
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "field": "save",
+                    "eq": "insert"
+                  },
+                  {
+                    "field": "hole",
+                    "eq": ""
+                  }
+                ]
+              }
+            },
+            "hole_diameter": {
+              "type": "number",
+              "title": "Hole diameter",
+              "default": 0,
+              "minimum": 0,
+              "maximum": 50,
+              "unit": "mm",
+              "description": "The diameter that held the insert best.",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "field": "save",
+                    "eq": "insert"
+                  },
+                  {
+                    "field": "hole",
+                    "eq": ""
+                  }
+                ]
+              }
+            },
+            "profile": {
+              "type": "string",
+              "title": "Printer profile",
+              "default": "",
+              "maxLength": 40,
+              "description": "The printer profile that gets the result, such as \"Mk4 PLA\". A new name makes a new profile. Empty: the active one."
             },
             "make_active": {
               "type": "boolean",
@@ -1129,13 +1341,13 @@
             }
           },
           "x-solidcraft-icon": "icons/tolerance-save.svg",
-          "x-solidcraft-submit-label": "Save Tolerance"
+          "x-solidcraft-submit-label": "Save Test Result"
         },
         "slots": [
           {
             "kind": "ribbon",
             "name": "Model",
-            "label": "Save clearance"
+            "label": "Save test result"
           }
         ]
       },

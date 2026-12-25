@@ -277,8 +277,8 @@ const DE: &[(&str, &str)] = &[
         "die letzte Bohrung hätte {0} mm Spiel; höchstens {1} mm",
     ),
     (
-        "Print plate and pin, try the pin in each hole (hole 1 has one dot) and save the clearance of the first hole it slides in with Save clearance.",
-        "Platte und Zapfen drucken, den Zapfen in jeder Bohrung probieren (Bohrung 1 hat einen Punkt) und das Spiel der ersten Bohrung, in die er gleitet, mit Save clearance speichern.",
+        "Print plate and pin, try the pin in each hole (hole 1 has one dot) and save the clearance of the first hole it slides in with Save test result.",
+        "Platte und Zapfen drucken, den Zapfen in jeder Bohrung probieren (Bohrung 1 hat einen Punkt) und das Spiel der ersten Bohrung, in die er gleitet, mit Save test result speichern.",
     ),
     ("at most {0} characters", "höchstens {0} Zeichen"),
     (
@@ -307,6 +307,41 @@ const DE: &[(&str, &str)] = &[
         "kein Spiel für `{0}` gespeichert",
     ),
     ("Active profile", "Aktives Profil"),
+    // insert test
+    (
+        "must be `clearance` or `insert`",
+        "muss `clearance` oder `insert` sein",
+    ),
+    (
+        "Print the plate, press an insert into each hole (hole 1 has one dot) and save the hole it sits in best with Save test result.",
+        "Platte drucken, in jedes Loch einen Einsatz einschmelzen (Loch 1 hat einen Punkt) und das Loch, in dem er am besten sitzt, mit Save test result speichern.",
+    ),
+    (
+        "no insert test made yet: enter the diameter",
+        "noch keine Einsatz-Testplatte erzeugt: den Durchmesser eingeben",
+    ),
+    (
+        "the last plate has holes 1 to {0}",
+        "die letzte Platte hat die Löcher 1 bis {0}",
+    ),
+    (
+        "choose the hole that fitted, or enter its diameter",
+        "das passende Loch wählen oder seinen Durchmesser eingeben",
+    ),
+    ("Holes: {0} mm.", "Löcher: {0} mm."),
+    (
+        "No insert test made yet: enter size and diameter below, or make one with Tolerance test.",
+        "Noch keine Einsatz-Testplatte erzeugt: unten Größe und Durchmesser eingeben oder mit Tolerance test eine anlegen.",
+    ),
+    ("Enter the diameter", "Durchmesser eingeben"),
+    (
+        "{0}, hole {1} (dots: {1}): {2} mm",
+        "{0}, Loch {1} (Punkte: {1}): {2} mm",
+    ),
+    (
+        "The holes of your last insert test plate.",
+        "Die Löcher deiner letzten Einsatz-Testplatte.",
+    ),
     // printer profiles
     ("must be printable text", "muss druckbarer Text sein"),
     (

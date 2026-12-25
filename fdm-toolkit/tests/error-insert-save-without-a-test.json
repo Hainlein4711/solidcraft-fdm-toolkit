@@ -1,0 +1,11 @@
+{
+  "entry": "tolerance-save",
+  "design": "block.sc",
+  "params": {
+    "save": "insert",
+    "hole": "3"
+  },
+  "expect": {
+    "error": "invalid_input"
+  }
+}

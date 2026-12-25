@@ -17,6 +17,7 @@ use serde_json::{Map, Value, json};
 
 use crate::heat_set::{PlanError, field};
 use crate::i18n::{t, tf};
+use crate::insert_test;
 use crate::preflight::Profile;
 use crate::tolerance;
 
@@ -143,8 +144,12 @@ impl Store {
 
     /// The insert dimensions that apply in the active profile, per size.
     pub fn sizes(&self) -> Value {
+        self.sizes_of(&self.active)
+    }
+
+    fn sizes_of(&self, name: &str) -> Value {
         let mut all = self.shared_sizes.clone();
-        let own = self.profiles.get(&self.active).and_then(|p| p.get("sizes"));
+        let own = self.profiles.get(name).and_then(|p| p.get("sizes"));
         for (size, dims) in own.and_then(Value::as_object).into_iter().flatten() {
             if dims.is_null() {
                 all.remove(size);
@@ -158,6 +163,10 @@ impl Store {
     /// Makes `sizes` the insert dimensions of the active profile; other profiles keep theirs.
     /// `sizes` is `Store::sizes` after a change.
     pub fn set_sizes(&mut self, sizes: &Value) {
+        self.set_sizes_of(&self.active.clone(), sizes);
+    }
+
+    fn set_sizes_of(&mut self, name: &str, sizes: &Value) {
         let empty = Map::new();
         let wanted = sizes.as_object().unwrap_or(&empty);
         let mut own = Map::new();
@@ -173,7 +182,7 @@ impl Store {
         }
         if let Some(p) = self
             .profiles
-            .get_mut(&self.active)
+            .get_mut(name)
             .and_then(Value::as_object_mut)
         {
             if own.is_empty() {
@@ -202,12 +211,7 @@ impl Store {
     /// named). A new name makes a profile with the active profile's printer. Returns the reply.
     pub fn save_clearance(&mut self, params: &Value) -> Result<Value, PlanError> {
         let saved = tolerance::save_request(params)?;
-        let name = name_param(params, "profile")?.unwrap_or_else(|| self.active.clone());
-        if !self.profiles.contains_key(&name) {
-            self.has_room("profile")?;
-            let printer = self.printer().to_json();
-            self.profiles.insert(name.clone(), new_profile(&printer));
-        }
+        let name = self.named_or_new(params)?;
         self.profiles[&name]["clearance"] = json!(saved.clearance);
         if saved.make_active {
             self.active = name.clone();
@@ -217,6 +221,36 @@ impl Store {
             "active": self.active,
             "profiles": self.clearances()["profiles"],
         }))
+    }
+
+    /// `tolerance-save` for an insert: puts the hole into the named profile, like
+    /// `save_clearance`. `last` is the last insert test plate.
+    pub fn save_insert(&mut self, params: &Value, last: &Value) -> Result<Value, PlanError> {
+        let make_active = tolerance::make_active(params)?;
+        let name = self.named_or_new(params)?;
+        let mut sizes = self.sizes_of(&name);
+        let (size, dims) = insert_test::save_request(params, last, &sizes)?;
+        sizes[&size] = dims.clone();
+        self.set_sizes_of(&name, &sizes);
+        if make_active {
+            self.active = name.clone();
+        }
+        Ok(json!({
+            "saved": { "profile": name, "size": size, "dimensions": dims },
+            "active": self.active,
+        }))
+    }
+
+    /// The profile a `tolerance-save` call names, else the active one. A new name makes a
+    /// profile with the active profile's printer.
+    fn named_or_new(&mut self, params: &Value) -> Result<String, PlanError> {
+        let name = name_param(params, "profile")?.unwrap_or_else(|| self.active.clone());
+        if !self.profiles.contains_key(&name) {
+            self.has_room("profile")?;
+            let printer = self.printer().to_json();
+            self.profiles.insert(name.clone(), new_profile(&printer));
+        }
+        Ok(name)
     }
 
     /// The profile a `printer-profile` call is about: the one named, else the active one.
@@ -352,7 +386,10 @@ impl Store {
             profile["default"] = json!(self.active);
         }
         let mut patches = json!({ "profile": profile });
-        if let Some(c) = tolerance::profiles(&self.clearances()).get(name) {
+        let insert = values.get("save").and_then(Value::as_str) == Some("insert");
+        if let Some(c) = tolerance::profiles(&self.clearances()).get(name)
+            && !insert
+        {
             patches["clearance"] = json!({ "default": c });
         }
         patches
@@ -526,6 +563,26 @@ mod tests {
         assert_eq!(s.sizes(), json!({"M4": {"hole_diameter": 5.7}}));
         s.edit(&json!({"profile": "PETG"})).expect("switch");
         assert_eq!(s.sizes(), sizes);
+    }
+
+    #[test]
+    fn an_insert_hole_goes_into_the_named_profile() {
+        let mut s = legacy();
+        let last = json!({"size": "M3", "insert_length": 5.7, "diameters": [3.9, 4.0, 4.1]});
+        let r = s
+            .save_insert(&json!({"profile": "PLA", "hole": "3", "make_active": false}), &last)
+            .expect("save");
+        assert_eq!(r["saved"]["size"], "M3");
+        assert_eq!(r["active"], "PETG");
+        assert_eq!(s.sizes()["M3"]["hole_diameter"], 4.2);
+        s.save_insert(&json!({"profile": "ABS", "hole": "1"}), &last)
+            .expect("save");
+        assert_eq!(s.active(), "ABS");
+        assert_eq!(s.sizes()["M3"]["hole_diameter"], 3.9);
+        s.edit(&json!({"profile": "PLA"})).expect("switch");
+        assert_eq!(s.sizes()["M3"]["hole_diameter"], 4.1);
+        assert_eq!(s.sizes()["M4"]["hole_diameter"], 5.7);
+        assert!(s.save_insert(&json!({"hole": "9"}), &last).is_err());
     }
 
     #[test]

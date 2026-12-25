@@ -40,6 +40,7 @@ mod hinge;
 mod hose;
 mod host;
 mod i18n;
+mod insert_test;
 mod knurl;
 mod label;
 mod notes;
@@ -80,6 +81,7 @@ mod component {
     use crate::hose;
     use crate::host;
     use crate::i18n::{self, Lang, t, tf};
+    use crate::insert_test;
     use crate::knurl;
     use crate::label;
     use crate::notes;
@@ -102,6 +104,8 @@ mod component {
     const SIZES_KEY: &str = "sizes";
     const PRINTER_KEY: &str = "printer";
     const TOLERANCE_KEY: &str = "tolerances";
+    /// Key of the last insert test plate, in user storage.
+    const INSERT_TEST_KEY: &str = "insert-test";
     /// Key of the plugin's language in user storage.
     const LANGUAGE_KEY: &str = "language";
     /// Key of the design token a Preflight fix measured last, in user storage.
@@ -217,7 +221,12 @@ mod component {
                 "counterbore-bridge" => counterbore_bridge(&params),
                 "tolerance-save" => {
                     let mut store = store()?;
-                    let reply = store.save_clearance(&params).map_err(from_plan)?;
+                    let reply = if insert_test::wanted(&params, "save").map_err(from_plan)? {
+                        store.save_insert(&params, &stored_value(INSERT_TEST_KEY)?)
+                    } else {
+                        store.save_clearance(&params)
+                    }
+                    .map_err(from_plan)?;
                     save_store(&store)?;
                     Ok(reply.to_string())
                 }
@@ -276,10 +285,26 @@ mod component {
                         .map_err(|e| invalid("values", e.to_string()))?;
                     Ok(store()?.edit_patches(&values).to_string())
                 }
+                "tolerance-test" => {
+                    let values: Value = serde_json::from_str(&values)
+                        .map_err(|e| invalid("values", e.to_string()))?;
+                    Ok(insert_test::test_patches(&values, &stored()?).to_string())
+                }
                 "tolerance-save" => {
                     let values: Value = serde_json::from_str(&values)
                         .map_err(|e| invalid("values", e.to_string()))?;
-                    Ok(store()?.clearance_patches(&values).to_string())
+                    let mut patches = store()?.clearance_patches(&values);
+                    patches["hole"] = insert_test::save_patches(
+                        &values,
+                        &stored_value(INSERT_TEST_KEY)?,
+                    )["hole"]
+                        .take();
+                    if patches["hole"].is_null()
+                        && let Some(m) = patches.as_object_mut()
+                    {
+                        m.remove("hole");
+                    }
+                    Ok(patches.to_string())
                 }
                 "apply-clearance" => {
                     Ok(tolerance::apply_patches(&stored_tolerances()?).to_string())
@@ -538,10 +563,33 @@ mod component {
             .unwrap_or_else(|| fallback.to_string())
     }
 
+    fn insert_plate(params: &Value, at: f64) -> Result<String, PluginError> {
+        let p = insert_test::plate(params, &stored()?, at).map_err(from_plan)?;
+        let plate = created(
+            &commands::run("solid.box", &p.plate.to_string())?,
+            insert_test::PLATE,
+        );
+        let calls = p.holes.iter().map(|c| ("solid.hole", c));
+        for (command, call) in calls.chain(p.dots.iter().map(|c| ("solid.cylinder", c))) {
+            let mut call = call.clone();
+            call["targets"] = json!([plate]);
+            commands::run(command, &call.to_string())?;
+        }
+        // The live preview must not replace the plate the user printed.
+        if !is_preview() {
+            user_storage::set(INSERT_TEST_KEY, &p.last.to_string())?;
+        }
+        Ok(insert_test::reply(&p, &plate).to_string())
+    }
+
     fn tolerance_test(params: &Value) -> Result<String, PluginError> {
         let boxes = split::bboxes(&parse(&commands::run("inspect.measure", "{}")?)?);
         let max_x = boxes.iter().map(|(_, b)| b.max[0]).reduce(f64::max);
-        let c = tolerance::coupon(params, tolerance::origin(max_x)).map_err(from_plan)?;
+        let at = tolerance::origin(max_x);
+        if insert_test::wanted(params, "test").map_err(from_plan)? {
+            return insert_plate(params, at);
+        }
+        let c = tolerance::coupon(params, at).map_err(from_plan)?;
         let plate = created(
             &commands::run("solid.box", &c.plate.to_string())?,
             tolerance::PLATE,
