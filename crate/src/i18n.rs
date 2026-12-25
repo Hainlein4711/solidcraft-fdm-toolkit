@@ -306,6 +306,39 @@ const DE: &[(&str, &str)] = &[
         "no clearance saved for `{0}`",
         "kein Spiel für `{0}` gespeichert",
     ),
+    ("Active profile", "Aktives Profil"),
+    // printer profiles
+    ("must be printable text", "muss druckbarer Text sein"),
+    (
+        "at most {0} profiles: delete one first",
+        "höchstens {0} Profile: erst eines löschen",
+    ),
+    (
+        "no profile named `{0}`: enter a new name in the field below",
+        "kein Profil namens `{0}`: einen neuen Namen in das Feld darunter eingeben",
+    ),
+    (
+        "must be `save` or `delete`",
+        "muss `save` oder `delete` sein",
+    ),
+    (
+        "`{0}` exists already: choose it as the profile",
+        "`{0}` gibt es schon: als Profil auswählen",
+    ),
+    (
+        "the only profile cannot be deleted",
+        "das einzige Profil kann nicht gelöscht werden",
+    ),
+    ("{0} (active)", "{0} (aktiv)"),
+    ("Saved clearance: {0} mm.", "Gespeichertes Spiel: {0} mm."),
+    (
+        "No clearance saved for this profile yet.",
+        "Für dieses Profil ist noch kein Spiel gespeichert.",
+    ),
+    (
+        "Your profiles: {0}. A new name makes a new profile.",
+        "Deine Profile: {0}. Ein neuer Name legt ein neues Profil an.",
+    ),
     // split for printer
     (
         "must be `filament`, `pins` or `none`",

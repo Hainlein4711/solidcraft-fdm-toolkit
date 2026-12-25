@@ -1,7 +1,7 @@
 {
   "id": "fdm-toolkit",
   "name": "FDM Toolkit",
-  "version": "0.27.1",
+  "version": "0.28.0",
   "description": "Design helpers for FDM 3D printing: heat-set inserts & bosses, nut pockets & side slots, print orientation, Preflight panel, tolerance calibration, hinges, snap-fits & more.",
   "capabilities": [
     "commands@0.2",
@@ -666,7 +666,7 @@
               "type": "string",
               "title": "Size",
               "default": "all",
-              "description": "Which saved dimensions to delete. The table values apply again afterwards.",
+              "description": "Which saved dimensions to delete in the active printer profile. The table values apply again afterwards.",
               "oneOf": [
                 {
                   "const": "all",
@@ -855,6 +855,42 @@
           "x-solidcraft-preview": false,
           "x-solidcraft-field-order": "declared",
           "properties": {
+            "profile": {
+              "type": "string",
+              "title": "Profile",
+              "default": "",
+              "maxLength": 40,
+              "x-solidcraft-choices": "hook",
+              "description": "The profile to use, change or delete. Choosing one shows its values.",
+              "x-solidcraft-section": "Profile"
+            },
+            "action": {
+              "type": "string",
+              "title": "Action",
+              "default": "save",
+              "description": "Save and use: keeps the values below and makes the profile the active one for every tool. Delete: removes the profile with its clearance and insert holes.",
+              "oneOf": [
+                {
+                  "const": "save",
+                  "title": "Save and use"
+                },
+                {
+                  "const": "delete",
+                  "title": "Delete"
+                }
+              ]
+            },
+            "new_name": {
+              "type": "string",
+              "title": "Save as new profile",
+              "default": "",
+              "maxLength": 40,
+              "description": "A name such as \"Mk4 PLA\" makes a new profile from the values below. Empty: the profile chosen above.",
+              "x-solidcraft-visible-when": {
+                "field": "action",
+                "eq": "save"
+              }
+            },
             "bed_x": {
               "type": "number",
               "title": "Build volume X",
@@ -863,7 +899,11 @@
               "maximum": 2000,
               "description": "Width of the build plate in mm.",
               "unit": "mm",
-              "x-solidcraft-section": "Setup & dimensions"
+              "x-solidcraft-section": "Setup & dimensions",
+              "x-solidcraft-visible-when": {
+                "field": "action",
+                "eq": "save"
+              }
             },
             "bed_y": {
               "type": "number",
@@ -872,7 +912,11 @@
               "minimum": 10,
               "maximum": 2000,
               "description": "Depth of the build plate in mm.",
-              "unit": "mm"
+              "unit": "mm",
+              "x-solidcraft-visible-when": {
+                "field": "action",
+                "eq": "save"
+              }
             },
             "bed_z": {
               "type": "number",
@@ -881,7 +925,11 @@
               "minimum": 10,
               "maximum": 2000,
               "description": "Largest print height in mm.",
-              "unit": "mm"
+              "unit": "mm",
+              "x-solidcraft-visible-when": {
+                "field": "action",
+                "eq": "save"
+              }
             },
             "filament_diameter": {
               "type": "number",
@@ -890,7 +938,11 @@
               "minimum": 1,
               "maximum": 3.5,
               "description": "In mm.",
-              "unit": "mm"
+              "unit": "mm",
+              "x-solidcraft-visible-when": {
+                "field": "action",
+                "eq": "save"
+              }
             },
             "density": {
               "type": "number",
@@ -899,7 +951,11 @@
               "minimum": 0.5,
               "maximum": 3,
               "description": "In g/cm³. PLA about 1.24, PETG 1.27, ABS 1.04.",
-              "x-solidcraft-section": "Fit & options"
+              "x-solidcraft-section": "Fit & options",
+              "x-solidcraft-visible-when": {
+                "field": "action",
+                "eq": "save"
+              }
             },
             "price_per_kg": {
               "type": "number",
@@ -907,7 +963,11 @@
               "default": 20,
               "minimum": 0,
               "maximum": 1000,
-              "description": "Price of one kilogram of filament, in your currency."
+              "description": "Price of one kilogram of filament, in your currency.",
+              "x-solidcraft-visible-when": {
+                "field": "action",
+                "eq": "save"
+              }
             },
             "fill_percent": {
               "type": "number",
@@ -915,12 +975,16 @@
               "default": 100,
               "minimum": 1,
               "maximum": 100,
-              "description": "Share of the solid volume that gets printed, in %. 100 = solid; lower it for infill."
+              "description": "Share of the solid volume that gets printed, in %. 100 = solid; lower it for infill.",
+              "x-solidcraft-visible-when": {
+                "field": "action",
+                "eq": "save"
+              }
             }
           },
           "x-solidcraft-icon": "icons/printer-profile.svg",
           "x-solidcraft-sections": "collapsible",
-          "x-solidcraft-submit-label": "Save Printer Profile"
+          "x-solidcraft-submit-label": "Apply Profile"
         },
         "slots": [
           {
@@ -1042,10 +1106,10 @@
           "properties": {
             "profile": {
               "type": "string",
-              "title": "Printer and material",
+              "title": "Printer profile",
               "default": "",
               "maxLength": 40,
-              "description": "A name such as \"Mk4 PLA\". Empty: \"default\"."
+              "description": "The printer profile that gets the clearance, such as \"Mk4 PLA\". A new name makes a new profile. Empty: the active one."
             },
             "clearance": {
               "type": "number",
@@ -1061,7 +1125,7 @@
               "type": "boolean",
               "title": "Use from now on",
               "default": true,
-              "description": "Apply clearance uses this profile when it names none."
+              "description": "Makes this the active printer profile for every tool, with its build volume and filament."
             }
           },
           "x-solidcraft-icon": "icons/tolerance-save.svg",
@@ -1102,10 +1166,11 @@
             },
             "profile": {
               "type": "string",
-              "title": "Printer and material",
+              "title": "Printer profile",
               "default": "",
               "maxLength": 40,
-              "description": "A saved profile. Empty: the active one."
+              "description": "A saved profile. Empty: the active one.",
+              "x-solidcraft-choices": "hook"
             },
             "clearance": {
               "type": "number",
@@ -2846,6 +2911,13 @@
                       {
                         "key": "state",
                         "label": "Checked",
+                        "kind": "text",
+                        "choices": [],
+                        "on_change": null
+                      },
+                      {
+                        "key": "name",
+                        "label": "Printer profile",
                         "kind": "text",
                         "choices": [],
                         "on_change": null
