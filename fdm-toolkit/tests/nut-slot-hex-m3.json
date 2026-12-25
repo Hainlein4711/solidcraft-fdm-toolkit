@@ -1,19 +1,24 @@
 {
-  "entry": "nut-slot",
+  "entry": "nut-pocket",
   "design": "block.sc",
   "params": {
+    "insertion": "side",
     "size": "M3",
     "nut_type": "hex",
     "slot_offset": 3.5,
     "slot_length": 12.0,
-    "angle": 0,
-    "screw_depth": 10.0,
+    "slide_direction": 0,
+    "slot_screw_depth": 10.0,
     "faces": [
       {
         "type": "face",
         "body": "Block",
         "index": 0,
-        "point": [10, 10, 10]
+        "point": [
+          10,
+          10,
+          10
+        ]
       }
     ]
   },

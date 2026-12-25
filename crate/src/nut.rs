@@ -11,7 +11,7 @@ use crate::label::rounded;
 
 const DEFAULT_SIZE: &str = "M3";
 const CUSTOM: &str = "custom";
-const DEFAULT_CLEARANCE: f64 = 0.2;
+pub const DEFAULT_CLEARANCE: f64 = 0.2;
 
 const FLATS_RANGE: (f64, f64) = (0.0, 80.0);
 const HEIGHT_RANGE: (f64, f64) = (0.0, 40.0);
@@ -481,8 +481,8 @@ pub fn slot_request(params: &Value, saved_clearance: Option<f64>) -> Result<Slot
         parse_nut_dims(params, saved_clearance)?;
     let slot_offset = number(params, "slot_offset", 4.0, SLOT_OFFSET_RANGE)?;
     let slot_length = number(params, "slot_length", 15.0, SLOT_LENGTH_RANGE)?;
-    let angle = number(params, "angle", 0.0, ANGLE_RANGE)?;
-    let screw_depth = number(params, "screw_depth", 12.0, SCREW_DEPTH_RANGE)?;
+    let angle = number(params, "slide_direction", 0.0, ANGLE_RANGE)?;
+    let screw_depth = number(params, "slot_screw_depth", 12.0, SCREW_DEPTH_RANGE)?;
     let bridge_layer = number(params, "bridge_layer", 0.0, BRIDGE_RANGE)?;
 
     let effective_half = round((across_flats + 2.0 * clearance) / 2.0);
@@ -497,7 +497,7 @@ pub fn slot_request(params: &Value, saved_clearance: Option<f64>) -> Result<Slot
     }
     if screw_depth > 0.0 && screw_depth < slot_offset {
         return Err(field(
-            "screw_depth",
+            "slot_screw_depth",
             tf(
                 "must reach at least to the nut slot ({0} mm)",
                 &[&decimal(slot_offset, 2)],
@@ -751,7 +751,7 @@ mod tests {
     #[test]
     fn hex_and_square_slot_planning() {
         let r = slot_request(
-            &json!({"faces": [pick()], "slot_offset": 3.5, "slot_length": 12.0, "screw_depth": 10.0}),
+            &json!({"faces": [pick()], "slot_offset": 3.5, "slot_length": 12.0, "slot_screw_depth": 10.0}),
             Some(0.15),
         )
         .expect("hex slot");
@@ -774,7 +774,7 @@ mod tests {
                 "nut_type": "square",
                 "slot_offset": 3.5,
                 "slot_length": 12.0,
-                "screw_depth": 10.0,
+                "slot_screw_depth": 10.0,
                 "bridge_layer": 0.2,
             }),
             None,
@@ -794,7 +794,7 @@ mod tests {
             json!({"faces": []}),
             json!({"faces": [pick()], "size": "custom"}),
             json!({"faces": [pick()], "slot_length": 2.1}),
-            json!({"faces": [pick()], "slot_offset": 4.0, "screw_depth": 2.0}),
+            json!({"faces": [pick()], "slot_offset": 4.0, "slot_screw_depth": 2.0}),
             json!({"faces": [pick()], "slot_offset": 0.5, "bridge_layer": 0.6}),
         ] {
             assert!(slot_request(&v, None).is_err(), "{v}");

@@ -1,7 +1,7 @@
 //! Translations of the texts the plugin shows at run time.
 //!
 //! The plugin API tells a plugin nothing about the app's language, so the user picks the plugin's
-//! language with the `language` entry (user storage key `language`). English is the default and
+//! language with the `language` action of the `printer-profile` entry (user storage key `language`). English is the default and
 //! the key: every text is written in English in the code, and `t` and `tf` look it up in the
 //! table of the current language. A text missing from a table stays English.
 //!
@@ -10,7 +10,7 @@
 //! and the machine-readable reply values (status, fit, orientation) that scripts and tests read.
 //!
 //! To add a language: add a `Lang` variant with its code, a table like `DE`, and the choice in
-//! the `language` entry of plugin.json.
+//! the `language` field of `printer-profile` in plugin.json.
 
 use std::cell::Cell;
 use std::fmt::Display;
@@ -110,6 +110,7 @@ const DE: &[(&str, &str)] = &[
         "muss zwischen {0} und {1} liegen",
     ),
     ("must be text", "muss Text sein"),
+    ("must be `{0}` or `{1}`", "muss `{0}` oder `{1}` sein"),
     ("must be an object", "muss ein Objekt sein"),
     ("must be true or false", "muss wahr oder falsch sein"),
     ("must be a whole number", "muss eine ganze Zahl sein"),
@@ -353,7 +354,7 @@ const DE: &[(&str, &str)] = &[
         "kein Profil namens `{0}`: einen neuen Namen in das Feld darunter eingeben",
     ),
     (
-        "must be `save` or `delete`",
+        "must be `save`, `delete`, `reset-holes` or `language`",
         "muss `save` oder `delete` sein",
     ),
     (

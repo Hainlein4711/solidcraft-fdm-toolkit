@@ -227,12 +227,12 @@ pub fn plan(params: &Value, at: f64, saved: Option<f64>) -> Result<Hinge, PlanEr
 }
 
 /// The dialog's hint on the clearance field.
-pub fn patches(saved: Option<f64>) -> Value {
+pub fn patches(saved: Option<f64>, fallback: f64) -> Value {
     let hint = match saved {
         Some(c) => tf("0: the saved clearance, {0} mm.", &[&decimal(c, 2)]),
         None => tf(
             "0: {0} mm. Save your own with the tolerance test.",
-            &[&decimal(DEFAULT_CLEARANCE, 2)],
+            &[&decimal(fallback, 2)],
         ),
     };
     json!({ "clearance": { "hint": hint } })
@@ -356,7 +356,7 @@ mod tests {
         assert!(reply(&h, "A", "B", Some(0.1))["note"].is_string());
         assert!(reply(&h, "A", "B", None)["note"].is_string());
         assert_eq!(
-            patches(Some(0.25))["clearance"]["hint"],
+            patches(Some(0.25), DEFAULT_CLEARANCE)["clearance"]["hint"],
             json!("0: the saved clearance, 0.25 mm.")
         );
         let cl = json!({"overlaps": [], "nearest": {"A": [{"body": "B", "distance_mm": 0.3}]}});

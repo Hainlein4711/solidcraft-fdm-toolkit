@@ -2,8 +2,9 @@
 //!
 //! Entries:
 //! - `heat-set-hole`: holes for brass heat-set threaded inserts, prefilled from the user's
-//!   own saved dimensions (dialog hook), with saving as default.
-//! - `reset-sizes`: deletes the user's saved dimensions again.
+//!   own saved dimensions (dialog hook), with saving as default; `mount: boss` puts each into a
+//!   new standoff boss (see `boss`).
+//! - `nut-pocket`: captive nut pockets; `insertion: side` cuts a slot from the side instead.
 //! - `orient-for-print`: finds the flat face to print a body on with the least overhang and sets
 //!   it as the body's print face (a long job with progress).
 //! - `preflight`: the Preflight panel, a per-body check of build volume, overhang and filament,
@@ -12,12 +13,15 @@
 //! - `preflight-fix`: the panel's Fix selected button, the suggested fix for the picked body
 //!   (split, best orientation or chamfered rounds, see `preflight::suggested_fix`).
 //! - `printer-profile`: named printer profiles (printer, filament, saved clearance and insert holes):
-//!   edit, add, switch, delete (see `profiles`). The active one applies in every other tool.
+//!   edit, add, switch, delete, reset the saved insert holes (see `profiles`). The active one
+//!   applies in every other tool. Its `language` action sets the language of the plugin's messages
+//!   (English or German), see `i18n`.
 //! - `tolerance-test`, `tolerance-save`, `apply-clearance`: a printable clearance test piece,
 //!   the measured clearance per printer and material, and applying it to mating faces.
-//! - `elephant-foot`: chamfers the edges of the face each body is printed on against the
-//!   squashed first layer.
-//! - `language`: the language of the plugin's messages (English or German), see `i18n`.
+//! - `printable-edges`: turns rounded edges that face down into 45° chamfers, or with
+//!   `edges: first-layer` chamfers the edges of the face each body is printed on against the
+//!   squashed first layer (elephant foot).
+//! - `pip-hinge`: a print-in-place hinge, or with `type: living` a living hinge (see `flex`).
 //! - `split-for-printer`: cuts bodies too big for the printer into pieces with dowel holes (a long
 //!   job with progress).
 //! - `lightweight-pattern`: a grid of cells cut into a flat face to save material, laid out for
@@ -162,11 +166,20 @@ mod component {
             let params: Value =
                 serde_json::from_str(&params).map_err(|e| invalid("params", e.to_string()))?;
             let result = match entry.as_str() {
-                "heat-set-hole" => heat_set_hole(&params),
-                "nut-pocket" => nut_pocket(&params),
-                "nut-slot" => nut_slot(&params),
-                "insert-boss" => insert_boss(&params),
-                "reset-sizes" => reset_sizes(&params),
+                "heat-set-hole" => {
+                    if host::second(&params, "mount", ["face", "boss"]).map_err(from_plan)? {
+                        insert_boss(&params)
+                    } else {
+                        heat_set_hole(&params)
+                    }
+                }
+                "nut-pocket" => {
+                    if host::second(&params, "insertion", ["face", "side"]).map_err(from_plan)? {
+                        nut_slot(&params)
+                    } else {
+                        nut_pocket(&params)
+                    }
+                }
                 "orient-for-print" => orient_for_print(&params),
                 "preflight" => {
                     let reply = refresh(false)?;
@@ -201,12 +214,25 @@ mod component {
                 "preflight-fix" => preflight_fix(&params),
                 "printer-profile" => printer_profile(&params),
                 "print-notes" => print_notes(&params),
-                "language" => language(&params),
-                "elephant-foot" => elephant_foot(&params),
-                "printable-edges" => printable_edges(&params),
-                "pip-hinge" => fit_view(pip_hinge(&params)),
+                "printable-edges" => {
+                    if host::second(&params, "edges", ["rounds", "first-layer"])
+                        .map_err(from_plan)?
+                    {
+                        elephant_foot(&params)
+                    } else {
+                        printable_edges(&params)
+                    }
+                }
+                "pip-hinge" => {
+                    if host::second(&params, "type", ["print-in-place", "living"])
+                        .map_err(from_plan)?
+                    {
+                        living_hinge(&params)
+                    } else {
+                        fit_view(pip_hinge(&params))
+                    }
+                }
                 "part-label" => part_label(&params),
-                "living-hinge" => living_hinge(&params),
                 "knurl" => knurl_face(&params),
                 "arrange" => arrange_on_plate(&params),
                 "lightweight-pattern" => lightweight_pattern(&params),
@@ -263,17 +289,15 @@ mod component {
         fn update_fields(entry: String, values: String) -> Result<String, PluginError> {
             use_stored_language();
             match entry.as_str() {
-                "language" => {
-                    Ok(json!({ "language": { "default": i18n::current().code() } }).to_string())
-                }
-                "heat-set-hole" | "insert-boss" => {
+                "heat-set-hole" => {
                     let values: Value = serde_json::from_str(&values)
                         .map_err(|e| invalid("values", e.to_string()))?;
                     Ok(heat_set::dialog_patches(&values, &stored()?).to_string())
                 }
-                "nut-pocket" | "nut-slot" => Ok(hinge::patches(tolerance::active_clearance(
-                    &stored_tolerances()?,
-                ))
+                "nut-pocket" => Ok(hinge::patches(
+                    tolerance::active_clearance(&stored_tolerances()?),
+                    nut::DEFAULT_CLEARANCE,
+                )
                 .to_string()),
                 "knurl" => {
                     let values: Value = serde_json::from_str(&values)
@@ -311,18 +335,32 @@ mod component {
                 }
                 "snap-fit" => Ok(hinge::patches(
                     tolerance::active_clearance(&stored_tolerances()?),
+                    snap::DEFAULT_CLEARANCE,
                 )
                 .to_string()),
                 "fit-pocket" => Ok(pocket::patches(tolerance::active_clearance(
                     &stored_tolerances()?,
                 ))
                 .to_string()),
-                "pip-hinge" => Ok(hinge::patches(tolerance::active_clearance(
-                    &stored_tolerances()?
-                ))
-                .to_string()),
-                "teardrop-hole" | "counterbore-bridge" => Ok(hinge::patches(
+                "pip-hinge" => {
+                    // The living hinge has no clearance field to patch.
+                    if parse(&values)?["type"] == "living" {
+                        return Ok("{}".into());
+                    }
+                    Ok(hinge::patches(
+                        tolerance::active_clearance(&stored_tolerances()?),
+                        hinge::DEFAULT_CLEARANCE,
+                    )
+                    .to_string())
+                }
+                "teardrop-hole" => Ok(hinge::patches(
                     tolerance::active_clearance(&stored_tolerances()?),
+                    teardrop::DEFAULT_CLEARANCE,
+                )
+                .to_string()),
+                "counterbore-bridge" => Ok(hinge::patches(
+                    tolerance::active_clearance(&stored_tolerances()?),
+                    counterbore::DEFAULT_CLEARANCE,
                 )
                 .to_string()),
                 _ => Ok("{}".into()),
@@ -452,12 +490,6 @@ mod component {
             commands::run("solid.hole", &boss::hole_call(&r, pick, n).to_string())?;
         }
         Ok(boss::reply(&r).to_string())
-    }
-
-    fn reset_sizes(params: &Value) -> Result<String, PluginError> {
-        let (left, reply) = heat_set::reset(params, &stored()?).map_err(from_plan)?;
-        save_sizes(&left)?;
-        Ok(reply.to_string())
     }
 
     fn orient_for_print(params: &Value) -> Result<String, PluginError> {
@@ -1253,6 +1285,9 @@ mod component {
     }
 
     fn printer_profile(params: &Value) -> Result<String, PluginError> {
+        if params["action"] == "language" {
+            return language(params);
+        }
         let mut store = store()?;
         let reply = store.edit(params).map_err(from_plan)?;
         save_store(&store)?;
@@ -1465,8 +1500,7 @@ mod component {
                                 ButtonSpec {
                                     label: "Refresh".into(),
                                     icon: None,
-                                    // `preflight` refreshes and keeps the panel shown; the
-                                    // plugin's 32 entries leave no room for a refresh-only one.
+                                    // `preflight` refreshes and keeps the panel shown.
                                     entry: "preflight".into(),
                                 },
                                 ButtonSpec {

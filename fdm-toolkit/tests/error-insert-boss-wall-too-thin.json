@@ -1,7 +1,8 @@
 {
-  "entry": "insert-boss",
+  "entry": "heat-set-hole",
   "design": "block.sc",
   "params": {
+    "mount": "boss",
     "size": "M3",
     "wall_thickness": 0.4,
     "faces": [
@@ -9,7 +10,11 @@
         "type": "face",
         "body": "Block",
         "index": 0,
-        "point": [10, 10, 10]
+        "point": [
+          10,
+          10,
+          10
+        ]
       }
     ]
   },

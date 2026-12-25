@@ -1,7 +1,8 @@
 {
-  "entry": "living-hinge",
+  "entry": "pip-hinge",
   "design": "block.sc",
   "params": {
+    "type": "living",
     "face": [
       {
         "type": "face",

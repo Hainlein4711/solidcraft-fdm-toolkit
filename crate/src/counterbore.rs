@@ -10,7 +10,7 @@ use crate::nut::{Pick, parse_picks};
 
 const DEFAULT_SIZE: &str = "M4";
 const CUSTOM: &str = "custom";
-const DEFAULT_CLEARANCE: f64 = 0.2;
+pub const DEFAULT_CLEARANCE: f64 = 0.2;
 
 /// DIN 912 socket-head cap screw: (size, head_diameter, head_height, shank_clearance_d)
 pub const DIN912: &[(&str, f64, f64, f64)] = &[

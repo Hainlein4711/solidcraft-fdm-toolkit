@@ -10,7 +10,7 @@ use crate::nut::{Pick, parse_picks};
 
 const DEFAULT_SIZE: &str = "M4";
 const CUSTOM: &str = "custom";
-const DEFAULT_CLEARANCE: f64 = 0.2;
+pub const DEFAULT_CLEARANCE: f64 = 0.2;
 
 const DIA_RANGE: (f64, f64) = (0.0, 60.0);
 const DEPTH_RANGE: (f64, f64) = (1.0, 200.0);
