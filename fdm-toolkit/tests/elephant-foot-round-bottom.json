@@ -1,7 +1,8 @@
 {
-  "entry": "elephant-foot",
+  "entry": "printable-edges",
   "design": "tube.sc",
   "params": {
+    "edges": "first-layer",
     "bodies": [
       {
         "type": "body",

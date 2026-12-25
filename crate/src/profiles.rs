@@ -15,8 +15,8 @@
 
 use serde_json::{Map, Value, json};
 
-use crate::heat_set::{PlanError, field};
-use crate::i18n::{t, tf};
+use crate::heat_set::{self, PlanError, field};
+use crate::i18n::{self, t, tf};
 use crate::insert_test;
 use crate::preflight::Profile;
 use crate::tolerance;
@@ -280,7 +280,12 @@ impl Store {
             None | Some(Value::Null) => self.save_printer(params, chosen),
             Some(Value::String(s)) if s == "save" => self.save_printer(params, chosen),
             Some(Value::String(s)) if s == "delete" => self.delete(&chosen),
-            Some(_) => Err(field("action", "must be `save` or `delete`")),
+            Some(Value::String(s)) if s == "reset-holes" => self.reset_holes(params, &chosen),
+            // `language` belongs to no profile: lib.rs handles it.
+            Some(_) => Err(field(
+                "action",
+                "must be `save`, `delete`, `reset-holes` or `language`",
+            )),
         }
     }
 
@@ -308,6 +313,14 @@ impl Store {
         };
         self.active = name.clone();
         Ok(json!({ "profile": name, "printer": printer, "profiles": self.names() }))
+    }
+
+    /// Forgets the profile's insert dimensions for one size or all. The active profile stays.
+    fn reset_holes(&mut self, params: &Value, name: &str) -> Result<Value, PlanError> {
+        let (left, mut reply) = heat_set::reset(params, &self.sizes_of(name))?;
+        self.set_sizes_of(name, &left);
+        reply["profile"] = json!(name);
+        Ok(reply)
     }
 
     fn delete(&mut self, name: &str) -> Result<Value, PlanError> {
@@ -355,11 +368,11 @@ impl Store {
             Some(c) => tf("Saved clearance: {0} mm.", &[&c]),
             None => t("No clearance saved for this profile yet."),
         };
-        let deleting = values.get("action").and_then(Value::as_str) == Some("delete");
-        let mut patches = if deleting {
-            json!({})
-        } else {
-            self.printer_of(chosen).dialog_patches()
+        // Hidden fields get no patch.
+        let mut patches = match values.get("action").and_then(Value::as_str) {
+            None | Some("save") => self.printer_of(chosen).dialog_patches(),
+            Some("language") => return json!({ "language": { "default": i18n::current().code() } }),
+            Some(_) => json!({}),
         };
         patches["profile"] = json!({ "choices": choices, "default": self.active, "hint": hint });
         patches
@@ -530,6 +543,25 @@ mod tests {
     }
 
     #[test]
+    fn reset_holes_of_one_profile() {
+        let mut s = legacy();
+        for name in ["PLA", "PETG"] {
+            s.edit(&json!({"profile": name})).expect("switch");
+            s.set_sizes(&json!({"M3": {"hole_diameter": 4.1}, "M4": {"hole_diameter": 5.5}}));
+        }
+        let r = s
+            .edit(&json!({"action": "reset-holes", "profile": "PLA", "size": "M3"}))
+            .expect("reset");
+        assert_eq!(r, json!({"reset": ["M3"], "profile": "PLA"}));
+        assert_eq!(s.active(), "PETG");
+        assert_eq!(s.sizes_of("PLA"), json!({"M4": {"hole_diameter": 5.5}}));
+        assert_eq!(s.sizes()["M3"]["hole_diameter"], 4.1);
+        let r = s.edit(&json!({"action": "reset-holes"})).expect("all");
+        assert_eq!(r, json!({"reset": ["M3", "M4"], "profile": "PETG"}));
+        assert!(s.edit(&json!({"action": "reset-holes", "size": "M99"})).is_err());
+    }
+
+    #[test]
     fn clearance_goes_into_a_profile() {
         let mut s = legacy();
         let r = s
@@ -602,6 +634,10 @@ mod tests {
         // Hidden fields get no patch.
         let p = s.edit_patches(&json!({"profile": "PLA", "action": "delete"}));
         assert_eq!(p.get("bed_x"), None);
+        let p = s.edit_patches(&json!({"action": "reset-holes"}));
+        assert_eq!((p.get("bed_x"), p.get("profile").is_some()), (None, true));
+        let p = s.edit_patches(&json!({"action": "language"}));
+        assert_eq!(p, json!({"language": {"default": "en"}}));
         let p = s.clearance_patches(&json!({}));
         assert_eq!(p["profile"]["default"], "Mini");
         assert_eq!(p.get("clearance"), None);

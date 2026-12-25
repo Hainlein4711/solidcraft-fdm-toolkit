@@ -1,7 +1,8 @@
 {
-  "entry": "reset-sizes",
+  "entry": "printer-profile",
   "design": "block.sc",
   "params": {
+    "action": "reset-holes",
     "size": "all"
   },
   "expect": {

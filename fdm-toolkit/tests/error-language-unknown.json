@@ -1,6 +1,11 @@
 {
-  "entry": "language",
+  "entry": "printer-profile",
   "design": "block.sc",
-  "params": {"language": "xx"},
-  "expect": {"error": "invalid_input"}
+  "params": {
+    "action": "language",
+    "language": "xx"
+  },
+  "expect": {
+    "error": "invalid_input"
+  }
 }

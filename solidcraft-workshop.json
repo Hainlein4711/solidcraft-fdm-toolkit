@@ -3,7 +3,7 @@
   "id": "fdm-toolkit",
   "name": "FDM Toolkit",
   "kind": "plugin",
-  "version": "0.29.0",
+  "version": "0.30.0",
   "licence": "Apache-2.0",
   "min_app_version": "0.68.0",
   "summary": "Parts that print right first time: heat-set inserts, nut pockets, teardrop holes, snap-fits, hinges, and a Preflight check with filament and cost estimate.",
@@ -24,7 +24,7 @@
   "permissions": [],
   "files": [
     {
-      "asset": "fdm-toolkit-0.29.0.zip",
+      "asset": "fdm-toolkit-0.30.0.zip",
       "role": "package"
     },
     {

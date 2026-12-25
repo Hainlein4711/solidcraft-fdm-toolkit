@@ -24,21 +24,36 @@ In SolidCraft's Model tab every category below is one ribbon button with a drop-
 
 | Ribbon group | Tools |
 |---|---|
-| **FDM Fasteners** | `heat-set-hole` (M2–M8 + optional screw bore), `insert-boss` (standoff boss + flare + insert hole), `nut-pocket` (DIN 934 hex & DIN 562 square + optional sacrificial bridge), `nut-slot` (side-insertion nut slot + optional screw bore & bridge), `teardrop-hole` (45° support-free horizontal hole), `counterbore-bridge` (DIN 912 counterbore with 1-layer sacrificial membrane), `reset-sizes` |
+| **FDM Fasteners** | `heat-set-hole` (M2–M8 + optional screw bore, or on a new standoff boss), `nut-pocket` (DIN 934 hex & DIN 562 square + optional sacrificial bridge, or a slot from the side), `teardrop-hole` (45° support-free horizontal hole), `counterbore-bridge` (DIN 912 counterbore with 1-layer sacrificial membrane) |
 | **Preflight** (own button) | `preflight` (docked panel: build volume, overhang, filament, gaps, and **Fix selected** for the picked body) |
-| **FDM Print Prep** | `orient-for-print`, `arrange`, `split-for-printer`, `elephant-foot`, `printable-edges`, `print-notes` |
+| **FDM Print Prep** | `orient-for-print`, `arrange`, `split-for-printer`, `printable-edges` (rounds that face down, or elephant foot), `print-notes` |
 | **FDM Fit** | `tolerance-test`, `tolerance-save`, `apply-clearance`, `fit-pocket` |
-| **FDM Mechanisms** | `pip-hinge`, `living-hinge`, `snap-fit`, `flexure` |
+| **FDM Mechanisms** | `pip-hinge` (print-in-place or living hinge), `snap-fit`, `flexure` |
 | **FDM Functional** | `lightweight-pattern`, `knurl`, `cable-channel`, `hose-barb`, `part-label` |
-| **FDM Settings** | `printer-profile`, `language` (English / German) |
+| **FDM Settings** | `printer-profile` (profiles, reset of saved insert holes, plugin language) |
+
+### Tools that moved in 0.30.0
+
+Related tools now share one dialog, which shows only the fields of the variant you choose. Existing designs are not affected: they hold ordinary SolidCraft features and no link to the plugin. A script, an agent or a ribbon pin that used a former name needs the new call; all other parameters keep their names unless listed.
+
+| Former name | New call |
+|---|---|
+| `insert-boss` | `heat-set-hole` with `"mount": "boss"` |
+| `nut-slot` | `nut-pocket` with `"insertion": "side"`; `angle` is now `slide_direction`, `screw_depth` is `slot_screw_depth` |
+| `elephant-foot` | `printable-edges` with `"edges": "first-layer"` |
+| `living-hinge` | `pip-hinge` with `"type": "living"` |
+| `reset-sizes` | `printer-profile` with `"action": "reset-holes"` |
+| `language` | `printer-profile` with `"action": "language"` |
+
+Calls to the tools that stayed work as before.
 
 > **Companion Plugin:** Need **magnet pockets**, **keyhole slots**, **zip-tie anchors**, **RPi/Arduino/fan/NEMA/VESA mount patterns**, **sliding dovetails**, **bearing seats & D-shafts**, or **electronics panel cutouts** (`USB-C`, `XT60`, `KCD1`, `OLED`, ...)? Check out **[FDM Mounts & Hardware](https://github.com/Hainlein4711/solidcraft-fdm-mounts)**!
 
 ## Tools
 
-### Heat-set insert hole (`fdm-toolkit.heat-set-hole`)
+### Heat-set insert or boss (`fdm-toolkit.heat-set-hole`)
 
-Drills one hole for a brass heat-set insert at each picked point on a face. The hole goes straight into the face and is made with the built-in `solid.hole` command, so it shows up as an ordinary hole in the timeline.
+Drills one hole for a brass heat-set insert at each picked point on a face. The hole goes straight into the face and is made with the built-in `solid.hole` command, so it shows up as an ordinary hole in the timeline. With **Insert goes into** set to a new boss, each insert gets its own standoff (see [below](#on-a-new-boss)).
 
 | Field | Meaning | Default |
 |---|---|---|
@@ -55,7 +70,7 @@ Drills one hole for a brass heat-set insert at each picked point on a face. The 
 
 If you use other inserts, enter their dimensions once and tick **Save as default for this size**. From then on the form prefills your values for that size, and each field says whether its value is saved or comes from the table. The values belong to the active [printer profile](#printer-profiles-fdm-toolkitprinter-profile), apply across all designs and are kept in SolidCraft's user storage (`plugin-user-data/fdm-toolkit.json` in the settings folder).
 
-**Reset saved dimensions** (`fdm-toolkit.reset-sizes`, in the **FDM Fasteners** drop-down) deletes the active profile's values for one size or for all sizes; the table values apply again afterwards. When you remove the plugin, SolidCraft asks whether to delete the saved values as well.
+The action **Reset saved insert holes** in the **Printer profile & settings** dialog deletes a profile's values for one size or for all sizes; the table values apply again afterwards. When you remove the plugin, SolidCraft asks whether to delete the saved values as well.
 
 Calls from scripts or MCP use the same saved values for fields they leave out.
 
@@ -69,11 +84,11 @@ Source: [Accu, Threaded insert hole size charts for 3D printing](https://accu-co
 
 Known limit: editing the feature in the timeline opens the hole's form, not the plugin's.
 
-### Heat-set insert boss (`fdm-toolkit.insert-boss`)
+#### On a new boss
 
 ![Heat-set insert boss](images/insert-boss.png)
 
-Adds a cylindrical standoff boss with a 45° base reinforcement flare on each picked flat face and drills the matching heat-set insert hole into the top of the boss. Reuses your saved dimensions from **Heat-set insert hole**.
+With **Insert goes into** set to **A new boss on the face** (`"mount": "boss"`), the tool adds a cylindrical standoff boss with a 45° base reinforcement flare on each picked flat face and drills the matching heat-set insert hole into the top of the boss. It uses the same saved dimensions.
 
 | Field | Meaning | Default |
 |---|---|---|
@@ -82,7 +97,7 @@ Adds a cylindrical standoff boss with a 45° base reinforcement flare on each pi
 | Wall thickness | radial wall around the insert hole (≥ 0.8 mm) | 2 mm |
 | Boss height | protrusion above the face (0 = insert length + reserve + 1 mm) | 0 (auto) |
 | Base flare | 45° reinforcement flare at the boss base (0 = straight cylinder) | 1 mm |
-| Hole diameter / Insert length / Depth reserve / Lead-in chamfer | same saved defaults or table values as `heat-set-hole` | from size |
+| Hole diameter / Insert length / Depth reserve / Lead-in chamfer | same saved defaults or table values as without a boss | from size |
 
 ### Captive nut pocket (`fdm-toolkit.nut-pocket`)
 
@@ -103,21 +118,21 @@ Cuts a hexagonal (**DIN 934**) or square (**DIN 562**) nut pocket into flat face
 | Screw bore depth | optional concentric screw clearance bore from the face (0 = pocket only) | 0 mm |
 | Sacrificial bridge | solid bridge thickness between pocket and deeper screw bore (0 = none) | 0 mm |
 
-### Side nut slot (`fdm-toolkit.nut-slot`)
+#### From the side (slot)
 
 ![Side nut slot](images/nut-slot.png)
 
-Cuts a side-insertion slot for a **DIN 934 hex nut** (with 120° V-seat) or **DIN 562 square nut** parallel to the picked screw-entry face, exiting the side wall along **Slide direction** (`angle`). Uses your saved tolerance clearance (or 0.2 mm fallback) and optionally adds the concentric screw clearance bore and sacrificial print-bridge layer(s).
+With **Nut goes in** set to **From the side (slot)** (`"insertion": "side"`), the tool cuts a side-insertion slot for a **DIN 934 hex nut** (with 120° V-seat) or **DIN 562 square nut** parallel to the picked screw-entry face, exiting the side wall along **Slide direction** (`slide_direction`). Uses your saved tolerance clearance (or 0.2 mm fallback) and optionally adds the concentric screw clearance bore and sacrificial print-bridge layer(s).
 
 | Field | Meaning | Default |
 |---|---|---|
-| Screw entry | points on flat screw-entry faces, one side slot each | – |
+| Positions | points on flat screw-entry faces, one side slot each | – |
 | Thread | M2, M2.5, M3, M4, M5, M6, M8 or custom | M3 |
 | Nut type | `hex` (DIN 934) or `square` (DIN 562) | hex |
 | Slot offset | distance from the picked face to the start of the nut slot | 4 mm |
 | Slot length | distance from the screw axis along slide direction to exit the side wall | 15 mm |
 | Slide direction | slide-in angle in the picked face's plane (0° = +X on top face) | 0° |
-| Screw bore depth | concentric screw clearance bore depth from the picked face (0 = slot only) | 12 mm |
+| Screw bore depth (`slot_screw_depth`) | concentric screw clearance bore depth from the picked face (0 = slot only) | 12 mm |
 | Across flats / Nut height | 0 = table value, otherwise your own value | 0 (table) |
 | Fit clearance | clearance per side (0 = saved tolerance clearance or 0.2 mm) | 0 (auto) |
 | Sacrificial bridge | solid layer between screw bore and nut slot for support-free printing (0 = none) | 0 mm |
@@ -191,13 +206,20 @@ A printer profile holds everything that depends on the printer and material, und
 
 One profile is active, and every tool uses it: Preflight, Split for printer, Arrange, Print notes, the clearances and the insert holes. The Preflight panel names it.
 
-- **Switch**: open **Printer profile**, choose it under Profile and press the button. The dialog shows the chosen profile's values, which you can change in the same step.
+- **Switch**: open **Printer profile & settings**, choose it under Profile and press the button. The dialog shows the chosen profile's values, which you can change in the same step.
 - **Add**: enter a name in "Save as new profile". The new profile starts without a clearance and without insert holes of its own, because both are measured per printer and material.
 - **Delete**: choose the profile and set Action to Delete. The last profile stays.
+- **Reset saved insert holes**: forgets the chosen profile's own insert dimensions for one size or all.
 
-Scripts and agents pass `{"profile": "<name>"}` to switch, `{"new_name": "<name>", "bed_x": 180}` to add and `{"profile": "<name>", "action": "delete"}` to delete. Without `profile` the call changes the active one. Profiles are saved per user, up to 30.
+Scripts and agents pass `{"profile": "<name>"}` to switch, `{"new_name": "<name>", "bed_x": 180}` to add, `{"profile": "<name>", "action": "delete"}` to delete and `{"action": "reset-holes", "size": "M3"}` to reset. Without `profile` the call changes the active one. Profiles are saved per user, up to 30.
 
 **Coming from 0.27.1 or older:** each name you saved a clearance under becomes a profile with the printer you had set. Insert dimensions saved before apply in every profile until you change or reset them there. The old settings stay stored unchanged.
+
+#### Plugin language
+
+Messages, dialog hints, notes and the values in the Preflight panel come in English (default) or German. SolidCraft does not tell plugins which language it shows, so you choose it once with the action **Set plugin language** (`{"action": "language", "language": "de"}`); it is saved per user. Dialog titles, field labels and panel column headings come from `plugin.json` and stay English, because the plugin API has no way to translate them. Replies that scripts read keep English values for status, fit and orientation.
+
+The texts live in one table, `crate/src/i18n.rs`, with the English text as the key. To add a language, add its table there and its choice to the `language` field of `printer-profile` in `plugin.json`.
 
 ### Print notes (`fdm-toolkit.print-notes`)
 
@@ -221,11 +243,11 @@ Clearance here is the difference in diameter between hole and pin. A fit that sl
 
 How well an insert holds depends on printer and material, so data sheet values are only a start. Set **Test for** to Heat-set insert:
 
-1. Choose the insert size and enter the insert's length. The plate gets 2 to 8 blind holes, 0.1 mm apart by default, with the size's saved or table value in the middle (hole 1 has one dot). Each hole has the depth and chamfer that Heat-set hole uses. A first hole diameter of your own replaces the automatic one.
+1. Choose the insert size and enter the insert's length. The plate gets 2 to 8 blind holes, 0.1 mm apart by default, with the size's saved or table value in the middle (hole 1 has one dot). Each hole has the depth and chamfer that Heat-set insert uses. A first hole diameter of your own replaces the automatic one.
 2. Print the plate with your usual settings and press an insert into each hole.
 3. In **Save test result**, choose Heat-set insert and the hole the insert sat in best. The list shows the holes of your last plate with their diameters; without a plate, enter size and diameter.
 
-The diameter goes into the printer profile together with the insert length. **Heat-set hole** and **Insert boss** prefill it from then on while that profile is active. Scripts call `fdm-toolkit.tolerance-test` with `{"test": "insert", "size": "M3"}` and `fdm-toolkit.tolerance-save` with `{"save": "insert", "hole": "3"}`.
+The diameter goes into the printer profile together with the insert length. **Heat-set insert or boss** prefills it, with and without a boss, from then on while that profile is active. Scripts call `fdm-toolkit.tolerance-test` with `{"test": "insert", "size": "M3"}` and `fdm-toolkit.tolerance-save` with `{"save": "insert", "hole": "3"}`.
 
 ### Fit pocket (`fdm-toolkit.fit-pocket`)
 
@@ -245,19 +267,23 @@ Each cut gets dowel holes so the pieces line up when glued: holes for pieces of 
 
 The pieces are ordinary bodies after a Split Body feature in the timeline; undo takes the whole split back.
 
-### Print-in-place hinge (`fdm-toolkit.pip-hinge`)
+### Hinge (`fdm-toolkit.pip-hinge`)
+
+**Type** chooses between a print-in-place hinge with a pin (default) and a living hinge.
+
+#### Print-in-place hinge
 
 Builds a hinge that prints in one piece and moves straight off the plate: two leaves (bodies `Hinge leaf A` and `Hinge leaf B`) with interleaved knuckles around a pin, placed 10 mm beside the existing bodies. The knuckles alternate A, B, A, … (an odd count, so leaf A holds the pin at both ends); the pin belongs to leaf A, and leaf B's knuckles are bored larger by the clearance. Every gap between the two leaves equals the clearance: the one you type, else the one saved with the tolerance test, else 0.3 mm. After building, the tool measures the gap with SolidCraft's clearance check and reports it.
 
 Print it as built, knuckles resting on the plate, without supports, then bend it once to break it loose. Defaults: 30 mm long, 5 knuckles, 8 mm knuckle diameter, 3.5 mm pin, 15 mm leaves, 3 mm thick.
 
+#### Living hinge
+
+With `"type": "living"` the tool cuts a groove straight across a flat plate, through the point picked on its top face and along X or Y, so that a thin web is left at the bottom and the plate folds there. The groove's floor is round, so the web has no sharp corner to tear from, and the web is exactly as thick as set (default 0.5 mm above the body's lowest point; the plate's bottom should be flat under the groove). Print it flat with the groove up: the web then lies on the plate with its lines along the fold. PP and PETG bend many times; PLA cracks after a few bends.
+
 ### Part label (`fdm-toolkit.part-label`)
 
 Sinks a line of text into a flat face, or raises it, centred on the point you pick, so printed parts can be told apart. Empty text uses the body's name. The text reads from outside the part on any flat face, the bottom included: on faces that point up or down it runs along X, on other faces it runs level with the text's top pointing up. Defaults: 5 mm letters, 0.4 mm deep, sunk. It is SolidCraft's own sketch text and Emboss feature, so both can be edited in the timeline.
-
-### Living hinge (`fdm-toolkit.living-hinge`)
-
-Cuts a groove straight across a flat plate, through the point picked on its top face and along X or Y, so that a thin web is left at the bottom and the plate folds there. The groove's floor is round, so the web has no sharp corner to tear from, and the web is exactly as thick as set (default 0.5 mm above the body's lowest point; the plate's bottom should be flat under the groove). Print it flat with the groove up: the web then lies on the plate with its lines along the fold. PP and PETG bend many times; PLA cracks after a few bends.
 
 ### Knurl (`fdm-toolkit.knurl`)
 
@@ -315,21 +341,15 @@ A barbed hose connector, made as a new body beside the design, standing upright 
 
 It prints without supports: the lower end's ramps rise at 45° or steeper and their steps face up, the upper end's steps are 45° cones instead of flat ledges, and the optional **hex grip** in the middle (size across flats automatic or your spanner size) has a 45° chamfer underneath. Set enough walls in your slicer that the barbs print solid, or it can leak.
 
-### Elephant foot chamfer (`fdm-toolkit.elephant-foot`)
-
-The first layer is pressed onto the plate and comes out wider than drawn: outlines grow and holes shrink at the bottom, so parts that fit elsewhere bind there. This tool puts a small 45° chamfer (default 0.4 mm) on every edge of the face a body is printed on, holes included. That face is the body's print face, or else every face pointing straight down at the body's lowest point. Edges are found by name from SolidCraft's exact model, and the chamfer is SolidCraft's own Chamfer feature, so it can be edited or removed in the timeline. A body with no flat face at its lowest point is left alone. If one edge cannot take the chamfer, for example because it is too short for the size, nothing is changed and SolidCraft's reason is shown: try a smaller size.
-
 ### Printable edges (`fdm-toolkit.printable-edges`)
 
-A rounded edge that faces down, along the bottom of a part or under a ledge, prints as an overhang that sags or needs support. This tool turns each such round into a 45° chamfer of the same size, which prints cleanly. It reads SolidCraft's overhang report along the body's build direction (its print face, or +Z), takes the rounds steeper than 45° that are a cylinder between two flat faces, deletes them with Delete Face so the two faces meet again, and chamfers that edge with SolidCraft's own Chamfer feature. Both features stay in the timeline.
+A rounded edge that faces down, along the bottom of a part or under a ledge, prints as an overhang that sags or needs support. By default this tool turns each such round into a 45° chamfer of the same size, which prints cleanly. It reads SolidCraft's overhang report along the body's build direction (its print face, or +Z), takes the rounds steeper than 45° that are a cylinder between two flat faces, deletes them with Delete Face so the two faces meet again, and chamfers that edge with SolidCraft's own Chamfer feature. Both features stay in the timeline.
 
 Left as they are, and listed in the reply: rounds that run smoothly into other rounds (for example rounded vertical edges meeting the bottom round in ball corners; change the fillet in the timeline instead), ball corners and other curved faces, inside rounds, and rounds whose chamfer would itself overhang.
 
-### Plugin language (`fdm-toolkit.language`)
+#### Elephant foot
 
-Messages, dialog hints, notes and the values in the Preflight panel come in English (default) or German. SolidCraft does not tell plugins which language it shows, so you choose it here once; it is saved per user. Dialog titles, field labels and panel column headings come from `plugin.json` and stay English, because the plugin API has no way to translate them. Replies that scripts read keep English values for status, fit and orientation.
-
-The texts live in one table, `crate/src/i18n.rs`, with the English text as the key. To add a language, add its table there and its choice to the `language` entry.
+The first layer is pressed onto the plate and comes out wider than drawn: outlines grow and holes shrink at the bottom, so parts that fit elsewhere bind there. With **Chamfer** set to **First layer (elephant foot)** (`"edges": "first-layer"`), the tool puts a small 45° chamfer (default 0.4 mm) on every edge of the face a body is printed on, holes included. That face is the body's print face, or else every face pointing straight down at the body's lowest point. Edges are found by name from SolidCraft's exact model, and the chamfer is SolidCraft's own Chamfer feature, so it can be edited or removed in the timeline. A body with no flat face at its lowest point is left alone. If one edge cannot take the chamfer, for example because it is too short for the size, nothing is changed and SolidCraft's reason is shown: try a smaller size.
 
 ## In SolidCraft
 
@@ -377,6 +397,18 @@ solidcraft-workshop.json  listing for the Workshop and plugin directories
 - **[Enclosures](https://workshop.solidcraft.io/plugin/hainlein/enclosures)** — Generate parametric electronics cases ready for heat-set inserts and preflight checks.
 - **[Rack Maker](https://workshop.solidcraft.io/plugin/hainlein/rack-maker)** — Create 10-inch and 19-inch homelab rack panels and trays sized for your printer bed.
 - **[Wall Mounts](https://workshop.solidcraft.io/plugin/hainlein/wall-mounts)** — Attach SKÅDIS, openGrid, HSW, and French cleat mounts to any flat face.
+- **[Project Bundle Exporter](https://workshop.solidcraft.io/plugin/hainlein/project-bundle-export)** — Export all bodies as STL and OBJ with a parts list, filament weight and cost.
+- **[Workshop Jigs](https://workshop.solidcraft.io/plugin/hainlein/workshop-jigs)** — Make a drilling template from the holes of your part.
+- **[Fan & Airflow](https://github.com/Hainlein4711/solidcraft-fan-airflow)** — Guards, filter frames and duct adapters for 40 to 140 mm fans.
+
+## More plugins by hainlein
+
+All free and open source:
+
+- **Electronics:** [Enclosures](https://workshop.solidcraft.io/plugin/hainlein/enclosures), [Reference Parts](https://workshop.solidcraft.io/plugin/hainlein/reference-parts), [KiCad PCB Importer](https://workshop.solidcraft.io/plugin/hainlein/kicad-import), [OLED Mockup](https://workshop.solidcraft.io/plugin/hainlein/oled-mockup), [Rack Maker](https://workshop.solidcraft.io/plugin/hainlein/rack-maker), [Smart Home Mounts](https://workshop.solidcraft.io/plugin/hainlein/smarthome-mounts), [Fan & Airflow](https://github.com/Hainlein4711/solidcraft-fan-airflow)
+- **Workshop:** [Brackets](https://workshop.solidcraft.io/plugin/hainlein/brackets), [Extrusion Kit](https://workshop.solidcraft.io/plugin/hainlein/extrusion-kit), [Wall Mounts](https://workshop.solidcraft.io/plugin/hainlein/wall-mounts), [Tool Inserts](https://workshop.solidcraft.io/plugin/hainlein/tool-inserts), [Workshop Jigs](https://workshop.solidcraft.io/plugin/hainlein/workshop-jigs), [Joinery](https://workshop.solidcraft.io/plugin/hainlein/joinery), [Vac Adapter](https://workshop.solidcraft.io/plugin/hainlein/vac-adapter), [Cable Chain](https://workshop.solidcraft.io/plugin/hainlein/cable-chain)
+- **3D printing:** [FDM Mounts & Hardware](https://workshop.solidcraft.io/plugin/hainlein/fdm-mounts), [Project Bundle Exporter](https://workshop.solidcraft.io/plugin/hainlein/project-bundle-export), [OpenSCAD Subset Importer](https://workshop.solidcraft.io/plugin/hainlein/openscad-import), [ArcWeave](https://workshop.solidcraft.io/plugin/hainlein/arcweave), [ArcWeave Exporter](https://workshop.solidcraft.io/plugin/hainlein/arcweave-export)
+- **Hobby:** [Board Game Inserts](https://workshop.solidcraft.io/plugin/hainlein/boardgame-inserts), [Keyboard Plates](https://workshop.solidcraft.io/plugin/hainlein/keyboard-plates), [KLE Keyboard Plate Importer](https://workshop.solidcraft.io/plugin/hainlein/kle-import), [Camera Rig](https://workshop.solidcraft.io/plugin/hainlein/camera-rig), [Astro Mounts](https://workshop.solidcraft.io/plugin/hainlein/astro-mounts), [FPV Parts](https://workshop.solidcraft.io/plugin/hainlein/fpv-parts), [Model Rocketry](https://workshop.solidcraft.io/plugin/hainlein/rocketry), [Sim Rig](https://workshop.solidcraft.io/plugin/hainlein/sim-rig), [Bike & Vanlife](https://workshop.solidcraft.io/plugin/hainlein/bike-vanlife), [Hydro & Aqua](https://workshop.solidcraft.io/plugin/hainlein/hydro-aqua)
 
 ## Feedback & Tool Requests
 

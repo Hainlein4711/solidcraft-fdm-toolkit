@@ -1,6 +1,16 @@
 {
-  "entry": "language",
+  "entry": "printer-profile",
   "design": "block.sc",
-  "params": {"language": "de"},
-  "expect": {"reply": {"result": {"language": "de", "message": "Plugin-Sprache: Deutsch"}}}
+  "params": {
+    "action": "language",
+    "language": "de"
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "language": "de",
+        "message": "Plugin-Sprache: Deutsch"
+      }
+    }
+  }
 }

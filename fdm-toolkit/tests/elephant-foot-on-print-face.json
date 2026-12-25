@@ -1,7 +1,8 @@
 {
-  "entry": "elephant-foot",
+  "entry": "printable-edges",
   "design": "tee-print-face.sc",
   "params": {
+    "edges": "first-layer",
     "bodies": [
       {
         "type": "body",
