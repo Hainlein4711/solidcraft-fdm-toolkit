@@ -8,6 +8,7 @@ CLI="${SOLIDCRAFT_CLI:-solidcraft-cli}"
 wasm-tools component new crate/target/wasm32-unknown-unknown/release/fdm_toolkit.wasm -o fdm-toolkit/fdm-toolkit.wasm
 "$CLI" plugin check fdm-toolkit
 "$CLI" plugin test fdm-toolkit --require-cases
+SOLIDCRAFT_CLI="$CLI" node scripts/check-reuse.mjs fdm-toolkit
 rm -f fdm-toolkit.zip
 (cd fdm-toolkit && zip -rq ../fdm-toolkit.zip plugin.json fdm-toolkit.wasm icons)
 echo "done: fdm-toolkit.zip"

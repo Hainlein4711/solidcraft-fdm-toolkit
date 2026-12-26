@@ -47,6 +47,7 @@ mod i18n;
 mod insert_test;
 mod knurl;
 mod label;
+mod names;
 mod notes;
 mod nut;
 mod orient;
@@ -123,6 +124,7 @@ mod component {
         use super::craft::plugin::commands;
         use super::{PluginError, Value, json};
         use crate::host;
+        use crate::names;
 
         thread_local! {
             /// This run's last `inspect.measure` reply: the names the design has.
@@ -132,6 +134,7 @@ mod component {
         /// Forgets the last run's design.
         pub fn start() {
             MEASURED.set(None);
+            names::start();
         }
 
         pub fn run(command: &str, args: &str) -> Result<String, PluginError> {
@@ -141,7 +144,7 @@ mod component {
                 return Ok(reply);
             }
             if !args.contains("\"body_name\"") {
-                return commands::run(command, args);
+                return names::run(command, args);
             }
             let mut call: Value = super::parse(args)?;
             if MEASURED.with_borrow(Option::is_none) {
