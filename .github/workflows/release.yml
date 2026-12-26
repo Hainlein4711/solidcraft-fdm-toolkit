@@ -89,6 +89,25 @@ jobs:
           sha256sum "$zip_name" > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
+      - name: Download solidcraft-cli
+        env:
+          CLI_VERSION: 0.70.0
+          CLI_SHA256: 673912e367351a49bf4f58559508be53e22372fbb785bbdb9a438c5c567003ff
+        run: |
+          name="solidcraft-cli-$CLI_VERSION-linux-x86_64"
+          mkdir -p "$RUNNER_TEMP/solidcraft"
+          cd "$RUNNER_TEMP/solidcraft"
+          curl -fsSL --retry 3 -o cli.tar.gz "https://github.com/tangency-labs/solidcraft/releases/download/v$CLI_VERSION/$name.tar.gz"
+          echo "$CLI_SHA256  cli.tar.gz" | sha256sum -c -
+          tar -xzf cli.tar.gz
+          echo "SOLIDCRAFT_CLI=$RUNNER_TEMP/solidcraft/$name/solidcraft-cli" >> "$GITHUB_ENV"
+
+      - name: Test the package
+        run: |
+          "$SOLIDCRAFT_CLI" plugin check fdm-toolkit
+          "$SOLIDCRAFT_CLI" plugin test fdm-toolkit --require-cases
+          node scripts/check-reuse.mjs fdm-toolkit
+
       - uses: actions/upload-artifact@v4
         with:
           name: fdm-toolkit

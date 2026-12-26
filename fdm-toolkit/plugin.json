@@ -1,7 +1,7 @@
 {
   "id": "fdm-toolkit",
   "name": "FDM Toolkit",
-  "version": "0.30.0",
+  "version": "0.30.1",
   "description": "Design helpers for FDM 3D printing: heat-set inserts & bosses, nut pockets & side slots, print orientation, Preflight panel, tolerance calibration, hinges, snap-fits & more.",
   "capabilities": [
     "commands@0.2",
@@ -13,6 +13,7 @@
   "runtime": {
     "module": "fdm-toolkit.wasm",
     "commands": [
+      "document.inspect",
       "solid.hole",
       "model.faces",
       "inspect.overhang.report",
