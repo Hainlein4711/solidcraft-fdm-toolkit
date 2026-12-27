@@ -1668,7 +1668,8 @@
           "title": "Part label & colour inlay",
           "x-solidcraft-field-order": "declared",
           "required": [
-            "face"
+            "face",
+            "profiles"
           ],
           "properties": {
             "face": {
