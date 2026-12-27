@@ -1,7 +1,7 @@
 {
   "id": "fdm-toolkit",
   "name": "FDM Toolkit",
-  "version": "0.30.1",
+  "version": "0.30.2",
   "description": "Design helpers for FDM 3D printing: heat-set inserts & bosses, nut pockets & side slots, print orientation, Preflight panel, tolerance calibration, hinges, snap-fits & more.",
   "capabilities": [
     "commands@0.2",
@@ -329,6 +329,7 @@
             "nut_type": {
               "type": "string",
               "title": "Nut type",
+              "description": "Shape of the nut the pocket is made for. The sizes follow DIN 934 for hex nuts and DIN 562 for square nuts.",
               "default": "hex",
               "oneOf": [
                 {
@@ -2526,6 +2527,7 @@
             "size": {
               "type": "string",
               "title": "Screw size",
+              "description": "Sets the hole diameter for a screw that passes through. The clearance below is added to it.",
               "default": "M4",
               "oneOf": [
                 {
@@ -2569,6 +2571,7 @@
             "diameter": {
               "type": "number",
               "title": "Custom diameter (0 = preset)",
+              "description": "Replaces the diameter of the screw size. Required for a custom diameter, otherwise 0 uses the value from the list.",
               "default": 0.0,
               "minimum": 0.0,
               "maximum": 60.0,
@@ -2577,6 +2580,7 @@
             "depth": {
               "type": "number",
               "title": "Hole depth",
+              "description": "How deep the hole goes into the part, measured from the picked face.",
               "default": 12.0,
               "minimum": 1.0,
               "maximum": 200.0,
@@ -2585,6 +2589,7 @@
             "chamfer": {
               "type": "number",
               "title": "Entry chamfer",
+              "description": "Widens the edge of the hole so the screw goes in easily. 0 leaves the edge sharp.",
               "default": 0.4,
               "minimum": 0.0,
               "maximum": 4.0,
@@ -2594,6 +2599,7 @@
             "angle": {
               "type": "number",
               "title": "Roof rotation angle",
+              "description": "Turns the pointed roof around the hole. At 0 it points up on a wall. Turn it if your part prints in another position.",
               "default": 0.0,
               "minimum": 0.0,
               "maximum": 360.0,
@@ -2602,6 +2608,7 @@
             "clearance": {
               "type": "number",
               "title": "Clearance per side",
+              "description": "Added all around the hole. Starts with your saved value from the tolerance test, if there is one.",
               "default": 0.2,
               "minimum": 0.0,
               "maximum": 2.0,
@@ -2650,6 +2657,7 @@
             "size": {
               "type": "string",
               "title": "DIN 912 screw size",
+              "description": "Sets the pocket and the hole for a socket head cap screw. The fields below replace single values.",
               "default": "M4",
               "oneOf": [
                 {
@@ -2689,6 +2697,7 @@
             "head_diameter": {
               "type": "number",
               "title": "Head diameter (0 = preset)",
+              "description": "Replaces the head diameter of the screw size. 0 uses the value from the list; a custom screw needs its own.",
               "default": 0.0,
               "minimum": 0.0,
               "maximum": 60.0,
@@ -2697,6 +2706,7 @@
             "shank_diameter": {
               "type": "number",
               "title": "Shank diameter (0 = preset)",
+              "description": "Replaces the hole diameter for the shank. 0 uses the value from the list; a custom screw needs its own.",
               "default": 0.0,
               "minimum": 0.0,
               "maximum": 50.0,
@@ -2705,6 +2715,7 @@
             "head_depth": {
               "type": "number",
               "title": "Head pocket depth (0 = preset)",
+              "description": "How deep the head sinks in. 0 uses the head height plus 0.4 mm; a custom screw needs its own value.",
               "default": 0.0,
               "minimum": 0.0,
               "maximum": 40.0,
@@ -2713,6 +2724,7 @@
             "total_depth": {
               "type": "number",
               "title": "Total hole depth",
+              "description": "From the picked face to the end of the shank hole. Must be more than the head pocket plus the bridge plus 0.5 mm.",
               "default": 20.0,
               "minimum": 2.0,
               "maximum": 200.0,
@@ -2721,6 +2733,7 @@
             "layer_height": {
               "type": "number",
               "title": "Sacrificial bridge thickness",
+              "description": "A thin closed layer between head pocket and hole, so the hole prints without supports. Use one layer height and pierce it after printing.",
               "default": 0.2,
               "minimum": 0.1,
               "maximum": 0.6,
@@ -2730,6 +2743,7 @@
             "clearance": {
               "type": "number",
               "title": "Clearance per side",
+              "description": "Added all around the head pocket and the hole. Starts with your saved value from the tolerance test, if there is one.",
               "default": 0.2,
               "minimum": 0.0,
               "maximum": 2.0,
