@@ -1,7 +1,7 @@
 {
   "id": "fdm-toolkit",
   "name": "FDM Toolkit",
-  "version": "0.30.2",
+  "version": "0.31.1",
   "description": "Design helpers for FDM 3D printing: heat-set inserts & bosses, nut pockets & side slots, print orientation, Preflight panel, tolerance calibration, hinges, snap-fits & more.",
   "capabilities": [
     "commands@0.2",
@@ -44,7 +44,8 @@
       "solid.extrude",
       "solid.combine",
       "view.fit",
-      "plugin.preview"
+      "plugin.preview",
+      "appearance.assign"
     ],
     "entries": [
       {
@@ -1665,16 +1666,17 @@
         "effect": "edit",
         "input_schema": {
           "type": "object",
-          "title": "Part label",
+          "title": "Part label & colour inlay",
           "x-solidcraft-field-order": "declared",
           "required": [
-            "face"
+            "face",
+            "profiles"
           ],
           "properties": {
             "face": {
               "type": "array",
               "title": "Position",
-              "description": "A point on a flat face: the text is centred there and reads from outside.",
+              "description": "A point on a flat face: the text is centred there and reads from outside. For a sketch, any point on the face it goes into.",
               "minItems": 1,
               "maxItems": 1,
               "x-solidcraft-selection": {
@@ -1684,34 +1686,9 @@
                 ]
               }
             },
-            "text": {
-              "type": "string",
-              "title": "Text",
-              "default": "",
-              "maxLength": 60,
-              "description": "One line. Empty: the body's name."
-            },
-            "height": {
-              "type": "number",
-              "title": "Letter height",
-              "default": 5,
-              "minimum": 1,
-              "maximum": 50,
-              "unit": "mm",
-              "description": "Height of the capitals. Below 4 mm, letters print poorly on most nozzles."
-            },
-            "depth": {
-              "type": "number",
-              "title": "Depth",
-              "default": 0.4,
-              "minimum": 0.1,
-              "maximum": 5,
-              "unit": "mm",
-              "description": "How deep the text is sunk or how high it is raised. Two layers are usually enough."
-            },
             "relief": {
               "type": "string",
-              "title": "Relief",
+              "title": "Style",
               "default": "sunk",
               "oneOf": [
                 {
@@ -1721,19 +1698,151 @@
                 {
                   "const": "raised",
                   "title": "Raised from the face"
+                },
+                {
+                  "const": "inlay",
+                  "title": "Flush colour inlay (own body)"
                 }
               ],
-              "description": "Sunk text also works on the face that lies on the plate."
+              "description": "Sunk text also works on the face that lies on the plate. An inlay is flush with the face and a body of its own, for a second filament."
+            },
+            "shape": {
+              "type": "string",
+              "title": "Inlay shape",
+              "default": "text",
+              "oneOf": [
+                {
+                  "const": "text",
+                  "title": "Text"
+                },
+                {
+                  "const": "sketch",
+                  "title": "Areas of a sketch"
+                }
+              ],
+              "description": "A line of text, or a logo or pattern you have drawn or imported as a sketch.",
+              "x-solidcraft-visible-when": {
+                "field": "relief",
+                "eq": "inlay"
+              }
+            },
+            "profiles": {
+              "type": "array",
+              "title": "Sketch areas",
+              "minItems": 1,
+              "maxItems": 256,
+              "description": "Closed areas of one sketch that lies on the face or parallel to it. What reaches past the part is left off.",
+              "x-solidcraft-selection": {
+                "version": 1,
+                "accept": [
+                  "profile"
+                ]
+              },
+              "x-solidcraft-visible-when": {
+                "field": "shape",
+                "eq": "sketch"
+              }
+            },
+            "whole_sketch": {
+              "type": "boolean",
+              "title": "Whole sketch",
+              "default": false,
+              "description": "Pick one area and take them all. An area inside another is left out, the next one in is filled again, as in the letter O.",
+              "x-solidcraft-visible-when": {
+                "field": "shape",
+                "eq": "sketch"
+              }
+            },
+            "text": {
+              "type": "string",
+              "title": "Text",
+              "default": "",
+              "maxLength": 60,
+              "description": "One line. Empty: the body's name.",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "shape",
+                  "eq": "sketch"
+                }
+              }
+            },
+            "height": {
+              "type": "number",
+              "title": "Letter height",
+              "default": 5,
+              "minimum": 1,
+              "maximum": 50,
+              "unit": "mm",
+              "description": "Height of the capitals. Below 4 mm, letters print poorly on most nozzles.",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "shape",
+                  "eq": "sketch"
+                }
+              }
+            },
+            "depth": {
+              "type": "number",
+              "title": "Depth",
+              "default": 0.4,
+              "minimum": 0.1,
+              "maximum": 5,
+              "unit": "mm",
+              "description": "How deep the text or inlay goes into the face, or how high the text is raised. Two layers are usually enough; use three or more if the part's colour shows through a light inlay."
+            },
+            "colour": {
+              "type": "string",
+              "title": "Inlay colour",
+              "default": "black",
+              "oneOf": [
+                {
+                  "const": "black",
+                  "title": "Black"
+                },
+                {
+                  "const": "white",
+                  "title": "White"
+                },
+                {
+                  "const": "grey",
+                  "title": "Grey"
+                },
+                {
+                  "const": "red",
+                  "title": "Red"
+                },
+                {
+                  "const": "orange",
+                  "title": "Orange"
+                },
+                {
+                  "const": "yellow",
+                  "title": "Yellow"
+                },
+                {
+                  "const": "green",
+                  "title": "Green"
+                },
+                {
+                  "const": "blue",
+                  "title": "Blue"
+                }
+              ],
+              "description": "How the inlay looks in SolidCraft and in a 3MF. The slicer decides which filament prints it.",
+              "x-solidcraft-visible-when": {
+                "field": "relief",
+                "eq": "inlay"
+              }
             }
           },
           "x-solidcraft-icon": "icons/part-label.svg",
-          "x-solidcraft-submit-label": "Add Part Label"
+          "x-solidcraft-submit-label": "Add Label or Inlay"
         },
         "slots": [
           {
             "kind": "ribbon",
             "name": "Model",
-            "label": "Part label"
+            "label": "Part label & colour inlay"
           }
         ]
       },

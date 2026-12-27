@@ -1026,9 +1026,16 @@ mod component {
             "model.faces",
             &json!({ "body": l.body }).to_string(),
         )?)?;
-        let (x, y) = label::face_normal(&faces, l.index)
-            .and_then(label::frame)
+        let n = label::face_normal(&faces, l.index)
             .ok_or_else(|| invalid("face", t("pick a flat face")))?;
+        if let Some(areas) = &l.areas {
+            let query = json!({ "sketch_counts": true, "timeline": false, "bodies": false });
+            let doc = parse(&commands::run("document.inspect", &query.to_string())?)?;
+            let plane = label::sketch_plane(&doc, areas.sketch)
+                .ok_or_else(|| invalid("profiles", t("pick areas of a flat sketch")))?;
+            return colour_inlay(&l, &json!(areas.sketch), plane, n, None);
+        }
+        let (x, y) = label::frame(n).ok_or_else(|| invalid("face", t("pick a flat face")))?;
         let text = if l.text.is_empty() {
             l.body.clone()
         } else {
@@ -1044,9 +1051,33 @@ mod component {
             &label::text_call(&text, l.height).to_string(),
         )?;
         let finished = parse(&commands::run("sketch.finish", "{}")?)?;
+        if l.relief == label::Relief::Inlay {
+            return colour_inlay(&l, &id, (l.point, n), n, Some(&text));
+        }
         commands::run("solid.emboss", &label::emboss_call(&l, &id).to_string())?;
         let profiles = finished.get("profiles").and_then(Value::as_u64);
         Ok(label::reply(&l, &text, profiles).to_string())
+    }
+
+    /// The sketch's areas as a body of their own, flush in the face, for a second filament.
+    fn colour_inlay(
+        l: &label::Label,
+        sketch: &Value,
+        plane: ([f64; 3], [f64; 3]),
+        n: [f64; 3],
+        text: Option<&str>,
+    ) -> Result<String, PluginError> {
+        let call = label::inlay_call(l, sketch, plane, n).map_err(from_plan)?;
+        let made = commands::run("solid.extrude", &call.to_string())?;
+        let inlay = created(&made, "Inlay");
+        for call in label::fit_calls(l, &inlay) {
+            commands::run("solid.combine", &call.to_string())?;
+        }
+        commands::run(
+            "appearance.assign",
+            &label::colour_call(l, &inlay).to_string(),
+        )?;
+        Ok(label::inlay_reply(l, &inlay, text).to_string())
     }
 
     fn teardrop_hole(params: &Value) -> Result<String, PluginError> {

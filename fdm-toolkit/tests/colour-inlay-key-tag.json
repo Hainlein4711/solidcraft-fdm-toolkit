@@ -1,0 +1,38 @@
+{
+  "entry": "part-label",
+  "design": "key-tag.sc",
+  "params": {
+    "face": [
+      {
+        "type": "face",
+        "body": "Key tag",
+        "index": 0,
+        "point": [
+          37,
+          11,
+          3
+        ]
+      }
+    ],
+    "relief": "inlay",
+    "text": "GARAGE",
+    "height": 8,
+    "depth": 0.6
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "body": "Key tag",
+        "inlay": "Key tag inlay",
+        "text": "GARAGE"
+      }
+    },
+    "model": {
+      "body_count": 2,
+      "total": {
+        "volume_mm3": 4072.387144
+      }
+    },
+    "tolerance": 1e-06
+  }
+}

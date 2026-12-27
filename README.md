@@ -29,7 +29,7 @@ In SolidCraft's Model tab every category below is one ribbon button with a drop-
 | **FDM Print Prep** | `orient-for-print`, `arrange`, `split-for-printer`, `printable-edges` (rounds that face down, or elephant foot), `print-notes` |
 | **FDM Fit** | `tolerance-test`, `tolerance-save`, `apply-clearance`, `fit-pocket` |
 | **FDM Mechanisms** | `pip-hinge` (print-in-place or living hinge), `snap-fit`, `flexure` |
-| **FDM Functional** | `lightweight-pattern`, `knurl`, `cable-channel`, `hose-barb`, `part-label` |
+| **FDM Functional** | `lightweight-pattern`, `knurl`, `cable-channel`, `hose-barb`, `part-label` (sunk, raised, or a flush colour inlay for two filaments) |
 | **FDM Settings** | `printer-profile` (profiles, reset of saved insert holes, plugin language) |
 
 ### Tools that moved in 0.30.0
@@ -281,9 +281,20 @@ Print it as built, knuckles resting on the plate, without supports, then bend it
 
 With `"type": "living"` the tool cuts a groove straight across a flat plate, through the point picked on its top face and along X or Y, so that a thin web is left at the bottom and the plate folds there. The groove's floor is round, so the web has no sharp corner to tear from, and the web is exactly as thick as set (default 0.5 mm above the body's lowest point; the plate's bottom should be flat under the groove). Print it flat with the groove up: the web then lies on the plate with its lines along the fold. PP and PETG bend many times; PLA cracks after a few bends.
 
-### Part label (`fdm-toolkit.part-label`)
+### Part label & colour inlay (`fdm-toolkit.part-label`)
 
-Sinks a line of text into a flat face, or raises it, centred on the point you pick, so printed parts can be told apart. Empty text uses the body's name. The text reads from outside the part on any flat face, the bottom included: on faces that point up or down it runs along X, on other faces it runs level with the text's top pointing up. Defaults: 5 mm letters, 0.4 mm deep, sunk. It is SolidCraft's own sketch text and Emboss feature, so both can be edited in the timeline.
+Sinks a line of text into a flat face, raises it, or fills it flush with the face in a second colour, centred on the point you pick, so printed parts can be told apart. Empty text uses the body's name. The text reads from outside the part on any flat face, the bottom included: on faces that point up or down it runs along X, on other faces it runs level with the text's top pointing up. Defaults: 5 mm letters, 0.4 mm deep, sunk. It is SolidCraft's own sketch text and, for sunk and raised text, its Emboss feature, so both can be edited in the timeline.
+
+#### Colour inlay
+
+With **Style** set to the flush colour inlay (`"relief": "inlay"`), the shape becomes a body of its own, named after the part ("Sign inlay"), that sits exactly in a matching pocket of the part, without a gap or an overlap. All letters or areas together are one body, so in the slicer you assign the second filament once.
+
+- **Text**: as above. **Areas of a sketch** (`"shape": "sketch"`): pick closed areas of a sketch you have drawn or imported, such as a logo, and any point on the face it goes into. The sketch lies on that face or parallel to it. **Whole sketch** takes every closed area once you have picked one; an area inside another is left out and the next one in is filled again, as in the letter O.
+- What reaches past the edge of the part or over a hole is left off. An inlay deeper than the part is thick goes right through.
+- The colour is how the body looks in SolidCraft; a 3MF carries it too.
+- **For printing**, export both bodies together. SolidCraft writes them as two objects in one 3MF; in the slicer, join them into one object with two parts before you arrange the plate, so they stay in place, and give each part its filament. A face printed on the plate gives the cleanest inlay.
+
+![Colour inlay](images/colour-inlay.png)
 
 ### Knurl (`fdm-toolkit.knurl`)
 
@@ -377,7 +388,7 @@ Exactly one zip per release, otherwise “Install from URL” refuses it.
 
 ## Discovery
 
-`solidcraft-workshop.json` describes the plugin for the SolidCraft Workshop and plugin directories: name, summary, licence, category, tags, package asset and preview image. The images `images/heat-set-holes.png` and `images/tolerance-test.png` are made from the `.json` script of the same name with `solidcraft-cli snapshot images/<name>.json --out images/<name>.png --width 1280 --height 800 --no-axes`. The other images show the result of a test case: `solidcraft-cli plugin test fdm-toolkit --out out` keeps each case's design, and `solidcraft-cli snapshot --in out/<case>.sc --out images/<name>.png --width 1280 --height 800 --view iso --quality fine --no-axes` draws it. The cases are `printable-edges-rounded-block` (printable-edges), `pip-hinge-on-empty-design` (print-in-place-hinge), `part-label-body-name-raised` (part-label), `living-hinge-across-block` (living-hinge), `knurl-knob` (knurl), `knurl-knob-diamonds` (knurl-diamond), `split-plate-in-four` (split-for-printer) `lightweight-pattern-wall-hexagons` (lightweight-pattern), `flexure-meander-spring` (flexure), `cable-channel-exits-and-holes` (cable-channel), `hose-barb-coupler-with-hex` (hose-barb), `fit-pocket-round-without-part` (fit-pocket) and `snap-fit-lid-to-tray` (snap-fit, drawn with `--section y=15 --camera {"target":[25,15,11],"yaw":2.4,"pitch":0.35,"distance":75}` instead of `--view iso`). The repository also needs the topic `solidcraft-plugin`.
+`solidcraft-workshop.json` describes the plugin for the SolidCraft Workshop and plugin directories: name, summary, licence, category, tags, package asset and preview image. The images `images/heat-set-holes.png` and `images/tolerance-test.png` are made from the `.json` script of the same name with `solidcraft-cli snapshot images/<name>.json --out images/<name>.png --width 1280 --height 800 --no-axes`. The other images show the result of a test case: `solidcraft-cli plugin test fdm-toolkit --out out` keeps each case's design, and `solidcraft-cli snapshot --in out/<case>.sc --out images/<name>.png --width 1280 --height 800 --view iso --quality fine --no-axes` draws it. The cases are `printable-edges-rounded-block` (printable-edges), `pip-hinge-on-empty-design` (print-in-place-hinge), `part-label-body-name-raised` (part-label), `colour-inlay-key-tag` (colour-inlay), `living-hinge-across-block` (living-hinge), `knurl-knob` (knurl), `knurl-knob-diamonds` (knurl-diamond), `split-plate-in-four` (split-for-printer) `lightweight-pattern-wall-hexagons` (lightweight-pattern), `flexure-meander-spring` (flexure), `cable-channel-exits-and-holes` (cable-channel), `hose-barb-coupler-with-hex` (hose-barb), `fit-pocket-round-without-part` (fit-pocket) and `snap-fit-lid-to-tray` (snap-fit, drawn with `--section y=15 --camera {"target":[25,15,11],"yaw":2.4,"pitch":0.35,"distance":75}` instead of `--view iso`). The repository also needs the topic `solidcraft-plugin`.
 
 ## Layout
 

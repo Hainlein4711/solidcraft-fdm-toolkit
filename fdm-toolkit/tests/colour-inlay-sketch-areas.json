@@ -1,0 +1,48 @@
+{
+  "entry": "part-label",
+  "design": "sign-with-logo.sc",
+  "params": {
+    "relief": "inlay",
+    "face": [
+      {
+        "type": "face",
+        "body": "Sign",
+        "index": 0,
+        "point": [
+          5,
+          5,
+          5
+        ]
+      }
+    ],
+    "shape": "sketch",
+    "profiles": [
+      {
+        "type": "profile",
+        "sketch": 2,
+        "index": 0
+      },
+      {
+        "type": "profile",
+        "sketch": 2,
+        "index": 3
+      }
+    ]
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "body": "Sign",
+        "relief": "inlay",
+        "sketch": 2
+      }
+    },
+    "model": {
+      "body_count": 2,
+      "total": {
+        "volume_mm3": 12000
+      }
+    },
+    "tolerance": 1e-06
+  }
+}
