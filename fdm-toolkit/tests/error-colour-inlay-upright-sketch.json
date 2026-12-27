@@ -1,0 +1,30 @@
+{
+  "entry": "part-label",
+  "design": "sign-with-logo.sc",
+  "params": {
+    "relief": "inlay",
+    "face": [
+      {
+        "type": "face",
+        "body": "Sign",
+        "index": 0,
+        "point": [
+          5,
+          5,
+          5
+        ]
+      }
+    ],
+    "shape": "sketch",
+    "profiles": [
+      {
+        "type": "profile",
+        "sketch": 4,
+        "index": 0
+      }
+    ]
+  },
+  "expect": {
+    "error": "invalid_input"
+  }
+}

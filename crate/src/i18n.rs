@@ -503,8 +503,32 @@ const DE: &[(&str, &str)] = &[
     ("pick a flat face", "eine ebene Fläche wählen"),
     ("one line only", "nur eine Zeile"),
     (
-        "must be `sunk` or `raised`",
-        "muss `sunk` oder `raised` sein",
+        "must be `sunk`, `raised` or `inlay`",
+        "muss `sunk`, `raised` oder `inlay` sein",
+    ),
+    (
+        "pick at least one closed area of a sketch",
+        "mindestens eine geschlossene Fläche einer Skizze wählen",
+    ),
+    (
+        "pick areas of one sketch only",
+        "nur Flächen aus einer einzigen Skizze wählen",
+    ),
+    (
+        "pick areas of a flat sketch",
+        "Flächen einer ebenen Skizze wählen",
+    ),
+    (
+        "the sketch must lie on the picked face or parallel to it",
+        "die Skizze muss auf der gewählten Fläche liegen oder parallel zu ihr sein",
+    ),
+    (
+        "pick a colour from the list",
+        "eine Farbe aus der Liste wählen",
+    ),
+    (
+        "Export both bodies together and keep them in place in the slicer as parts of one object; give the inlay its own filament.",
+        "Beide Körper zusammen exportieren und im Slicer als Teile eines Objekts an ihrem Platz lassen; der Einlage ein eigenes Filament geben.",
     ),
     // living hinge
     (
