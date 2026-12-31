@@ -68,7 +68,7 @@ mod component {
     use craft::plugin::log::Level;
     use craft::plugin::types::{FieldFailure, PluginError, Value as Cell};
     use craft::plugin::ui;
-    use craft::plugin::{control, design_state, log, user_storage};
+    use craft::plugin::{control, design_state, forms, log, storage, user_storage};
     use exports::craft::plugin::dialog_provider;
     use exports::craft::plugin::entry::Guest;
     use exports::craft::plugin::ui_provider;
@@ -267,9 +267,67 @@ mod component {
                     }
                     Ok(reply.to_string())
                 }
+                "edit-last" => run_edit_last(),
                 _ => Err(invalid("entry", tf("unknown entry `{0}`", &[&entry]))),
             };
+            if result.is_ok()
+                && !is_preview()
+                && !matches!(
+                    entry.as_str(),
+                    "edit-last"
+                        | "preflight"
+                        | "preflight-gaps"
+                        | "preflight-fix"
+                        | "preflight-changed"
+                        | "printer-profile"
+                        | "tolerance-save"
+                        | "print-notes"
+                )
+            {
+                let saved = json!({ "entry": entry, "params": params });
+                let _ = storage::put_blob(
+                    "last_run.json",
+                    saved.to_string().as_bytes(),
+                    false,
+                    false,
+                );
+            }
             result.map_err(|e| name_field(&entry, e))
+        }
+    }
+
+    fn run_edit_last() -> Result<String, PluginError> {
+        let Ok(bytes) = storage::get_blob(None, "last_run.json", 0, 1_048_576) else {
+            return Err(invalid(
+                "edit-last",
+                "no previous FDM Toolkit feature found in this design yet: run a feature tool first",
+            ));
+        };
+        if bytes.is_empty() {
+            return Err(invalid(
+                "edit-last",
+                "no previous FDM Toolkit feature found in this design yet: run a feature tool first",
+            ));
+        }
+        let text = String::from_utf8(bytes)
+            .map_err(|e| invalid("edit-last", format!("invalid stored UTF-8: {e}")))?;
+        let saved: Value = serde_json::from_str(&text)
+            .map_err(|e| invalid("edit-last", format!("invalid stored JSON: {e}")))?;
+        let entry = saved
+            .get("entry")
+            .and_then(Value::as_str)
+            .filter(|s| !s.is_empty())
+            .ok_or_else(|| invalid("edit-last", "stored run has no entry name"))?;
+        let params = saved.get("params").cloned().unwrap_or_else(|| json!({}));
+        match forms::open(entry, &params.to_string()) {
+            Ok(()) => Ok(json!({"opened": true, "entry": entry, "params": params}).to_string()),
+            Err(_) => Ok(json!({
+                "opened": false,
+                "entry": entry,
+                "params": params,
+                "note": "Run Edit Last Part interactively in SolidCraft to reopen the pre-filled dialog."
+            })
+            .to_string()),
         }
     }
 
@@ -1048,7 +1106,7 @@ mod component {
         let id = sketch.get("sketch").cloned().unwrap_or(Value::Null);
         commands::run(
             "sketch.text",
-            &label::text_call(&text, l.height).to_string(),
+            &label::text_call(&text, l.height, &l.font).to_string(),
         )?;
         let finished = parse(&commands::run("sketch.finish", "{}")?)?;
         if l.relief == label::Relief::Inlay {

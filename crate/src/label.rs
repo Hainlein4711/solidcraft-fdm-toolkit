@@ -19,6 +19,7 @@ use crate::i18n::{t, tf};
 const HEIGHT: (f64, f64) = (1.0, 50.0);
 const DEPTH: (f64, f64) = (0.1, 5.0);
 const MAX_TEXT: usize = 60;
+const MAX_FONT: usize = 200;
 /// Faces whose normal is this close to ±Z count as up or down (cosine).
 const LEVEL: f64 = 0.9;
 /// A sketch this close to the face (mm) lies on it.
@@ -70,6 +71,8 @@ pub struct Label {
     pub point: [f64; 3],
     /// Empty: the body's name.
     pub text: String,
+    /// Empty: built-in Liberation Sans.
+    pub font: String,
     pub height: f64,
     pub depth: f64,
     pub relief: Relief,
@@ -189,6 +192,17 @@ pub fn request(params: &Value) -> Result<Label, PlanError> {
     if text.contains('\n') {
         return Err(field("text", "one line only"));
     }
+    let font = match params.get("font") {
+        None | Some(Value::Null) => String::new(),
+        Some(Value::String(s)) => s.trim().to_string(),
+        Some(_) => return Err(field("font", "must be text")),
+    };
+    if font.chars().count() > MAX_FONT {
+        return Err(field("font", tf("at most {0} characters", &[&MAX_FONT])));
+    }
+    if font.contains('\n') || font.contains('\r') {
+        return Err(field("font", "one line only"));
+    }
     let height = number(params, "height", 5.0, HEIGHT)?;
     let depth = number(params, "depth", 0.4, DEPTH)?;
     let relief = match params.get("relief") {
@@ -213,6 +227,7 @@ pub fn request(params: &Value) -> Result<Label, PlanError> {
         index,
         point,
         text,
+        font,
         height,
         depth,
         relief,
@@ -275,14 +290,18 @@ pub fn sketch_call(l: &Label, x: [f64; 3], y: [f64; 3]) -> Value {
     })
 }
 
-pub fn text_call(text: &str, height: f64) -> Value {
-    json!({
+pub fn text_call(text: &str, height: f64, font: &str) -> Value {
+    let mut call = json!({
         "text": text,
         "at": [0, 0],
         "height": height,
         "align": "center",
         "vertical_align": "middle",
-    })
+    });
+    if !font.is_empty() {
+        call["font"] = json!(font);
+    }
+    call
 }
 
 pub fn emboss_call(l: &Label, sketch: &Value) -> Value {
@@ -421,9 +440,18 @@ mod tests {
         assert_eq!((l.height, l.depth, l.relief), (5.0, 0.4, Relief::Sunk));
         let mut p = pick();
         p["text"] = json!("  V2 ");
+        p["font"] = json!("  Liberation Sans ");
         p["relief"] = json!("raised");
         let l = request(&p).expect("label");
-        assert_eq!((l.text.as_str(), l.relief), ("V2", Relief::Raised));
+        assert_eq!(
+            (l.text.as_str(), l.font.as_str(), l.relief),
+            ("V2", "Liberation Sans", Relief::Raised)
+        );
+        assert_eq!(
+            text_call(&l.text, l.height, &l.font).get("font"),
+            Some(&json!("Liberation Sans"))
+        );
+        assert_eq!(text_call("A", 5.0, "").get("font"), None);
         for (k, v) in [
             ("text", json!("a\nb")),
             ("text", json!("x".repeat(61))),
@@ -584,7 +612,7 @@ mod tests {
         let s = sketch_call(&l, x, y);
         assert_eq!(s["plane"]["origin"], json!([20.0, 10.0, 0.0]));
         assert_eq!(s["plane"]["y_dir"], json!([0.0, -1.0, 0.0]));
-        assert_eq!(text_call("A", 5.0)["align"], json!("center"));
+        assert_eq!(text_call("A", 5.0, "")["align"], json!("center"));
         let e = emboss_call(&l, &json!(2));
         assert_eq!(
             (e["mode"].clone(), e["targets"].clone()),

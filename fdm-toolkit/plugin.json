@@ -1,14 +1,16 @@
 {
   "id": "fdm-toolkit",
   "name": "FDM Toolkit",
-  "version": "0.31.1",
+  "version": "0.32.0",
   "description": "Design helpers for FDM 3D printing: heat-set inserts & bosses, nut pockets & side slots, print orientation, Preflight panel, tolerance calibration, hinges, snap-fits & more.",
   "capabilities": [
     "commands@0.2",
     "user-storage@0.1",
     "dialog@0.1",
     "ui@0.1",
-    "design@0.1"
+    "design@0.1",
+    "storage@0.1",
+    "forms@0.1"
   ],
   "runtime": {
     "module": "fdm-toolkit.wasm",
@@ -1766,6 +1768,20 @@
                 }
               }
             },
+            "font": {
+              "type": "string",
+              "title": "Font",
+              "default": "",
+              "maxLength": 200,
+              "description": "Empty: SolidCraft's built-in Liberation Sans. Pick any installed font family.",
+              "x-solidcraft-font": true,
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "shape",
+                  "eq": "sketch"
+                }
+              }
+            },
             "height": {
               "type": "number",
               "title": "Letter height",
@@ -2872,6 +2888,18 @@
             "label": "Counterbore bridge"
           }
         ]
+      },
+      {
+        "name": "edit-last",
+        "effect": "read",
+        "input_schema": {
+          "type": "object",
+          "title": "Edit Last Part",
+          "x-solidcraft-field-order": "declared",
+          "x-solidcraft-submit-label": "Reopen Last Dialog",
+          "x-solidcraft-icon": "icons/edit-last.svg",
+          "properties": {}
+        }
       }
     ],
     "ribbon_groups": [
@@ -2929,7 +2957,8 @@
       {
         "label": "FDM Settings",
         "entries": [
-          "printer-profile"
+          "printer-profile",
+          "edit-last"
         ],
         "icon": "icons/group-settings.svg"
       }
@@ -3113,10 +3142,11 @@
         }
       ],
       "workspaces": []
-    }
+    },
+    "data_format": 1
   },
   "updates": {
     "github": "Hainlein4711/solidcraft-fdm-toolkit"
   },
-  "min_host_version": "0.68.0"
+  "min_host_version": "0.70.0"
 }

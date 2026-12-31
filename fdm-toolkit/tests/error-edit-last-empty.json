@@ -1,0 +1,8 @@
+{
+  "entry": "edit-last",
+  "description": "Refuse Edit Last Part when no previous FDM Toolkit feature was created in the design.",
+  "params": {},
+  "expect": {
+    "error": "invalid_input"
+  }
+}

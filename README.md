@@ -4,7 +4,7 @@
 
 A free, open-source plugin for [SolidCraft](https://solidcraft.io/) with 20+ parametric design helpers for FDM 3D printing — from heat-set inserts, bosses and captive nut pockets to print orientation, Preflight checks, tolerance calibration, hinges and snap-fits.
 
-**Requires SolidCraft 0.68.0 or newer.** If the install fails, update SolidCraft first.
+**Requires SolidCraft 0.70.0 or newer.** If the install fails, update SolidCraft first.
 
 Tools that change an existing part work on it as it is when you run them: if you change the part later, run the tool again (SolidCraft does not re-run plugin tools when earlier features change).
 
@@ -29,8 +29,8 @@ In SolidCraft's Model tab every category below is one ribbon button with a drop-
 | **FDM Print Prep** | `orient-for-print`, `arrange`, `split-for-printer`, `printable-edges` (rounds that face down, or elephant foot), `print-notes` |
 | **FDM Fit** | `tolerance-test`, `tolerance-save`, `apply-clearance`, `fit-pocket` |
 | **FDM Mechanisms** | `pip-hinge` (print-in-place or living hinge), `snap-fit`, `flexure` |
-| **FDM Functional** | `lightweight-pattern`, `knurl`, `cable-channel`, `hose-barb`, `part-label` (sunk, raised, or a flush colour inlay for two filaments) |
-| **FDM Settings** | `printer-profile` (profiles, reset of saved insert holes, plugin language) |
+| **FDM Functional** | `lightweight-pattern`, `knurl`, `cable-channel`, `hose-barb`, `part-label` (sunk, raised, or a flush colour inlay for two filaments, with system font picker) |
+| **FDM Settings** | `printer-profile` (profiles, reset of saved insert holes, plugin language), `edit-last` (reopen the last feature dialog with its previous values) |
 
 ### Tools that moved in 0.30.0
 

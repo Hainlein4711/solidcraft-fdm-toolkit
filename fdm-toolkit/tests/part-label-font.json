@@ -1,0 +1,42 @@
+{
+  "entry": "part-label",
+  "design": "sign-with-logo.sc",
+  "params": {
+    "relief": "inlay",
+    "face": [
+      {
+        "type": "face",
+        "body": "Sign",
+        "index": 0,
+        "point": [
+          30,
+          20,
+          5
+        ]
+      }
+    ],
+    "text": "FNT",
+    "font": "Liberation Sans",
+    "height": 10,
+    "depth": 0.6,
+    "colour": "blue"
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "body": "Sign",
+        "relief": "inlay",
+        "inlay": "Sign inlay",
+        "text": "FNT",
+        "depth": 0.6
+      }
+    },
+    "model": {
+      "body_count": 2,
+      "total": {
+        "volume_mm3": 12000
+      }
+    },
+    "tolerance": 1e-06
+  }
+}
