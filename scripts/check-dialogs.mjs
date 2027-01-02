@@ -52,6 +52,10 @@ function fieldProblem(key, p) {
   if (kind === "array") {
     const bad = Object.keys(p).filter((k) => !SELECTION.includes(k));
     if (bad.length) return `selection field with unsupported key(s) ${bad.join(", ")}`;
+    // `bodies` and `body_ids` send names, the annotation sends references: together every pick is refused.
+    if ("x-solidcraft-selection" in p && ["bodies", "body_ids"].includes(key)) {
+      return `SolidCraft refuses every pick in ${key} with x-solidcraft-selection: leave the annotation out`;
+    }
     if (!("x-solidcraft-selection" in p) && !["bodies", "body_ids", "selection", "target", "targets"].includes(key)) {
       return "list field without x-solidcraft-selection";
     }

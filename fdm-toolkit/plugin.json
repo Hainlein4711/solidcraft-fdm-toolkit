@@ -1,7 +1,7 @@
 {
   "id": "fdm-toolkit",
   "name": "FDM Toolkit",
-  "version": "0.32.0",
+  "version": "0.32.1",
   "description": "Design helpers for FDM 3D printing: heat-set inserts & bosses, nut pockets & side slots, print orientation, Preflight panel, tolerance calibration, hinges, snap-fits & more.",
   "capabilities": [
     "commands@0.2",
@@ -505,13 +505,7 @@
               "title": "Bodies",
               "description": "The bodies to orient. Each is checked on its own.",
               "minItems": 1,
-              "maxItems": 16,
-              "x-solidcraft-selection": {
-                "version": 1,
-                "accept": [
-                  "body"
-                ]
-              }
+              "maxItems": 16
             },
             "overhang_angle": {
               "type": "number",
@@ -857,13 +851,7 @@
               "type": "array",
               "title": "Bodies",
               "description": "The bodies to describe. None picked: every body in the design.",
-              "maxItems": 64,
-              "x-solidcraft-selection": {
-                "version": 1,
-                "accept": [
-                  "body"
-                ]
-              }
+              "maxItems": 64
             }
           },
           "x-solidcraft-icon": "icons/print-notes.svg",
@@ -1380,12 +1368,6 @@
               "description": "Bodies too big for the build volume of your printer profile. Each is cut into equal pieces that fit.",
               "minItems": 1,
               "maxItems": 16,
-              "x-solidcraft-selection": {
-                "version": 1,
-                "accept": [
-                  "body"
-                ]
-              },
               "x-solidcraft-section": "Setup & dimensions"
             },
             "margin": {
@@ -1949,13 +1931,7 @@
               "title": "Bodies",
               "description": "Set down on Z = 0 and laid out side by side within the printer profile's bed, as they stand. Turn them first with Print orientation.",
               "minItems": 1,
-              "maxItems": 16,
-              "x-solidcraft-selection": {
-                "version": 1,
-                "accept": [
-                  "body"
-                ]
-              }
+              "maxItems": 16
             },
             "spacing": {
               "type": "number",
@@ -2590,13 +2566,7 @@
               "title": "Bodies",
               "description": "Bodies to work on, each as its print face lies, or as modelled.",
               "minItems": 1,
-              "maxItems": 16,
-              "x-solidcraft-selection": {
-                "version": 1,
-                "accept": [
-                  "body"
-                ]
-              }
+              "maxItems": 16
             },
             "size": {
               "type": "number",

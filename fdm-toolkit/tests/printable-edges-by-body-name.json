@@ -1,0 +1,31 @@
+{
+  "entry": "printable-edges",
+  "design": "rounded-block.sc",
+  "params": {
+    "bodies": [
+      "Rounded"
+    ]
+  },
+  "expect": {
+    "reply": {
+      "result": {
+        "bodies": [
+          {
+            "body": "Rounded",
+            "chamfered": 4,
+            "left": 0,
+            "notes": []
+          }
+        ]
+      }
+    },
+    "model": {
+      "body_count": 1,
+      "total": {
+        "volume_mm3": 3816.3303728102583
+      }
+    },
+    "tolerance": 0.0001
+  },
+  "description": "The dialog sends picked bodies by name."
+}
